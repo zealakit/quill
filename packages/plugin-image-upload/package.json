@@ -1,0 +1,66 @@
+{
+  "name": "@zealakit/quill-plugin-image-upload",
+  "version": "1.0.0-beta.1",
+  "private": false,
+  "description": "Upload adapter, progress, retry and abort for images.",
+  "keywords": [
+    "editor",
+    "rich-text",
+    "headless",
+    "zealakit",
+    "plugin",
+    "image-upload"
+  ],
+  "author": "nqhed - Huy Ed. Nguyen",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zealakit/quill.git",
+    "directory": "packages/plugin-image-upload"
+  },
+  "homepage": "https://github.com/zealakit/quill#readme",
+  "bugs": {
+    "url": "https://github.com/zealakit/quill/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tests/tsconfig.json --noEmit",
+    "test": "pnpm build && node --test \"tests/**/*.test.ts\"",
+    "clean": "rm -rf dist",
+    "prepack": "pnpm run build"
+  },
+  "peerDependencies": {
+    "@zealakit/quill": "^1.0.0-beta.1",
+    "@zealakit/quill-plugin-image": "^1.0.0-beta.1",
+    "@zealakit/ui-engine": "^1.0.0-beta.1"
+  },
+  "devDependencies": {
+    "@zealakit/quill": "workspace:^",
+    "@zealakit/quill-plugin-image": "workspace:^",
+    "@zealakit/ui-engine": "link:../../../ui-engine"
+  }
+}
