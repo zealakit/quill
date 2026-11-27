@@ -7,7 +7,12 @@ import type {
   ReactNode,
 } from "react";
 import { renderToString } from "react-dom/server";
-import { isQuillError, QUILL_ERROR } from "@zealakit/quill";
+import {
+  createEditor,
+  definePlugin,
+  isQuillError,
+  QUILL_ERROR,
+} from "@zealakit/quill";
 import type { Editor } from "@zealakit/quill";
 import {
   Quill,
@@ -16,6 +21,7 @@ import {
   QuillToolbarButton,
   QuillToolbarSeparator,
 } from "../dist/index.js";
+import heading from "../../plugin-heading/dist/index.js";
 import { flush, makeEditor, mount, selectRange } from "./test-utils.ts";
 
 function ui(editor: Editor, children: ReactNode): ReactElement {
@@ -292,5 +298,95 @@ test("[NFR-P4] typing re-renders only the affected toolbar button", async () => 
     assert.equal(counts["italic"], 0);
   } finally {
     await mounted.unmount();
+  }
+});
+
+test('[QL-BASE-2] toolbar buttons render as native <button type="button">', async () => {
+  const editor = makeEditor("<p>hello</p>");
+  const mounted = await mount(
+    toolbarUi(
+      editor,
+      createElement(
+        "div",
+        null,
+        toolbarButton("bold.toggle", "Bold"),
+        toolbarButton("history.undo", "Undo"),
+      ),
+    ),
+  );
+  try {
+    await flush();
+    const [bold, undo] = toolbarButtons(mounted.container);
+    assert.ok(bold !== undefined);
+    assert.ok(undo !== undefined);
+    assert.equal(bold.tagName, "BUTTON");
+    assert.equal(bold.getAttribute("type"), "button");
+    assert.equal(bold.getAttribute("role"), null);
+    assert.equal(bold.getAttribute("aria-disabled"), "false");
+    assert.equal(bold.hasAttribute("disabled"), false);
+    assert.equal(bold.getAttribute("tabindex"), "0");
+    assert.equal(undo.tagName, "BUTTON");
+    assert.equal(undo.getAttribute("aria-disabled"), "true");
+    assert.equal(undo.hasAttribute("disabled"), false);
+    assert.equal(undo.getAttribute("tabindex"), "-1");
+  } finally {
+    await mounted.unmount();
+  }
+});
+
+/** Test-local paragraph plugin; the real heading plugin requires `paragraph`. */
+const headingParagraph = definePlugin(() => ({
+  name: "paragraph",
+  schema: {
+    nodes: { paragraph: { group: "block", content: "inline*", marks: "_" } },
+  },
+  upcast: [{ tag: "p", node: "paragraph" }],
+  downcast: {
+    paragraph: (_node, children) => ({
+      kind: "element",
+      tag: "p",
+      attrs: {},
+      children,
+    }),
+  },
+  sanitize: { tags: ["p", "h1"], attrs: { p: [], h1: [] } },
+}));
+
+test("[QL-BASE-2] a heading button with args is enabled and produces an <h1>", async () => {
+  const editor = createEditor({
+    plugins: [headingParagraph(), heading()],
+    content: "<p>title</p>",
+  });
+  const mounted = await mount(
+    toolbarUi(
+      editor,
+      createElement(
+        QuillToolbarButton,
+        {
+          command: "heading.set",
+          args: { level: 1 },
+          label: "Heading 1",
+        },
+        "H1",
+      ),
+    ),
+  );
+  try {
+    await flush();
+    const button = mounted.container.querySelector<HTMLElement>(
+      "[data-command='heading.set']",
+    );
+    assert.ok(button !== null);
+    assert.equal(button.tagName, "BUTTON");
+    assert.equal(button.getAttribute("aria-disabled"), "false");
+    assert.equal(button.hasAttribute("data-disabled"), false);
+    button.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true }),
+    );
+    await flush();
+    assert.equal(editor.getHTML(), "<h1>title</h1>");
+  } finally {
+    await mounted.unmount();
+    editor.destroy();
   }
 });

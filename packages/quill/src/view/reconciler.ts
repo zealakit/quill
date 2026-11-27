@@ -59,6 +59,35 @@ function tagForBlock(node: QuillNode): string {
   return BLOCK_TAGS[node.type] ?? "div";
 }
 
+/** Applies the HTML attributes an image node stores; shared by both render paths. */
+function applyImageAttrs(element: HTMLElement, node: QuillNode): void {
+  for (const name of ["src", "srcset", "sizes"] as const) {
+    const value = node.attrs[name];
+    if (typeof value === "string" && value !== "") {
+      element.setAttribute(name, value);
+    } else {
+      element.removeAttribute(name);
+    }
+  }
+  const alt = node.attrs["alt"];
+  if (typeof alt === "string") {
+    element.setAttribute("alt", alt);
+  } else {
+    element.removeAttribute("alt");
+  }
+  for (const name of ["width", "height"] as const) {
+    const value = node.attrs[name];
+    if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+      element.setAttribute(name, String(value));
+    } else if (typeof value === "string" && value !== "") {
+      element.setAttribute(name, value);
+    } else {
+      element.removeAttribute(name);
+    }
+  }
+  element.setAttribute("contenteditable", "false");
+}
+
 function markElement(
   doc: Document,
   mark: Mark,
@@ -126,20 +155,7 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
     }
     if (node.type === "image") {
       const image = doc.createElement("img");
-      for (const name of [
-        "src",
-        "alt",
-        "width",
-        "height",
-        "srcset",
-        "sizes",
-      ] as const) {
-        const value = node.attrs[name];
-        if (typeof value === "string" && value !== "") {
-          image.setAttribute(name, value);
-        }
-      }
-      image.setAttribute("contenteditable", "false");
+      applyImageAttrs(image, node);
       return image;
     }
     return renderBlock(node);
@@ -194,8 +210,14 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
     if (existing !== undefined && existing.node === node) {
       return existing.element;
     }
-    const element = existing?.element ?? doc.createElement(tagForBlock(node));
-    if (existing === undefined) {
+    const tag = tagForBlock(node);
+    // A block whose tag changed (`heading.set`, a level change, a repaired node)
+    // needs a fresh element: reusing the old one would render `<p>` for an `<h1>`.
+    const reusable =
+      existing !== undefined &&
+      existing.element.tagName.toLowerCase() === tag.toLowerCase();
+    const element = reusable ? existing.element : doc.createElement(tag);
+    if (!reusable) {
       element.dataset.quillId = id;
       element.dataset.quillType = node.type;
       if (node.type === "horizontal_rule" || node.type === "image") {
@@ -206,6 +228,10 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
       }
     } else {
       existing.node = node;
+      element.dataset.quillType = node.type;
+    }
+    if (node.type === "image") {
+      applyImageAttrs(element, node);
     }
     renderContent(element, node);
     return element;

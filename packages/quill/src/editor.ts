@@ -2,9 +2,10 @@
  * `createEditor()` — the DOM-free editor facade (`Spec §7`, `FR-8.5`, `FR-8.9`).
  *
  * The editor owns a plugin registry, the immutable document store and the command
- * bus. It reads no browser global at import time and only `setContent(string)`
- * asks `isDomParserAvailable()`: in Node the DOM-free tokenizer is used instead, so
- * the same code runs during SSR (`AC-10`).
+ * bus. It reads no browser global at import time and only `setContent(string)` asks
+ * for an HTML parser: `parseHtmlToNodesWithFallback()` uses the inert browser
+ * parser when one exists and permitted, and the DOM-free tokenizer in Node and
+ * under a Trusted-Types/CSP block, so the same code runs during SSR (`AC-10`).
  *
  * Errors never escape a `dispatch` or `setContent` call: they go to `onError` and
  * the call reports failure (`false`/no-op), which keeps a plugin hook failure such
@@ -14,9 +15,8 @@
 import { createCommandBus } from "./commands/command-bus.js";
 import type { CommandBus, CommandBusHandle } from "./commands/types.js";
 import { downcastDoc, serializeJSON } from "./convert/downcast.js";
-import { parseHtmlNodes } from "./convert/node-html-parser.js";
 import { repairDocument, upcastHtml } from "./convert/upcast.js";
-import { isDomParserAvailable, parseHtmlToNodes } from "./dom/html-parse.js";
+import { parseHtmlToNodesWithFallback } from "./dom/html-parse.js";
 import { QUILL_ERROR, QuillError } from "./model/errors.js";
 import { createNodeIdGenerator } from "./model/id-gen.js";
 import type { Schema } from "./model/schema.js";
@@ -96,9 +96,7 @@ export function createEditor(options: CreateEditorOptions = {}): Editor {
 
   /** Parses HTML with the inert browser parser when one exists, else DOM-free. */
   function docFromHTML(html: string): QuillNode {
-    const nodes = isDomParserAvailable()
-      ? parseHtmlToNodes(html)
-      : parseHtmlNodes(html);
+    const nodes = parseHtmlToNodesWithFallback(html);
     return upcastHtml(nodes, registry, { nextId });
   }
 

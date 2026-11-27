@@ -266,7 +266,7 @@ export function QuillToolbarButton(props: QuillToolbarButtonProps) {
     ...(nativeButton ? { type: "button" } : { role: "button" }),
     "aria-label": label,
     "aria-pressed": state.active ? "true" : "false",
-    ...(state.disabled ? { "aria-disabled": "true" } : {}),
+    "aria-disabled": state.disabled ? "true" : "false",
     "data-quill-toolbar-item": "",
     "data-command": command,
     ...(state.active ? { "data-active": "" } : {}),
@@ -276,7 +276,14 @@ export function QuillToolbarButton(props: QuillToolbarButtonProps) {
       : { onPointerDown: handlePointerDown }),
     ...(handleClick === undefined ? {} : { onClick: handleClick }),
   };
-  return renderQuillElement(as, elementProps, children);
+  // A toolbar item is a native button unless the caller supplies another element;
+  // `renderQuillElement` defaulted to `div`, which is not keyboard/automation
+  // addressable as a button and ignored `type="button"`.
+  return renderQuillElement(
+    nativeButton ? (as ?? "button") : as,
+    elementProps,
+    children,
+  );
 }
 
 QuillToolbarButton.displayName = "QuillToolbarButton";

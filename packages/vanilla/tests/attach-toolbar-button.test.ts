@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createEditor, definePlugin } from "@zealakit/quill";
 import { attachQuillToolbarButton } from "../dist/index.js";
+import heading from "../../plugin-heading/dist/index.js";
 import {
   button,
   click,
@@ -24,7 +26,7 @@ test("[VANILLA-BUTTON] pointerdown keeps the selection and click toggles the mar
     assert.equal(bold.getAttribute("aria-label"), "Bold");
     assert.equal(bold.getAttribute("aria-pressed"), "false");
     assert.equal(bold.hasAttribute("data-active"), false);
-    assert.equal(bold.hasAttribute("aria-disabled"), false);
+    assert.equal(bold.getAttribute("aria-disabled"), "false");
     assert.equal(bold.getAttribute("data-command"), "bold.toggle");
     assert.equal(bold.hasAttribute("data-quill-toolbar-item"), true);
 
@@ -122,5 +124,51 @@ test("[VANILLA-BUTTON] a non-native element becomes a role=button", () => {
     assert.equal(element.getAttribute("aria-label"), "Bold");
   } finally {
     fixture.destroy();
+  }
+});
+
+/** Test-local paragraph plugin, so this file does not depend on another plugin build. */
+const paragraph = definePlugin(() => ({
+  name: "paragraph",
+  schema: {
+    nodes: { paragraph: { group: "block", content: "inline*", marks: "_" } },
+  },
+  upcast: [{ tag: "p", node: "paragraph" }],
+  downcast: {
+    paragraph: (_node, children) => ({
+      kind: "element",
+      tag: "p",
+      attrs: {},
+      children,
+    }),
+  },
+  sanitize: { tags: ["p", "h1"], attrs: { p: [], h1: [] } },
+}));
+
+test("[VANILLA-BUTTON] a heading button with args is enabled and produces an <h1>", () => {
+  const editor = createEditor({
+    plugins: [paragraph(), heading()],
+    content: "<p>title</p>",
+  });
+  const h1 = button("H1");
+  document.body.append(h1);
+  const cleanup = attachQuillToolbarButton(h1, editor, {
+    command: "heading.set",
+    args: { level: 1 },
+    label: "H1",
+  });
+  try {
+    // The toolbar subscribes to the command state without args; the heading
+    // command reports itself runnable and the click applies the requested level.
+    assert.equal(h1.getAttribute("aria-disabled"), "false");
+    assert.equal(h1.hasAttribute("data-disabled"), false);
+    assert.equal(h1.hasAttribute("disabled"), false);
+    click(h1);
+    assert.equal(editor.getHTML(), "<h1>title</h1>");
+    assert.equal(h1.getAttribute("aria-pressed"), "true");
+  } finally {
+    cleanup();
+    h1.remove();
+    editor.destroy();
   }
 });

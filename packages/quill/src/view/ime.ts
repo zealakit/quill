@@ -326,26 +326,15 @@ export function attachIme(options: ImeOptions): ImeController {
       return false;
     }
     const startPoint = posToPoint(state.doc, range.from, options.schema);
-    const endPoint = posToPoint(state.doc, range.to, options.schema);
-    const position = blockPosition(startPoint.blockId);
-    const oldLength =
-      position === undefined ? 0 : inlineText(position.block).length;
     let transaction = createTransaction()
       .replace(range.from, range.to, data === "" ? [] : [createTextNode(data)])
       .setMeta({ origin: "input" });
-    if (endPoint.blockId === startPoint.blockId) {
-      const newLength = Math.max(
-        0,
-        oldLength - (range.to - range.from) + data.length,
-      );
-      const offset = Math.min(
-        newLength,
-        Math.max(0, startPoint.offset + data.length),
-      );
-      transaction = transaction.setSelection(
-        caretAt(startPoint.blockId, offset),
-      );
-    }
+    // A replacement that spans blocks merges them into the start block, so the
+    // caret always lands after the replacement text in that block. Leaving the
+    // stale selection behind would make the next keystroke insert in front of it.
+    transaction = transaction.setSelection(
+      caretAt(startPoint.blockId, startPoint.offset + data.length),
+    );
     runPaused(() => {
       if (options.dispatch(transaction.build())) {
         restoreDomSelection();

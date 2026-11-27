@@ -482,3 +482,35 @@ test("list commands stay disabled outside a list item", () => {
   assert.equal(editor.commands.run("list.backspace"), false);
   assert.equal(docOutline(editor), "p(plain)");
 });
+
+test("[EX-1] indented list markup upcasts without formatting-whitespace paragraphs", () => {
+  // The exact list and quote blocks both runnable examples start with: the HTML is
+  // indented, so the list container holds newline/space text nodes between <li>s.
+  // Those used to become default paragraphs inside `bullet_list` (content
+  // `list_item+`), which made the initial document violate the schema.
+  const editor = makeEditor({
+    content: `<ul>
+  <li>Headings, quotes and nested lists</li>
+  <li>Undo and redo with <kbd>Mod+Z</kbd></li>
+  <li>Read-only mode from the checkbox below</li>
+</ul>
+<blockquote><p>Every floating surface is an engine layer, not a bespoke popover.</p></blockquote>
+<ol>
+  <li>Open the colour popover and pick a swatch.</li>
+  <li>Right-click inside a table for the row/column menu.</li>
+</ol>`,
+  });
+  assert.equal(
+    docOutline(editor),
+    "ul[li(p(Headings, quotes and nested lists)),li(p(Undo and redo with Mod+Z)),li(p(Read-only mode from the checkbox below))]," +
+      "p(Every floating surface is an engine layer, not a bespoke popover.)," +
+      "ol[li(p(Open the colour popover and pick a swatch.)),li(p(Right-click inside a table for the row/column menu.))]",
+  );
+});
+
+test("[EX-1] top-level indentation never adds empty paragraphs to the document", () => {
+  const editor = makeEditor({
+    content: `\n<p>first</p>\n<p>second</p>\n`,
+  });
+  assert.equal(docOutline(editor), "p(first),p(second)");
+});

@@ -1,22 +1,22 @@
 import { isImeComposing } from "@zealakit/ui-engine/keyboard";
 import { downcastDoc } from "../convert/downcast.js";
-import { parseHtmlNodes } from "../convert/node-html-parser.js";
 import { upcastHtml } from "../convert/upcast.js";
 import { createCaretRectCache, getCaretRect } from "../dom/caret-rect.js";
 import { readClipboard, writeClipboard } from "../dom/data-transfer.js";
-import { isDomParserAvailable, parseHtmlToNodes } from "../dom/html-parse.js";
+import { parseHtmlToNodesWithFallback } from "../dom/html-parse.js";
 import { createSelectionGuard } from "../dom/selection-guard.js";
 import { createNodeIdGenerator } from "../model/id-gen.js";
 import { createTextNode, findNodeById, getBlockText } from "../model/node.js";
 import {
   collectBlockPositions,
   pointToPos,
+  posToPoint,
   prevGraphemeOffset,
 } from "../model/position.js";
 import type { EditorState } from "../model/state.js";
 import { createTransaction } from "../model/transaction.js";
 import type { Transaction } from "../model/transaction.js";
-import type { NodeId } from "../model/types.js";
+import type { NodeId, Point, Selection } from "../model/types.js";
 import type { CommandBus } from "../commands/types.js";
 import type { PluginRegistry } from "../plugins/registry.js";
 import type {
@@ -72,6 +72,23 @@ function selectionRange(
   return { from: Math.min(from, to), to: Math.max(from, to) };
 }
 
+/** @returns a collapsed text selection at a point. */
+function caretAt(point: Point): Selection {
+  return { kind: "text", anchor: point, focus: point };
+}
+
+function samePoint(a: Point, b: Point): boolean {
+  return a.blockId === b.blockId && a.offset === b.offset;
+}
+
+/** @returns true when two selections describe the same text range. */
+function sameSelection(a: Selection, b: Selection): boolean {
+  if (a.kind !== "text" || b.kind !== "text") {
+    return a.kind === b.kind;
+  }
+  return samePoint(a.anchor, b.anchor) && samePoint(a.focus, b.focus);
+}
+
 function blockTextAt(
   state: EditorState,
   blockId: NodeId,
@@ -114,6 +131,8 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
   let destroyed = false;
   let ime: ImeController | null = null;
   let frame: number | null = null;
+  /** Id source for the second block of an `insertParagraph` split. */
+  const blockNextId = editor.nextId ?? createNodeIdGenerator("block");
 
   const guard = createSelectionGuard({
     root,
@@ -158,9 +177,30 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
     reconcile: render,
   });
 
+  /**
+   * Applies a selection a transaction moved (typing, `insertParagraph`, a table
+   * cell step, a block command). Without this the reconciler rewrites the DOM and
+   * the next `selectionchange` reads the stale range back over the model, so the
+   * caret never follows the edit. This also runs while a toolbar/menu owns focus:
+   * the command's selection must be in the DOM before focus returns to the editor.
+   */
+  const syncDomSelection = (selection: Selection): void => {
+    if (selection.kind !== "text") {
+      return;
+    }
+    const current = readModelSelection(root);
+    if (current !== null && sameSelection(current, selection)) {
+      return;
+    }
+    applyModelSelection(root, selection);
+  };
+
   const unsubscribe = editor.subscribe((state, previous) => {
     if (state.doc !== previous.doc) {
       render();
+    }
+    if (state.selection !== previous.selection || state.doc !== previous.doc) {
+      syncDomSelection(state.selection);
     }
     if (state.readOnly !== previous.readOnly) {
       setAttributes();
@@ -278,9 +318,18 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
         }
         input.preventDefault();
         const marks = state.storedMarks ?? [];
+        // The caret must land after the inserted text. Without this the model
+        // selection stays at the old offset and every later keystroke inserts in
+        // front of the previous one (`hello` became `olleh`).
+        const start = posToPoint(state.doc, from, registry.schema);
+        const caret = caretAt({
+          blockId: start.blockId,
+          offset: start.offset + text.length,
+        });
         const applied = editor.dispatch(
           createTransaction()
             .replace(from, to, [createTextNode(text, marks)])
+            .setSelection(caret)
             .setMeta({ origin: "input" })
             .build(),
         );
@@ -296,9 +345,16 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
       case "insertLineBreak": {
         input.preventDefault();
         if (input.inputType === "insertLineBreak") {
+          const start = posToPoint(state.doc, from, registry.schema);
           editor.dispatch(
             createTransaction()
               .replace(from, to, [createTextNode("\n")])
+              .setSelection(
+                caretAt({
+                  blockId: start.blockId,
+                  offset: start.offset + 1,
+                }),
+              )
               .setMeta({ origin: "input" })
               .build(),
           );
@@ -308,7 +364,13 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
           to > from
             ? createTransaction().replace(from, to, [])
             : createTransaction();
-        adjusted.split(from).setMeta({ origin: "input" });
+        // The split allocates the second block, so its id is reserved here and the
+        // caret is placed at that block's start in the same transaction.
+        const secondId = blockNextId();
+        adjusted
+          .split(from, { secondId })
+          .setSelection(caretAt({ blockId: secondId, offset: 0 }))
+          .setMeta({ origin: "input" });
         editor.dispatch(adjusted.build());
         return;
       }
@@ -437,17 +499,20 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
       return;
     }
     const name = keyName(event);
-    const binding = registry.keymap.find(
+    // Several plugins may bind one key: `list` binds Tab (indent) and `table` binds
+    // Tab (next cell). The first binding whose command can run wins, so a binding
+    // that is unavailable outside its node type cannot shadow the next one.
+    const bindings = registry.keymap.filter(
       (entry) => entry.key.toLowerCase() === name.toLowerCase(),
     );
-    if (binding === undefined) {
-      return;
-    }
-    if (!editor.commands.can(binding.command, binding.args)) {
-      return;
-    }
-    if (editor.commands.run(binding.command, binding.args)) {
-      event.preventDefault();
+    for (const binding of bindings) {
+      if (!editor.commands.can(binding.command, binding.args)) {
+        continue;
+      }
+      if (editor.commands.run(binding.command, binding.args)) {
+        event.preventDefault();
+        return;
+      }
     }
   };
 
@@ -459,6 +524,13 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
       controller.composing() ||
       controller.blockId() !== null
     ) {
+      return;
+    }
+    // While a toolbar menu, popover or dialog owns focus the browser may collapse
+    // the editing selection; the model is authoritative then, so a DOM change must
+    // not overwrite it (the command's selection is restored when focus returns).
+    const active = doc.activeElement;
+    if (active === null || (active !== root && !root.contains(active))) {
       return;
     }
     if (frame !== null) {
@@ -539,9 +611,7 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
     caretRect: () => getCaretRect(root, caretCache),
     getHTML: () => downcastDoc(editor.getState().doc, registry),
     parseHTML(html) {
-      const nodes = isDomParserAvailable()
-        ? parseHtmlToNodes(html)
-        : parseHtmlNodes(html);
+      const nodes = parseHtmlToNodesWithFallback(html);
       return upcastHtml(nodes, registry, { nextId: pasteNextId });
     },
     readClipboard,

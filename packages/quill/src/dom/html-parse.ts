@@ -7,10 +7,19 @@
  * never load. The result is a plain `HtmlNode[]`, never an element, and this module
  * is never exported from the package (`check:dom-private`).
  *
+ * `DOMParser.parseFromString` is a Trusted Types sink. Under
+ * `require-trusted-types-for 'script'` a plain string throws a `TypeError` and the
+ * browser records a policy violation. The call therefore wraps the markup in a
+ * narrowly scoped Trusted Types policy (only that policy's token is ever passed to
+ * the inert parser), and `parseHtmlToNodesWithFallback` catches any parse failure
+ * and retries with the DOM-free tokenizer in `convert/node-html-parser.ts`. When a
+ * policies-restricting CSP forbids our policy we never touch the sink at all.
+ *
  * `typeof DOMParser` is read **inside a function only**, so importing this file
  * during SSR reads no browser global (`FR-8.9`).
  */
 
+import { parseHtmlNodes } from "../convert/node-html-parser.js";
 import type { HtmlNode, HtmlTextNode } from "../sanitize/types.js";
 
 /** Numeric DOM node types, named here so no DOM global is referenced. */
@@ -23,6 +32,64 @@ const PROTOTYPE_KEYS: ReadonlySet<string> = new Set([
   "constructor",
   "prototype",
 ]);
+
+/** The Trusted Types policy name; named so a host CSP can allow it explicitly. */
+const TRUSTED_HTML_POLICY = "quill-inert-html";
+
+/**
+ * A structural view of the policy handle: `createHTML` returns a `TrustedHTML`
+ * object at runtime, which is typed as `string` here so the parser call below
+ * type-checks against the standard `DOMParser` signature without an `any` cast.
+ */
+type TrustedHtmlFactory = {
+  createHTML(input: string): string;
+};
+
+type TrustedTypes = {
+  createPolicy(
+    name: string,
+    rules: { readonly createHTML: (input: string) => string },
+  ): TrustedHtmlFactory;
+};
+
+let trustedPolicy: TrustedHtmlFactory | null = null;
+/** True once the host forbade our policy; the sink is never tried again. */
+let trustedPolicyBlocked = false;
+
+/**
+ * Wraps markup in a TrustedHTML token when the runtime exposes Trusted Types.
+ *
+ * @returns the string to hand to `parseFromString`, or `null` when Trusted Types
+ * is enforced but our policy is not allowed (the caller must use the DOM-free
+ * parser rather than trip a violation).
+ */
+function trustedMarkup(html: string): string | null {
+  const types = (globalThis as { trustedTypes?: TrustedTypes }).trustedTypes;
+  if (types === undefined || types === null) {
+    return html;
+  }
+  if (trustedPolicyBlocked) {
+    return null;
+  }
+  if (trustedPolicy === null) {
+    try {
+      trustedPolicy = types.createPolicy(TRUSTED_HTML_POLICY, {
+        createHTML: (input) => input,
+      });
+    } catch {
+      // A `trusted-types` directive may forbid this policy name; the DOM-free
+      // tokenizer is the safe path and avoids a sink violation.
+      trustedPolicyBlocked = true;
+      return null;
+    }
+  }
+  try {
+    return trustedPolicy.createHTML(html);
+  } catch {
+    trustedPolicyBlocked = true;
+    return null;
+  }
+}
 
 /** @returns true when the current runtime exposes an inert HTML parser. */
 export function isDomParserAvailable(): boolean {
@@ -73,14 +140,36 @@ function mapNode(node: Node): HtmlNode | null {
  * Parses an HTML string with a detached, inert document and returns the resulting
  * `HtmlNode[]` forest (the parsed `body`, with comments dropped).
  *
- * @throws {TypeError} only when the runtime has no `DOMParser`; call
- * `isDomParserAvailable()` first. Malformed HTML never throws.
+ * @throws {TypeError} only when the runtime has no `DOMParser`, or when Trusted
+ * Types forbids the inert sink; call `parseHtmlToNodesWithFallback` to get the
+ * DOM-free parser in those cases. Malformed HTML never throws.
  */
 export function parseHtmlToNodes(html: string): HtmlNode[] {
   if (!isDomParserAvailable()) {
     throw new TypeError("DOMParser is not available in this runtime");
   }
-  const parsed = new DOMParser().parseFromString(html, "text/html");
+  const markup = trustedMarkup(html);
+  if (markup === null) {
+    throw new TypeError("Trusted Types blocks the inert HTML parser");
+  }
+  const parsed = new DOMParser().parseFromString(markup, "text/html");
   const root: Element | null = parsed.body;
   return root === null ? [] : mapChildren(root);
+}
+
+/**
+ * Parses HTML for the editor and paste paths: the inert browser parser when it is
+ * available and permitted, otherwise the DOM-free tokenizer (`AC-10`). A runtime
+ * that exposes `DOMParser` but rejects the call (Trusted Types, a sandboxed
+ * iframe, a polyfill) degrades to the tokenizer instead of losing the content.
+ */
+export function parseHtmlToNodesWithFallback(html: string): HtmlNode[] {
+  if (!isDomParserAvailable()) {
+    return parseHtmlNodes(html);
+  }
+  try {
+    return parseHtmlToNodes(html);
+  } catch {
+    return parseHtmlNodes(html);
+  }
 }

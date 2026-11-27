@@ -95,6 +95,19 @@ export const heading = definePlugin<HeadingConfig>((config) => {
   const isAllowed = (level: unknown): level is HeadingLevel =>
     isHeadingLevel(level) && allowed.has(level);
 
+  /**
+   * The level an argument-less call means. Toolbars subscribe to a command without
+   * its args, so a command that only validated `{ level }` reported itself disabled
+   * forever; level 1 (or the first configured level) is the documented default.
+   */
+  const defaultLevel: HeadingLevel | null = isAllowed(1)
+    ? 1
+    : (levels.find((level) => isAllowed(level)) ?? null);
+
+  function resolveLevel(args: unknown): HeadingLevel | null {
+    return args === undefined ? defaultLevel : readLevel(args);
+  }
+
   const keymap: KeyBinding[] = levels.map((level) => ({
     key: `Mod-Alt-${String(level)}`,
     command: "heading.set",
@@ -149,7 +162,7 @@ export const heading = definePlugin<HeadingConfig>((config) => {
     commands: {
       "heading.set": {
         run(context, args) {
-          const level = readLevel(args);
+          const level = resolveLevel(args);
           if (level === null || !isAllowed(level)) {
             return false;
           }
@@ -171,7 +184,7 @@ export const heading = definePlugin<HeadingConfig>((config) => {
           );
         },
         canRun(_state, args) {
-          const level = readLevel(args);
+          const level = resolveLevel(args);
           return level !== null && isAllowed(level);
         },
         isActive(state) {
@@ -187,7 +200,7 @@ export const heading = definePlugin<HeadingConfig>((config) => {
       },
       "heading.toggle": {
         run(context, args) {
-          const level = readLevel(args);
+          const level = resolveLevel(args);
           if (level === null || !isAllowed(level)) {
             return false;
           }
@@ -216,7 +229,7 @@ export const heading = definePlugin<HeadingConfig>((config) => {
           );
         },
         canRun(_state, args) {
-          const level = readLevel(args);
+          const level = resolveLevel(args);
           return level !== null && isAllowed(level);
         },
         isActive(state) {

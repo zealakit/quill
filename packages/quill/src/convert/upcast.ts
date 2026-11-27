@@ -225,6 +225,18 @@ function inlineContentOf(
 }
 
 /**
+ * @returns true when an inline run carries only formatting whitespace. HTML indents
+ * lists and containers with newlines and spaces; turning those into empty
+ * paragraphs makes the container's content expression invalid (and adds stray
+ * `<p>` blocks to the document).
+ */
+function isBlankRun(nodes: readonly QuillNode[]): boolean {
+  return nodes.every(
+    (node) => node.type === "text" && (node.text ?? "").trim() === "",
+  );
+}
+
+/**
  * Wraps each maximal run of inline children in a default block, keeps block
  * children in place, then lets the schema finish the shape. Only ever called for a
  * type whose content expression holds blocks (`doc`, containers).
@@ -242,7 +254,7 @@ function groupIntoBlocks(
     }
     const content = normalizeInline(run);
     run = [];
-    if (content.length > 0) {
+    if (content.length > 0 && !isBlankRun(content)) {
       grouped.push(context.schema.defaultBlock(context.nextId, content));
     }
   };
@@ -359,7 +371,7 @@ function liftInlineRuns(
     }
     const content = normalizeInline(run);
     run = [];
-    if (content.length > 0) {
+    if (content.length > 0 && !isBlankRun(content)) {
       output.push(createNode(type, { id: context.nextId(), attrs, content }));
     }
   };

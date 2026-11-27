@@ -224,3 +224,35 @@ test("heading keeps inline marks allowed by marks: '_'", () => {
   assert.equal(editor.getHTML(), "<h2>a<strong>b</strong></h2>");
   editor.destroy();
 });
+
+test("[TOOLBAR-ARGS] an argument-less heading command defaults to level 1", () => {
+  const editor = makeEditor();
+  editor.setContent("<p>hello</p>");
+
+  // A toolbar subscribes to `commands.getState(name)` without args; the command
+  // must still report itself runnable instead of staying disabled forever.
+  assert.equal(editor.commands.getState("heading.set").disabled, false);
+  assert.equal(editor.commands.getState("heading.toggle").disabled, false);
+  assert.equal(editor.commands.can("heading.set"), true);
+  assert.equal(editor.commands.can("heading.toggle"), true);
+
+  assert.equal(editor.commands.run("heading.set"), true);
+  assert.equal(editor.getHTML(), "<h1>hello</h1>");
+  assert.equal(firstBlock(editor).attrs["level"], 1);
+
+  editor.destroy();
+});
+
+test("[TOOLBAR-ARGS] the default is the first configured level", () => {
+  const editor = createEditor({
+    plugins: [paragraph(), heading({ levels: [2, 3] })],
+  });
+  editor.setContent("<p>hello</p>");
+
+  assert.equal(editor.commands.can("heading.set"), true);
+  assert.equal(editor.commands.run("heading.set"), true);
+  assert.equal(editor.getHTML(), "<h2>hello</h2>");
+  assert.equal(firstBlock(editor).attrs["level"], 2);
+
+  editor.destroy();
+});

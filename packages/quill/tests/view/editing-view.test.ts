@@ -133,6 +133,116 @@ test("beforeinput edits update the model and the DOM through transactions", () =
   }
 });
 
+test("[P0] three consecutive insertText events keep the typed order", () => {
+  const { editor, root } = editorWith("<p></p>");
+  const mount = editor.mount(root);
+  try {
+    const blockId = firstId(editor);
+    select(editor, blockId, 0);
+    for (const data of ["a", "b", "c"]) {
+      const event = new InputEvent("beforeinput", {
+        inputType: "insertText",
+        data,
+        cancelable: true,
+      });
+      root.dispatchEvent(event);
+      assert.equal(event.defaultPrevented, true);
+    }
+    const block = editor.getState().doc.content[0];
+    assert.ok(block !== undefined);
+    assert.equal(getBlockText(block), "abc");
+    assert.deepEqual(editor.getState().selection, {
+      kind: "text",
+      anchor: { blockId, offset: 3 },
+      focus: { blockId, offset: 3 },
+    });
+  } finally {
+    mount.destroy();
+    editor.destroy();
+  }
+});
+
+test("[P0] insertText mid-text keeps the caret after the inserted characters", () => {
+  const { editor, root } = editorWith("<p>hello</p>");
+  const mount = editor.mount(root);
+  try {
+    const blockId = firstId(editor);
+    select(editor, blockId, 2);
+    const event = new InputEvent("beforeinput", {
+      inputType: "insertText",
+      data: "XY",
+      cancelable: true,
+    });
+    root.dispatchEvent(event);
+    const block = editor.getState().doc.content[0];
+    assert.ok(block !== undefined);
+    assert.equal(getBlockText(block), "heXYllo");
+    assert.deepEqual(editor.getState().selection, {
+      kind: "text",
+      anchor: { blockId, offset: 4 },
+      focus: { blockId, offset: 4 },
+    });
+
+    // The next keystroke follows the inserted text instead of preceding it.
+    const next = new InputEvent("beforeinput", {
+      inputType: "insertText",
+      data: "!",
+      cancelable: true,
+    });
+    root.dispatchEvent(next);
+    const after = editor.getState().doc.content[0];
+    assert.ok(after !== undefined);
+    assert.equal(getBlockText(after), "heXY!llo");
+  } finally {
+    mount.destroy();
+    editor.destroy();
+  }
+});
+
+test("[P0] insertParagraph selects the start of the new block", () => {
+  const { editor, root } = editorWith("<p>hello</p>");
+  const mount = editor.mount(root);
+  try {
+    const blockId = firstId(editor);
+    select(editor, blockId, 5);
+    root.dispatchEvent(
+      new InputEvent("beforeinput", {
+        inputType: "insertParagraph",
+        cancelable: true,
+      }),
+    );
+    const state = editor.getState();
+    assert.equal(state.doc.content.length, 2);
+    assert.equal(state.selection.kind, "text");
+    if (state.selection.kind !== "text") {
+      throw new Error("expected a text selection");
+    }
+    assert.notEqual(state.selection.anchor.blockId, blockId);
+    assert.equal(state.selection.anchor.offset, 0);
+    const second = state.doc.content[1];
+    assert.ok(second !== undefined);
+    assert.equal(second.content.length, 0);
+
+    for (const data of ["a", "b"]) {
+      root.dispatchEvent(
+        new InputEvent("beforeinput", {
+          inputType: "insertText",
+          data,
+          cancelable: true,
+        }),
+      );
+    }
+    const blocks = editor.getState().doc;
+    const typed = blocks.content[1];
+    assert.ok(typed !== undefined);
+    assert.equal(getBlockText(typed), "ab");
+    assert.equal(getBlockText(blocks.content[0] as never), "hello");
+  } finally {
+    mount.destroy();
+    editor.destroy();
+  }
+});
+
 test("the selection guard restores a saved model selection", () => {
   const applied: unknown[] = [];
   const root = document.createElement("div");

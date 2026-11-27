@@ -1,5 +1,5 @@
 import type { Editor } from "@zealakit/quill";
-import { captureAttributes, setBooleanAttribute, setDataFlag } from "./dom.js";
+import { captureAttributes, setDataFlag } from "./dom.js";
 import { refreshToolbar } from "./runtime.js";
 
 const BUTTON_ATTRIBUTES = [
@@ -55,7 +55,9 @@ export function attachQuillToolbarButton(
   const sync = (): void => {
     const state = editor.commands.getState(command);
     button.setAttribute("aria-pressed", state.active ? "true" : "false");
-    setBooleanAttribute(button, "aria-disabled", state.disabled);
+    // The state is mirrored explicitly (never the native `disabled` attribute) so
+    // roving focus can still reach a disabled item and assistive tech announces it.
+    button.setAttribute("aria-disabled", state.disabled ? "true" : "false");
     setDataFlag(button, "data-active", state.active);
     setDataFlag(button, "data-disabled", state.disabled);
   };
