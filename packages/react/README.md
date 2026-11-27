@@ -189,6 +189,32 @@ selection.
 Runs the command and closes the menu. It sets `role="menuitem"`, `data-quill-menu-item`,
 `data-command`, and `data-highlighted` while active.
 
+## QuillBubble
+
+```tsx
+<Quill instance={editor}>
+  <QuillToolbar>…</QuillToolbar>
+  <QuillBubble>
+    <QuillToolbarButton command="bold.toggle" label="Bold" />
+    <QuillToolbarButton command="italic.toggle" label="Italic" />
+  </QuillBubble>
+  <QuillContent />
+</Quill>
+```
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `placement` | `Placement` | `"top"` | Preferred side relative to the selection. |
+| `offset` | `number` | `8` | Gap from the selection, in px. |
+| `label` | `string` | `"Formatting actions"` | Accessible name of the floating toolbar. |
+| `shouldShow` | `(state) => boolean` | non-collapsed text selection | Overrides visibility. |
+| `...div props` | `HTMLAttributes<HTMLElement>` | — | Forwarded. |
+
+It is a `role="toolbar"` element with `data-quill-bubble`, hidden unless the selection is a
+non-collapsed text range, the editor is editable, and no composition is active. It is positioned
+by the engine's `computePosition`/`autoUpdate` against a virtual selection reference, uses a
+non-modal `createLayer`, and Escape hides it for the current selection only.
+
 ## Hooks
 
 | Hook | Signature | Description |
@@ -196,7 +222,7 @@ Runs the command and closes the menu. It sets `role="menuitem"`, `data-quill-men
 | `createQuillEditor` | `(options?: CreateEditorOptions) => Editor` | Creates an editor outside render; same as the core `createEditor`. |
 | `useQuillState` | `<T>(editor, selector, equals?) => T` | `useSyncExternalStore` over a state slice. Pass `equals` when the selector returns a new object each call. |
 | `useQuillSelection` | `(editor) => Selection` | The current selection; selection-only edits re-render the caller. |
-| `useQuillCommand` | `(editor, name) => { run, active, disabled, value }` | Subscribes through `commands.subscribeState`; only the affected button re-renders. |
+| `useQuillCommand` | `(editor, name, args?) => { run, active, disabled, value }` | Subscribes through `commands.subscribeState(name, fn, args)`; per-`args` snapshots and only the affected button re-renders. |
 | `useQuillEditable` | `(editor, enabled?) => (element) => void` | Callback ref that mounts the view and destroys it on cleanup; Strict Mode double-invoke leaves one view. |
 
 ## Controlled popover

@@ -49,6 +49,10 @@ editor.commands.run("indent.decrease");
 The plugin owns the downcast for every configured type. Configure only one plugin to downcast a
 given node type, or keep a single rule for it.
 
+## Composition
+
+Indent contributes `downcastAttrs` only, so it composes directly with `paragraph()`, `heading()` and `alignment()` — no downcast wrapper is needed. `indent.increase`/`indent.decrease` are actions, never active toggles; `canRun` disables them at `maxIndent` and at `0`.
+
 ## Commands
 
 | Command | Arguments | Description |

@@ -49,6 +49,10 @@ The plugin owns the downcast for every configured type. The registry rejects two
 one node, so when another plugin (for example the paragraph or heading plugin) also downcasts
 that node, keep only one of the two rules.
 
+## Composition
+
+Alignment contributes `downcastAttrs` only, so it composes directly with `paragraph()`, `heading()` and `indent()` — no downcast wrapper is needed, and both attribute plugins can target the same node type without a `QL1002` collision.
+
 ## Commands
 
 | Command | Arguments | Description |

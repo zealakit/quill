@@ -14,7 +14,7 @@ import type { Schema } from "../model/schema.js";
 import type { EditorState } from "../model/state.js";
 import { createTransaction } from "../model/transaction.js";
 import type { Transaction, TransactionMeta } from "../model/transaction.js";
-import type { NodeId, QuillNode, Selection } from "../model/types.js";
+import type { Mark, NodeId, QuillNode, Selection } from "../model/types.js";
 import {
   applyModelSelection,
   domPointToModel,
@@ -178,6 +178,33 @@ export function attachIme(options: ImeOptions): ImeController {
   }
 
   /**
+   * @returns the marks carried by the model text inside `[start, end)`. IME may
+   * replace a whole bold run; the diff prefix then sits at the run's start, where a
+   * plain point lookup would prefer the preceding plain segment.
+   */
+  function marksInRange(
+    block: QuillNode,
+    start: number,
+    end: number,
+  ): readonly Mark[] {
+    let offset = 0;
+    for (const child of block.content) {
+      if (child.type !== "text") {
+        offset += 1;
+        continue;
+      }
+      const length = (child.text ?? "").length;
+      if (offset < end && offset + length > start) {
+        if (start >= offset || offset + length > start) {
+          return child.marks ?? [];
+        }
+      }
+      offset += length;
+    }
+    return [];
+  }
+
+  /**
    * @returns the shared prefix, the inserted text and how many model characters
    * the composition replaced. Only the diff is rewritten, so marks outside it and
    * the marks at the composition point survive.
@@ -240,13 +267,23 @@ export function attachIme(options: ImeOptions): ImeController {
     );
     const from = blockStart + diff.prefix;
     const to = from + diff.removedCount;
+    const replacedMarks =
+      diff.removedCount > 0
+        ? marksInRange(
+            position.block,
+            diff.prefix,
+            diff.prefix + diff.removedCount,
+          )
+        : [];
     const marks =
       state.storedMarks ??
-      activeMarksAtPoint(
-        state.doc,
-        { blockId, offset: diff.prefix },
-        options.schema,
-      );
+      (replacedMarks.length > 0
+        ? replacedMarks
+        : activeMarksAtPoint(
+            state.doc,
+            { blockId, offset: diff.prefix },
+            options.schema,
+          ));
     let transaction = createTransaction()
       .replace(
         from,

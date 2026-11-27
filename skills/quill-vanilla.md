@@ -125,6 +125,18 @@ attachQuillToolbarButton(heading, editor, {
 The helper sets `aria-pressed`, `aria-disabled`, `data-active`, and `data-disabled` from the
 command snapshot, and prevents `pointerdown` so the editor selection survives the click.
 
+## Selection bubble
+
+```ts
+const cleanup = attachQuillBubble(bubble, editor);
+```
+
+The element becomes a floating `role="toolbar"` anchored to a non-collapsed text selection,
+hidden while read-only or composing, and opened/positioned by the engine layer + position
+helpers. Escape hides it for the current selection; the cleanup releases the layer, the
+auto-update loop and the subscription. Buttons inside it use `attachQuillToolbarButton` with
+`args` where the command needs them (headings, alignment).
+
 ## Commands
 
 ```ts
@@ -150,6 +162,11 @@ Subscriptions:
 const stop = editor.subscribe(() => render(editor.getHTML()));
 const stopSelection = editor.subscribeSelector((state) => state.selection, renderCaret);
 ```
+
+## Resize
+
+`image({ resizable: true })` and `table({ resizable: true })` add body-mounted resize overlays
+with keyboard support; use `image.resize` / `table.setColumnWidth` for programmatic changes.
 
 ## Popover, dialog, and menu
 

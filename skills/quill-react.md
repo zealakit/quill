@@ -125,6 +125,23 @@ function BoldSwitch({ editor }: { editor: Editor }) {
 }
 ```
 
+## Selection bubble
+
+```tsx
+<QuillBubble>
+  <QuillToolbarButton command="bold.toggle" label="Bold" />
+  <QuillToolbarButton command="italic.toggle" label="Italic" />
+</QuillBubble>
+```
+
+The bubble is a floating `role="toolbar"` layer anchored to a non-collapsed text selection. It
+stays hidden while the editor is read-only or an IME composition is active, and Escape hides it
+for that selection only. Buttons inside it are ordinary `QuillToolbarButton`s, so their pressed
+and disabled state comes from the command bus.
+
+Toolbar buttons pass `args` to `useQuillCommand`, so H1/H2/H3 and the four alignments each carry
+their own state instead of sharing one snapshot.
+
 ## Commands
 
 ```ts
@@ -197,6 +214,13 @@ Configure a plugin immutably with `.configure()`; it returns a new factory:
 ```ts
 const headingOnlyH1H2 = heading().configure({ levels: [1, 2] });
 ```
+
+## Resize
+
+`image({ resizable: true })` (default) renders corner handles for a selected image;
+`table({ resizable: true })` renders vertical column separators. Both are body-mounted engine
+layers with `data-quill-ui="true"`, keyboard operable, and never appear in `getHTML()`. Use
+`image.resize` / `table.setColumnWidth` for programmatic changes.
 
 ## Popover, dialog, and menu
 

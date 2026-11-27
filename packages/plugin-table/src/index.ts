@@ -674,6 +674,19 @@ function normalizeRow(row: QuillNode, context: NormalizeContext): QuillNode {
   return changed ? rebuildElement(row, cells) : row;
 }
 
+/** @returns true for a text run or paragraph that carries no visible content. */
+function isBlankBlock(node: QuillNode): boolean {
+  if (node.type === "text") {
+    return (node.text ?? "").trim() === "";
+  }
+  if (node.type !== "paragraph") {
+    return false;
+  }
+  return node.content.every(
+    (child) => child.type === "text" && (child.text ?? "").trim() === "",
+  );
+}
+
 function normalizeTable(
   table: QuillNode,
   context: NormalizeContext,
@@ -682,9 +695,14 @@ function normalizeTable(
   for (const child of table.content) {
     if (child.type === "table_row") {
       rows.push(normalizeRow(child, context));
-    } else {
-      rows.push(wrapAsRow(child, context));
+      continue;
     }
+    // Pretty-printed HTML puts whitespace between rows; the upcast pipeline can
+    // surface it as a paragraph. Wrapping that into a row invented ghost rows.
+    if (isBlankBlock(child)) {
+      continue;
+    }
+    rows.push(wrapAsRow(child, context));
   }
   if (rows.length === 0) {
     rows.push(createRow(context.ids, context.schema, 1, false));

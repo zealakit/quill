@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   createEditor,
+  createNode,
   createTransaction,
   definePlugin,
   getBlockText,
+  pointToPos,
 } from "../../dist/index.js";
 import type { Editor, QuillNode } from "../../dist/index.js";
 
@@ -181,6 +183,61 @@ test("[Phase2-02] delete operations commit the post-delete caret in the transact
   root.remove();
 });
 
+const breakIds = (function* (): Generator<number> {
+  let id = 0;
+  while (true) {
+    id += 1;
+    yield id;
+  }
+})();
+
+test("[Phase2-02] plain Enter ignores a Shift-Enter keymap binding", () => {
+  const hardBreak = definePlugin(() => ({
+    name: "mount-hard-break",
+    schema: {},
+    commands: {
+      "hardBreak.insert": {
+        run(context) {
+          const selection = context.state.selection;
+          if (selection.kind !== "text") {
+            return false;
+          }
+          const from = pointToPos(
+            context.state.doc,
+            selection.anchor,
+            context.schema,
+          );
+          return context.dispatch(
+            createTransaction()
+              .replace(from, from, [
+                createNode("hard_break", {
+                  id: `hb-${String(breakIds.next().value ?? 0)}`,
+                }),
+              ])
+              .setMeta({ origin: "input" })
+              .build(),
+          );
+        },
+      },
+    },
+    keymap: [{ key: "Shift-Enter", command: "hardBreak.insert" }],
+  }));
+  const editor = createEditor({
+    plugins: [paragraph(), marksPlugin(), hardBreak()],
+    content: "<p>hello</p>",
+  });
+  const root = document.createElement("div");
+  document.body.append(root);
+  editor.mount(root);
+  selectRange(editor, 5, 5);
+  input(root, "insertParagraph");
+  assert.equal(editor.getState().doc.content.length, 2, "plain Enter splits");
+  assert.equal(editor.getState().doc.content[1]?.type, "paragraph");
+  assert.equal(editor.getState().doc.content[0]?.content[1]?.type, undefined);
+  editor.destroy();
+  root.remove();
+});
+
 test("[Phase2-02] Enter at the end of a heading starts a paragraph", () => {
   const { editor, root } = mountOf("<h2>Title</h2>");
   selectRange(editor, 5, 5);
@@ -245,6 +302,27 @@ test("[Phase2-02] a stale selectionchange frame cannot undo a committed caret", 
   await new Promise((resolve) => setTimeout(resolve, 40));
   const selection = editor.getState().selection;
   assert.ok(selection.kind === "text" && selection.anchor.offset === 4);
+  editor.destroy();
+  root.remove();
+});
+
+test("[Phase2-02] an IME replacement of a whole bold run keeps the bold mark", async () => {
+  const { editor, root } = mountOf("<p>Try <strong>bold</strong></p>");
+  selectRange(editor, 6, 6);
+  root.dispatchEvent(compositionEvent("compositionstart"));
+  const strong = root.querySelector("strong");
+  assert.ok(strong !== null);
+  strong.textContent = "Tiếng Việt";
+  root.dispatchEvent(compositionEvent("compositionend", "Tiếng Việt"));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(blockText(editor), "Try Tiếng Việt");
+  const block = editor.getState().doc.content[0];
+  const boldText = (block?.content ?? [])
+    .filter((child) => child.type === "text")
+    .filter((child) => (child.marks ?? []).some((mark) => mark.type === "bold"))
+    .map((child) => child.text)
+    .join("");
+  assert.equal(boldText, "Tiếng Việt", "the replaced run stays bold");
   editor.destroy();
   root.remove();
 });

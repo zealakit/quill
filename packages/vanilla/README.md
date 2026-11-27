@@ -264,6 +264,25 @@ click or Enter runs the command and closes the menu; Escape closes it and restor
 selection. `placement` defaults to `"bottom-start"`. The returned cleanup also exposes `open()`
 and `close()`. A touch long press holds the engine interaction lock until the menu closes.
 
+## attachQuillBubble
+
+```ts
+const cleanup = attachQuillBubble(bubble, editor, { label: "Formatting actions" });
+```
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `placement` | `Placement` | `"top"` | Preferred side relative to the selection. |
+| `offset` | `number` | `8` | Gap from the selection, in px. |
+| `label` | `string` | `"Formatting actions"` | Accessible name of the floating toolbar. |
+| `shouldShow` | `(state) => boolean` | non-collapsed text selection | Overrides visibility. |
+
+Sets `role="toolbar"`, `aria-label`, `data-quill-bubble`, and toggles `hidden`/`data-open`.
+Visible only for a non-collapsed text selection while editable and not composing; positioned with
+the engine's `computePosition`/`autoUpdate` against the live selection; Escape hides it for the
+current selection. The returned cleanup releases the layer, the auto-update loop and the
+subscription.
+
 ## Lifecycle
 
 1. Create the editor with `createQuillEditor()`; it is DOM-free.

@@ -76,9 +76,12 @@ and [vanilla](https://github.com/zealakit/quill/tree/main/examples/vanilla).
 
 ```bash
 pnpm install --offline
-pnpm --filter @zealakit/quill-react-example dev
-pnpm --filter @zealakit/quill-vanilla-example dev
+pnpm dev:react
+pnpm dev:vanilla
 ```
+
+Phase 2 adds a floating selection toolbar (`QuillBubble` / `attachQuillBubble`), interactive
+image resize, table column resize, and engine-backed modal backgrounds.
 
 Both examples build with `pnpm --filter @zealakit/quill-react-example build` and
 `pnpm --filter @zealakit/quill-vanilla-example build`.

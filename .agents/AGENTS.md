@@ -15,9 +15,11 @@ into it — never duplicate instruction content outside `.agents/`.
   [quill-adapter](skills/quill-adapter/SKILL.md) (React/Vanilla, engine layers),
   [testing](skills/testing/SKILL.md), [readme-system](skills/readme-system/SKILL.md) before any README.
 - **Rules:** [rules/](rules/).
-- **Engine API:** only symbols listed in the plan reference `00-ui-engine-ref.md` exist.
-  `/drag`, `/clipboard`, `createActiveDescendant`, `@zealakit/overlay`, and
-  `@zealakit/omniselect` do **not** — never import or name them (`X36`, `Q-B7`).
+- **Engine API:** only symbols listed in the Phase 2 plan reference
+  (`_plans-quill-02/00-ui-engine-ref.md`) exist. Phase 2 adds the public subpaths `/drag`,
+  `/clipboard`, `/keyboard` separator keys, and root `createModalBackground`; `/dnd`,
+  `createActiveDescendant`, `@zealakit/overlay`, and `@zealakit/omniselect` do **not** exist —
+  never import or name them (`X36`, `Q-B7`).
 
 ## Quick map
 
@@ -65,8 +67,11 @@ pnpm check              # all of the above, in order
   (`"^1.0.0-beta.1"`) of every plugin and adapter. `@zealakit/ui-engine` is a peer:
   `"^1.0.0-beta.1"`, or the exact `"1.0.0-beta.1"` in a package that imports
   `@zealakit/ui-engine/internal` (`X23`).
-- **`Q-B7`:** popovers, dialogs, and menus build directly on `@zealakit/ui-engine`
-  (`createLayer`, `createFocusScope`, `createScrollLock`, `/position`, `/keyboard`, `/pointer`).
+- **`Q-B7`:** popovers, dialogs, menus, the selection bubble, image resize and table column
+  resize build directly on `@zealakit/ui-engine`
+  (`createLayer`, `createFocusScope`, `createScrollLock`, `createModalBackground`, `/position`,
+  `/keyboard`, `/pointer`, `/drag`, `/clipboard`). Overlay DOM uses `data-quill-ui="true"` and is
+  body-mounted so the reconciler never owns it.
 - **Domain boundaries (`check:domains`):** inside `packages/quill/src/`, `model/`,
   `commands/`, `plugins/`, `convert/`, `sanitize/`, and `history/` have **zero DOM access**
   (no `window`, `document`, `navigator`) and never import `view/` or `dom/`. Package graph is

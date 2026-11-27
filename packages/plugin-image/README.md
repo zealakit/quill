@@ -49,6 +49,15 @@ editor.commands.run("image.insert", {
 | `allowDataImage` | `boolean` | `false` | Accept raster `data:image/*` URLs in `image.insert` and HTML upcast. |
 | `responsive` | `(src: string) => { srcset: string, sizes?: string } \| null` | — | Derives `srcset`/`sizes` at insertion time. |
 
+## Options
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `allowDataImage` | `boolean` | `false` | Accepts raster `data:image/(png\|jpeg\|gif\|webp)` sources. |
+| `responsive` | `(src) => { srcset, sizes? } \| null` | — | Derives `srcset`/`sizes`. |
+| `resizable` | `boolean` | `true` | Shows resize handles on a selected image. |
+| `minWidth` / `maxWidth` | `number` | `48` / `1200` | Resize clamp, in px. |
+
 ## Commands
 
 | Command | Arguments | Description |
@@ -60,6 +69,18 @@ editor.commands.run("image.insert", {
 `width` and `height` are positive integers or `null`. A missing or unsafe `src` makes the
 command return `false`. The node keeps a temporary `uploadId` attribute that the downcast
 always drops; the image-upload plugin uses it.
+
+### `image.resize`
+
+`{ nodeId?, width, height? }` clamps `width` to `[minWidth, maxWidth]`, accepts `height: null`
+to clear it, and commits one transaction. `getState("image.resize")` is active only for a
+node-selected image and disabled in read-only mode.
+
+Selecting an image shows a body-mounted `[data-quill-image-resize][data-quill-ui="true"]` box
+with four corner handles. Dragging uses `@zealakit/ui-engine/drag` with a live CSSOM preview
+(Shift unlocks the aspect ratio) and commits one `image.resize` on release; the handles are
+keyboard operable (10 px steps, 50 px with Shift, Escape leaves the handle). The overlay never
+appears in `getHTML()`.
 
 ## HTML
 

@@ -143,6 +143,13 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
     }
   });
 
+  /**
+   * Clicking a non-editable atom must survive the focus-induced caret the browser
+   * installs after `pointerdown`; DOM selection sync is ignored briefly while the
+   * node selection wins.
+   */
+  let suppressSelectionUntil = 0;
+
   /** Drops a pending `selectionchange` frame so a committed caret is not undone. */
   const cancelSelectionFrame = (): void => {
     const view = doc.defaultView;
@@ -402,7 +409,18 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
           if (entry.binding.command === "") {
             continue;
           }
-          if (parseShortcut(entry.binding.key).key.toLowerCase() !== "enter") {
+          if (entry.parsed.key.toLowerCase() !== "enter") {
+            continue;
+          }
+          // `insertParagraph` is the plain Enter gesture only; `Shift-Enter`
+          // (`hardBreak.insert`) and edited Enter chords must not consume it.
+          if (
+            entry.parsed.shift ||
+            entry.parsed.alt ||
+            entry.parsed.mod ||
+            entry.parsed.ctrl ||
+            entry.parsed.meta
+          ) {
             continue;
           }
           if (!editor.commands.can(entry.binding.command, entry.binding.args)) {
@@ -628,7 +646,7 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
   };
 
   function syncSelection(): void {
-    if (destroyed) {
+    if (destroyed || Date.now() < suppressSelectionUntil) {
       return;
     }
     const selection = readModelSelection(root);
@@ -671,6 +689,9 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
     if (nodeId === undefined) {
       return;
     }
+    // Do not let the browser place a text caret inside the surrounding block.
+    event.preventDefault();
+    suppressSelectionUntil = Date.now() + 500;
     editor.dispatch(
       createTransaction()
         .setSelection({ kind: "node", nodeId })

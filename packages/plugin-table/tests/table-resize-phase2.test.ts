@@ -224,3 +224,22 @@ test("destroy removes the column separators and their listeners", async () => {
   container.remove();
   editor.destroy();
 });
+
+test("[Phase2-06] pretty-printed table HTML keeps rows and thead", () => {
+  const editor = makeEditor();
+  editor.setContent(`<table>
+  <thead><tr><th>A</th><th>B</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>2</td></tr>
+    <tr><td>3</td><td>4</td></tr>
+  </tbody>
+</table>`);
+  const table = editor.getJSON().doc.content[0];
+  assert.ok(table !== undefined && table.type === "table");
+  assert.equal(table.content.length, 3, "no whitespace ghost rows");
+  assert.equal(table.attrs["headerRows"], 1);
+  const html = editor.getHTML();
+  assert.match(html, /<thead>/);
+  assert.equal((html.match(/<tr>/g) ?? []).length, 3);
+  editor.destroy();
+});

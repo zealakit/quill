@@ -39,6 +39,13 @@ editor.commands.run("table.insert", { rows: 3, cols: 3, headerRow: true });
 editor.commands.run("table.addRowAfter");
 ```
 
+## Options
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `resizable` | `boolean` | `true` | Shows column resize separators. |
+| `minColumnWidth` / `maxColumnWidth` | `number` | `48` / `1200` | Column width clamp, in px. |
+
 ## Commands
 
 | Command | Arguments | Description |
@@ -55,6 +62,18 @@ editor.commands.run("table.addRowAfter");
 `table.insert` defaults to `3` rows, `3` columns, and `headerRow: true`; it accepts `1–500` rows
 and `1–100` columns. Every structural edit is one `replaceDoc` transaction, so undo restores the
 whole table in one step.
+
+### `table.setColumnWidth`
+
+`{ tableId?, colIndex, width }` clamps `width` to `[minColumnWidth, maxColumnWidth]` and writes
+`colwidth` on every row's cell in one column in a single transaction. The cell attribute is
+rendered as `style="width: Npx"` in the live DOM and in `getHTML()`, and upcast parses it back.
+
+Mounted tables expose body-mounted `[role="separator"][data-quill-col-resize][data-quill-ui="true"]`
+handles with `aria-orientation="vertical"` and `aria-valuemin/max/now`. They support pointer drag
+(`@zealakit/ui-engine/drag`) and keyboard resizing
+(`ArrowLeft`/`ArrowRight`, `PageUp`/`PageDown`, `Home`/`End` via the engine separator keys),
+committing one command per interaction. Read-only tables hide them.
 
 ## Keyboard
 

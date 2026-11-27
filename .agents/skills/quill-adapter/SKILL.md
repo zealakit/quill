@@ -41,15 +41,21 @@ in `@zealakit/quill`, and all floating UI is built **directly on `@zealakit/ui-e
   `data-active`), `QuillToolbarSeparator`.
 - Engine wrappers: `QuillPopover` (non-modal `createLayer` + `computePosition`/`autoUpdate` +
   `createFocusScope({ trap: false, returnFocus: false })`), `QuillDialog` (modal layer + focus
-  trap + `createScrollLock()`), `QuillMenu`/`QuillMenuItem` (non-modal layer + vertical roving
-  focus). Escape closes only the top layer and restores the editor selection (`AC-5`).
+  trap + `createScrollLock()` + `createModalBackground` so background siblings become `inert`),
+  `QuillMenu`/`QuillMenuItem` (non-modal layer + vertical roving focus), and `QuillBubble`
+  (selection-anchored non-modal layer, hidden when collapsed/read-only/composing, Escape hides
+  it for that selection). Escape closes only the top layer and restores the editor selection
+  (`AC-5`).
+- `useQuillCommand(editor, name, args)` is argument-aware: toolbar buttons pass `args` so H1/H2/H3
+  never share a snapshot, and the command bus caches per `(name, args)` state.
 - Using a child component outside `<Quill>` throws `QuillError` `QL5001`.
 
 ## Vanilla surface
 
 `attachQuillRoot`, `attachQuillContent`, `attachQuillToolbar`, `attachQuillToolbarButton`,
-`attachQuillPopover`, `attachQuillDialog`, `attachQuillMenu` — each takes `(element, editor,
-options?)` and returns `Cleanup`. Behavior must match the React components exactly; the shared
+`attachQuillPopover`, `attachQuillDialog`, `attachQuillMenu`, `attachQuillBubble` — each takes
+`(element, editor, options?)` and returns `Cleanup`. Dialogs adopt `createModalBackground`;
+bubbles and resize overlays are body-mounted with `data-quill-ui="true"`. Behavior must match the React components exactly; the shared
 conformance suite (`packages/conformance`) proves it (`AC-7`, `AC-9`).
 
 ## Verification

@@ -69,8 +69,11 @@ A missing plugin dependency (`QL1001`), a duplicate name (`QL1002`), or a depend
 | `run(name, args?)` | `boolean` | Runs a command and reports whether it applied. |
 | `can(name, args?)` | `boolean` | `canRun` result; drives `disabled`. |
 | `chain()` | `CommandChain` | Runs several commands as one transaction and one history step. |
-| `getState(name)` | `CommandStateSnapshot` | `{ active, disabled, value }`, cached per version and selection. |
-| `subscribeState(name, listener)` | `() => void` | Notifies only when that command's snapshot changes. |
+| `getState(name, args?)` | `CommandStateSnapshot` | `{ active, disabled, value }`, cached per state object and `(name, args)`. |
+| `subscribeState(name, listener, args?)` | `() => void` | Notifies only when that `(name, args)` snapshot changes. |
+
+`isActive`/`value`/`canRun` receive the same `args`, so `heading.toggle` with `{ level: 2 }` is
+active only on an H2 and `alignment.set` only on the matching alignment.
 
 Command names are `<area>.<verb>`: `bold.toggle`, `heading.set`, `table.addRowAfter`.
 
@@ -84,10 +87,13 @@ Command names are `<area>.<verb>`: `bold.toggle`, `heading.set`, `table.addRowAf
 | `repairDocument(doc, schema, nextId)` | Repairs a document against a schema. |
 | `upcastHtml(nodes, registry, options)` / `downcastDoc(doc, registry)` | HTML → document and back, DOM-free. |
 | `serializeJSON(doc, fingerprint)` / `validateDocumentJSON(json)` | Bounded, prototype-safe JSON. |
+| `mergeAttrs(base, extra)` | Merges plugin `downcastAttrs` (CSS `style` merged per property). |
+| `activeMarksAtPoint(doc, point, schema)` | Marks a collapsed caret inherits; drops a non-inclusive link at its end. |
 | `sanitizeUrl(value, options?)` | Returns `{ safe, url }` for an untrusted URL. |
 | `createSanitizePolicy(options)` / `sanitizeHtmlTree(tree, policy)` | Allow-list HTML sanitizer. |
 | `createHistory(options)` | Inverse-step history with typing, paste, and structural grouping. |
 | `definePlugin(definition, defaultConfig?)` | Returns a plugin factory with `.configure()` and `.extend()`. |
+| `PluginDefinition.downcastAttrs` | `NodeAttrDowncastRule` per node type; several plugins may contribute, no `QL1002`. |
 
 The full type surface is exported: `EditorState`, `Selection`, `Point`, `QuillNode`,
 `DocumentJSON`, `Mark`, `NodeSpec`, `MarkSpec`, `CommandSpec`, `PluginDefinition`,
