@@ -676,22 +676,27 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
   const pointerDown = (event: PointerEvent): void => {
     const target = event.target;
     if (!(target instanceof Element)) {
+      suppressSelectionUntil = 0;
       return;
     }
     const block = target.closest("[data-quill-id]");
     if (!(block instanceof HTMLElement)) {
+      suppressSelectionUntil = 0;
       return;
     }
     if (block.getAttribute("contenteditable") !== "false") {
+      suppressSelectionUntil = 0;
       return;
     }
     const nodeId = block.dataset.quillId;
     if (nodeId === undefined) {
+      suppressSelectionUntil = 0;
       return;
     }
     // Do not let the browser place a text caret inside the surrounding block.
     event.preventDefault();
     suppressSelectionUntil = Date.now() + 500;
+    root.focus({ preventScroll: true });
     editor.dispatch(
       createTransaction()
         .setSelection({ kind: "node", nodeId })

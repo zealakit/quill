@@ -243,3 +243,54 @@ test("[Phase2-06] pretty-printed table HTML keeps rows and thead", () => {
   assert.equal((html.match(/<tr>/g) ?? []).length, 3);
   editor.destroy();
 });
+
+test("colspan-aware applyColumnWidth targets the logical column", async () => {
+  const { applyColumnWidth } = await import("../dist/column-width.js");
+  const doc = {
+    id: "doc",
+    type: "doc",
+    attrs: {},
+    content: [
+      {
+        id: "t1",
+        type: "table",
+        attrs: {},
+        content: [
+          {
+            id: "r1",
+            type: "table_row",
+            attrs: {},
+            content: [
+              {
+                id: "h1",
+                type: "table_header",
+                attrs: { colspan: 2 },
+                content: [],
+              },
+              { id: "h2", type: "table_header", attrs: {}, content: [] },
+            ],
+          },
+          {
+            id: "r2",
+            type: "table_row",
+            attrs: {},
+            content: [
+              { id: "c1", type: "table_cell", attrs: {}, content: [] },
+              { id: "c2", type: "table_cell", attrs: {}, content: [] },
+              { id: "c3", type: "table_cell", attrs: {}, content: [] },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  const next = applyColumnWidth(doc, "t1", 2, 180, { min: 20, max: 500 });
+  assert.ok(next !== null);
+  const nextTable = next.content[0];
+  assert.ok(nextTable !== undefined);
+  const headerRow = nextTable.content[0];
+  const dataRow = nextTable.content[1];
+  assert.equal(headerRow?.content[0]?.attrs["colwidth"], undefined);
+  assert.equal(headerRow?.content[1]?.attrs["colwidth"], 180);
+  assert.equal(dataRow?.content[2]?.attrs["colwidth"], 180);
+});

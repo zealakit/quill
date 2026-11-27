@@ -354,9 +354,13 @@ export function mountImageResize(
         bounds.minWidth,
         bounds.maxWidth,
       );
-      const height = isDimension(node.attrs["height"])
+      const currentHeight = isDimension(node.attrs["height"])
         ? node.attrs["height"]
         : null;
+      const height =
+        currentHeight !== null && current > 0
+          ? Math.max(1, Math.round(width * (currentHeight / current)))
+          : null;
       context.dispatch(
         createTransaction()
           .setNodeAttrs(node.id, { ...node.attrs, width, height })

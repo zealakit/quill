@@ -348,3 +348,22 @@ test("[Phase2-02] an IME commit inside bold preserves the mark and the caret", a
   editor.destroy();
   root.remove();
 });
+
+test("[Phase2-02] mid-paragraph IME commit keeps caret after composed diff", async () => {
+  const { editor, root } = mountOf("<p>Hello world</p>");
+  selectRange(editor, 5, 5);
+  root.dispatchEvent(compositionEvent("compositionstart"));
+  const paragraph = root.querySelector("p");
+  assert.ok(paragraph !== null);
+  paragraph.textContent = "Hello bạn world";
+  root.dispatchEvent(compositionEvent("compositionend", " bạn"));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(blockText(editor), "Hello bạn world");
+  const selection = editor.getState().selection;
+  assert.ok(
+    selection.kind === "text" && selection.anchor.offset === 10,
+    "caret should sit after 'Hello bạn ', not at end of paragraph",
+  );
+  editor.destroy();
+  root.remove();
+});

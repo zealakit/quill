@@ -267,3 +267,35 @@ test("mounted image hides the overlay while read-only or deselected", async () =
   container.remove();
   editor.destroy();
 });
+
+test("keyboard resize preserves aspect ratio when height is present", async () => {
+  const editor = makeEditor();
+  selectedImage(editor);
+  const container = document.createElement("div");
+  document.body.append(container);
+  const mount = editor.mount(container);
+  await Promise.resolve();
+
+  const handle = document.querySelector<HTMLElement>(
+    '[data-quill-image-resize-handle="se"]',
+  );
+  assert.ok(handle !== null);
+  handle.dispatchEvent(
+    new KeyboardEvent("keydown", {
+      key: "ArrowRight",
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+
+  const img = editor
+    .getState()
+    .doc.content.find((node) => node.type === "image");
+  assert.ok(img !== undefined);
+  assert.equal(img.attrs["width"], 650);
+  assert.equal(img.attrs["height"], 488);
+
+  mount.destroy();
+  container.remove();
+  editor.destroy();
+});

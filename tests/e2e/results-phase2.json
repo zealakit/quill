@@ -1,13 +1,13 @@
 {
   "plan": "06-step-6.2",
-  "generatedAt": "2026-11-27T09:38:28.786Z",
+  "generatedAt": "2026-11-27T09:53:42.554Z",
   "playwright": "1.65.1",
   "command": "MOZ_DISABLE_CONTENT_SANDBOX=1 node tests/e2e/e2e-quill-phase2.mjs",
   "runs": [
     {
       "browser": "chromium",
       "example": "react",
-      "url": "http://127.0.0.1:52158",
+      "url": "http://127.0.0.1:54323",
       "checks": [
         {
           "id": "1-heading-exclusive",
@@ -88,14 +88,30 @@
               "value": {
                 "before": {
                   "count": 7,
-                  "tags": ["H2", "P", "UL", "BLOCKQUOTE", "OL", "IMG", "TABLE"],
+                  "tags": [
+                    "H2",
+                    "P",
+                    "UL",
+                    "BLOCKQUOTE",
+                    "OL",
+                    "IMG",
+                    "TABLE"
+                  ],
                   "lastTag": "TABLE",
                   "lastId": "n32",
                   "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
                 },
                 "after": {
                   "count": 7,
-                  "tags": ["H2", "P", "UL", "BLOCKQUOTE", "OL", "IMG", "TABLE"],
+                  "tags": [
+                    "H2",
+                    "P",
+                    "UL",
+                    "BLOCKQUOTE",
+                    "OL",
+                    "IMG",
+                    "TABLE"
+                  ],
                   "lastTag": "TABLE",
                   "lastId": "n32",
                   "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
@@ -228,7 +244,7 @@
     {
       "browser": "chromium",
       "example": "vanilla",
-      "url": "http://127.0.0.1:52159",
+      "url": "http://127.0.0.1:54324",
       "checks": [
         {
           "id": "1-heading-exclusive",
@@ -309,14 +325,28 @@
               "value": {
                 "before": {
                   "count": 6,
-                  "tags": ["H2", "P", "BLOCKQUOTE", "UL", "IMG", "TABLE"],
+                  "tags": [
+                    "H2",
+                    "P",
+                    "BLOCKQUOTE",
+                    "UL",
+                    "IMG",
+                    "TABLE"
+                  ],
                   "lastTag": "TABLE",
                   "lastId": "n27",
                   "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
                 },
                 "after": {
                   "count": 6,
-                  "tags": ["H2", "P", "BLOCKQUOTE", "UL", "IMG", "TABLE"],
+                  "tags": [
+                    "H2",
+                    "P",
+                    "BLOCKQUOTE",
+                    "UL",
+                    "IMG",
+                    "TABLE"
+                  ],
                   "lastTag": "TABLE",
                   "lastId": "n27",
                   "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
@@ -445,7 +475,7 @@
     {
       "browser": "firefox",
       "example": "react",
-      "url": "http://127.0.0.1:52158",
+      "url": "http://127.0.0.1:54323",
       "checks": [
         {
           "id": "1-heading-exclusive",
@@ -526,14 +556,30 @@
               "value": {
                 "before": {
                   "count": 7,
-                  "tags": ["H2", "P", "UL", "BLOCKQUOTE", "OL", "IMG", "TABLE"],
+                  "tags": [
+                    "H2",
+                    "P",
+                    "UL",
+                    "BLOCKQUOTE",
+                    "OL",
+                    "IMG",
+                    "TABLE"
+                  ],
                   "lastTag": "TABLE",
                   "lastId": "n32",
                   "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
                 },
                 "after": {
                   "count": 7,
-                  "tags": ["H2", "P", "UL", "BLOCKQUOTE", "OL", "IMG", "TABLE"],
+                  "tags": [
+                    "H2",
+                    "P",
+                    "UL",
+                    "BLOCKQUOTE",
+                    "OL",
+                    "IMG",
+                    "TABLE"
+                  ],
                   "lastTag": "TABLE",
                   "lastId": "n32",
                   "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
@@ -666,7 +712,7 @@
     {
       "browser": "firefox",
       "example": "vanilla",
-      "url": "http://127.0.0.1:52159",
+      "url": "http://127.0.0.1:54324",
       "checks": [
         {
           "id": "1-heading-exclusive",
@@ -747,14 +793,28 @@
               "value": {
                 "before": {
                   "count": 6,
-                  "tags": ["H2", "P", "BLOCKQUOTE", "UL", "IMG", "TABLE"],
+                  "tags": [
+                    "H2",
+                    "P",
+                    "BLOCKQUOTE",
+                    "UL",
+                    "IMG",
+                    "TABLE"
+                  ],
                   "lastTag": "TABLE",
                   "lastId": "n27",
                   "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
                 },
                 "after": {
                   "count": 6,
-                  "tags": ["H2", "P", "BLOCKQUOTE", "UL", "IMG", "TABLE"],
+                  "tags": [
+                    "H2",
+                    "P",
+                    "BLOCKQUOTE",
+                    "UL",
+                    "IMG",
+                    "TABLE"
+                  ],
                   "lastTag": "TABLE",
                   "lastId": "n27",
                   "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
@@ -883,7 +943,7 @@
     {
       "browser": "webkit",
       "example": "react",
-      "url": "http://127.0.0.1:52158",
+      "url": "http://127.0.0.1:54323",
       "checks": [
         {
           "id": "1-heading-exclusive",
@@ -964,14 +1024,30 @@
               "value": {
                 "before": {
                   "count": 7,
-                  "tags": ["H2", "P", "UL", "BLOCKQUOTE", "OL", "IMG", "TABLE"],
+                  "tags": [
+                    "H2",
+                    "P",
+                    "UL",
+                    "BLOCKQUOTE",
+                    "OL",
+                    "IMG",
+                    "TABLE"
+                  ],
                   "lastTag": "TABLE",
                   "lastId": "n32",
                   "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
                 },
                 "after": {
                   "count": 7,
-                  "tags": ["H2", "P", "UL", "BLOCKQUOTE", "OL", "IMG", "TABLE"],
+                  "tags": [
+                    "H2",
+                    "P",
+                    "UL",
+                    "BLOCKQUOTE",
+                    "OL",
+                    "IMG",
+                    "TABLE"
+                  ],
                   "lastTag": "TABLE",
                   "lastId": "n32",
                   "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
@@ -1104,7 +1180,7 @@
     {
       "browser": "webkit",
       "example": "vanilla",
-      "url": "http://127.0.0.1:52159",
+      "url": "http://127.0.0.1:54324",
       "checks": [
         {
           "id": "1-heading-exclusive",
@@ -1185,14 +1261,28 @@
               "value": {
                 "before": {
                   "count": 6,
-                  "tags": ["H2", "P", "BLOCKQUOTE", "UL", "IMG", "TABLE"],
+                  "tags": [
+                    "H2",
+                    "P",
+                    "BLOCKQUOTE",
+                    "UL",
+                    "IMG",
+                    "TABLE"
+                  ],
                   "lastTag": "TABLE",
                   "lastId": "n27",
                   "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
                 },
                 "after": {
                   "count": 6,
-                  "tags": ["H2", "P", "BLOCKQUOTE", "UL", "IMG", "TABLE"],
+                  "tags": [
+                    "H2",
+                    "P",
+                    "BLOCKQUOTE",
+                    "UL",
+                    "IMG",
+                    "TABLE"
+                  ],
                   "lastTag": "TABLE",
                   "lastId": "n27",
                   "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"

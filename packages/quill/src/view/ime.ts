@@ -195,9 +195,7 @@ export function attachIme(options: ImeOptions): ImeController {
       }
       const length = (child.text ?? "").length;
       if (offset < end && offset + length > start) {
-        if (start >= offset || offset + length > start) {
-          return child.marks ?? [];
-        }
+        return child.marks ?? [];
       }
       offset += length;
     }
@@ -292,9 +290,18 @@ export function attachIme(options: ImeOptions): ImeController {
       )
       .setMeta(meta);
     if (placeCaret) {
-      // The browser caret sits at the end of the composed word, not after the
-      // replaced middle character.
-      transaction = transaction.setSelection(caretAt(blockId, domText.length));
+      // Advance past the composed word's unchanged suffix (e.g. `ng` in
+      // `tieeng` -> `tiếng`), while stopping before trailing words in the block.
+      let caretOffset = diff.prefix + diff.inserted.length;
+      if (!/\s$/u.test(diff.inserted)) {
+        while (
+          caretOffset < domText.length &&
+          !/\s/u.test(domText[caretOffset] ?? "")
+        ) {
+          caretOffset += 1;
+        }
+      }
+      transaction = transaction.setSelection(caretAt(blockId, caretOffset));
     }
     return runPaused(() => {
       const applied = options.dispatch(transaction.build());

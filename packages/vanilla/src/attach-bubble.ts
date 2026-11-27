@@ -60,12 +60,22 @@ export function attachQuillBubble(
   let destroyed = false;
   let layer: LayerHandle | null = null;
   let stopAutoUpdate: Cleanup | null = null;
+  let updatePosition: (() => void) | null = null;
   let dismissedKey: string | null = null;
   let lastKey = selectionKey(editor.getState().selection);
+
+  const onMouseDown = (event: MouseEvent): void => {
+    const target = event.target;
+    if (!(target instanceof Element) || target.tagName !== "INPUT") {
+      event.preventDefault();
+    }
+  };
+  element.addEventListener("mousedown", onMouseDown);
 
   const hide = (): void => {
     stopAutoUpdate?.();
     stopAutoUpdate = null;
+    updatePosition = null;
     layer?.release();
     layer = null;
     delete element.dataset.open;
@@ -74,6 +84,7 @@ export function attachQuillBubble(
 
   const show = (): void => {
     if (layer !== null) {
+      updatePosition?.();
       return;
     }
     const ownerDocument = element.ownerDocument;
@@ -107,6 +118,7 @@ export function attachQuillBubble(
       element.style.setProperty("top", `${result.y}px`);
       element.style.setProperty("left", `${result.x}px`);
     };
+    updatePosition = update;
     update();
     stopAutoUpdate = autoUpdate(virtual, element, update);
     element.hidden = false;
@@ -123,8 +135,10 @@ export function attachQuillBubble(
       lastKey = key;
       dismissedKey = null;
     }
+    const active = element.ownerDocument.activeElement;
     const composing =
-      element.ownerDocument.querySelector('[data-composing="true"]') !== null;
+      active instanceof Element &&
+      active.closest('[data-composing="true"]') !== null;
     const visible =
       !state.readOnly &&
       !composing &&
@@ -145,6 +159,7 @@ export function attachQuillBubble(
       return;
     }
     destroyed = true;
+    element.removeEventListener("mousedown", onMouseDown);
     unsubscribe();
     hide();
     element.removeAttribute("role");

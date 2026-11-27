@@ -177,7 +177,10 @@ export function mountTableResize(
     if (state.readOnly || tableId === null) {
       return;
     }
-    const next = applyColumnWidth(state.doc, tableId, colIndex, width);
+    const next = applyColumnWidth(state.doc, tableId, colIndex, width, {
+      min: options.minColumnWidth,
+      max: options.maxColumnWidth,
+    });
     if (next === null) {
       return;
     }
@@ -218,6 +221,27 @@ export function mountTableResize(
     }
   };
 
+  const restoreColumnPreview = (colIndex: number): void => {
+    const rows = tableElement?.rows;
+    if (rows === undefined) {
+      return;
+    }
+    const table =
+      tableId === null ? null : findNodeById(context.getState().doc, tableId);
+    for (let index = 0; index < rows.length; index += 1) {
+      const cell = rows[index]?.cells[colIndex];
+      if (cell === undefined) {
+        continue;
+      }
+      const modelWidth = colwidthOf(cellsOf(table?.content[index])[colIndex]);
+      if (modelWidth !== null) {
+        style(cell, "width", `${String(modelWidth)}px`);
+      } else {
+        cell.style.removeProperty("width");
+      }
+    }
+  };
+
   const createSeparator = (colIndex: number, columns: number): Separator => {
     const element = doc.createElement("div");
     element.dataset["quillColResize"] = "";
@@ -251,13 +275,18 @@ export function mountTableResize(
         onMove: (moveContext) => {
           previewColumn(
             colIndex,
-            clampColumnWidth(dragStartWidth + moveContext.delta.x),
+            clampColumnWidth(
+              dragStartWidth + moveContext.delta.x,
+              options.minColumnWidth,
+              options.maxColumnWidth,
+            ),
           );
         },
         onEnd: (endContext) => {
           commit(colIndex, dragStartWidth + endContext.delta.x);
         },
         onCancel: () => {
+          restoreColumnPreview(colIndex);
           const separator_ = separators.find(
             (candidate) => candidate.element === element,
           );

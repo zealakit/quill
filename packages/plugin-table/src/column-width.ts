@@ -18,12 +18,16 @@ export type TableColumnWidthArgs = {
   readonly width: number;
 };
 
-/** Clamps and rounds a column width to `[MIN_COL_WIDTH, MAX_COL_WIDTH]`. */
-export function clampColumnWidth(width: number): number {
+/** Clamps and rounds a column width to `[min, max]`. */
+export function clampColumnWidth(
+  width: number,
+  min = MIN_COL_WIDTH,
+  max = MAX_COL_WIDTH,
+): number {
   if (!Number.isFinite(width)) {
-    return MIN_COL_WIDTH;
+    return min;
   }
-  return Math.min(MAX_COL_WIDTH, Math.max(MIN_COL_WIDTH, Math.round(width)));
+  return Math.min(max, Math.max(min, Math.round(width)));
 }
 
 function isCellType(type: string): boolean {
@@ -84,8 +88,13 @@ function replaceTable(
   return null;
 }
 
+function cellColspan(cell: QuillNode): number {
+  const raw = cell.attrs["colspan"];
+  return typeof raw === "number" && Number.isInteger(raw) && raw > 1 ? raw : 1;
+}
+
 /**
- * Sets `colwidth` on every row's cell at logical `colIndex` in one rebuilt table.
+ * Sets `colwidth` on every row's cell covering logical `colIndex` in one rebuilt table.
  *
  * @returns the rebuilt document, or `null` when the table or column is unknown.
  */
@@ -94,6 +103,7 @@ export function applyColumnWidth(
   tableId: NodeId,
   colIndex: number,
   width: number,
+  bounds?: { readonly min?: number; readonly max?: number },
 ): QuillNode | null {
   const table = findNodeById(doc, tableId);
   if (table === null || table.type !== "table") {
@@ -103,7 +113,7 @@ export function applyColumnWidth(
   if (!Number.isInteger(colIndex) || colIndex < 0 || colIndex >= map.width) {
     return null;
   }
-  const nextWidth = clampColumnWidth(width);
+  const nextWidth = clampColumnWidth(width, bounds?.min, bounds?.max);
   let changed = false;
   const rows = table.content.map((row) => {
     if (row.type !== "table_row") {
@@ -115,9 +125,10 @@ export function applyColumnWidth(
       if (!isCellType(cell.type)) {
         return cell;
       }
-      const index = logicalIndex;
-      logicalIndex += 1;
-      if (index !== colIndex) {
+      const span = cellColspan(cell);
+      const start = logicalIndex;
+      logicalIndex += span;
+      if (colIndex < start || colIndex >= start + span) {
         return cell;
       }
       rowChanged = true;

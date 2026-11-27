@@ -89,14 +89,19 @@ export function QuillBubble(props: QuillBubbleProps) {
   );
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
   const panel = useRef<HTMLElement | null>(null);
+  const keyRef = useRef(selectionKey(selection));
+  const updateRef = useRef<(() => void) | null>(null);
   const mergedRef = useMergedRef<HTMLElement>(props.ref);
   const key = selectionKey(selection);
+  keyRef.current = key;
 
   // A dismissal is keyed by the selection it applied to, so a new selection
   // reopens the bubble without a reset effect.
+  const contentElement = root.current;
   const composing =
-    typeof document !== "undefined" &&
-    document.querySelector('[data-composing="true"]') !== null;
+    contentElement !== null &&
+    (contentElement.dataset["composing"] === "true" ||
+      contentElement.querySelector('[data-composing="true"]') !== null);
   const visible =
     !readOnly &&
     !composing &&
@@ -108,6 +113,7 @@ export function QuillBubble(props: QuillBubbleProps) {
   useEffect(() => {
     const element = panel.current;
     if (!visible || element === null) {
+      updateRef.current = null;
       return;
     }
     const ownerDocument = element.ownerDocument;
@@ -132,7 +138,7 @@ export function QuillBubble(props: QuillBubbleProps) {
         outsidePress: false,
       },
       onDismiss: () => {
-        setDismissedKey(key);
+        setDismissedKey(keyRef.current);
       },
     });
     const update = (): void => {
@@ -146,17 +152,25 @@ export function QuillBubble(props: QuillBubbleProps) {
       element.style.setProperty("top", `${result.y}px`);
       element.style.setProperty("left", `${result.x}px`);
     };
+    updateRef.current = update;
     update();
     const stop = autoUpdate(virtual, element, update);
     element.hidden = false;
     element.dataset.open = "";
     return () => {
+      updateRef.current = null;
       stop();
       layer.release();
       delete element.dataset.open;
       element.hidden = true;
     };
-  }, [visible, placement, offset, key, root]);
+  }, [visible, placement, offset, root]);
+
+  useEffect(() => {
+    if (visible) {
+      updateRef.current?.();
+    }
+  }, [key, visible]);
 
   const base = normalizeElementProps(rest);
   const mergedClass = mergeClassNames(
