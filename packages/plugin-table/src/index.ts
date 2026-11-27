@@ -34,6 +34,7 @@ import type {
   KeyBinding,
   NodeId,
   NodeSpec,
+  PluginViewContext,
   Point,
   QuillNode,
   Schema,
@@ -42,6 +43,17 @@ import type {
 } from "@zealakit/quill";
 import { buildTableMap, getTableMap } from "./table-map.js";
 import type { TableMap } from "./table-map.js";
+import { applyColumnWidth } from "./column-width.js";
+import type { TableColumnWidthArgs } from "./column-width.js";
+import { mountTableResize } from "./table-resize.js";
+
+export {
+  applyColumnWidth,
+  clampColumnWidth,
+  MIN_COL_WIDTH,
+  MAX_COL_WIDTH,
+} from "./column-width.js";
+export type { TableColumnWidthArgs } from "./column-width.js";
 
 export { buildTableMap, getTableMap } from "./table-map.js";
 export type { TableCellPosition, TableMap } from "./table-map.js";
@@ -53,11 +65,33 @@ export type TableInsertArgs = {
   readonly headerRow?: boolean;
 };
 
+/** Mounted table resize options (Plan 04 Part 2). */
+export type TablePluginConfig = {
+  /** Render column resize separators for the table under the selection; default `true`. */
+  readonly resizable?: boolean;
+  /** Smallest column width the separators allow; default `48`. */
+  readonly minColumnWidth?: number;
+  /** Largest column width the separators allow; default `1200`. */
+  readonly maxColumnWidth?: number;
+};
+
 const VERSION = "1.0.0-beta.1";
 const DEFAULT_ROWS = 3;
 const DEFAULT_COLUMNS = 3;
 const MAX_ROWS = 500;
 const MAX_COLUMNS = 100;
+const DEFAULT_MIN_COLUMN_WIDTH = 48;
+const DEFAULT_MAX_COLUMN_WIDTH = 1200;
+
+const COLWIDTH_ATTR = {
+  default: null,
+  validate: (value: unknown) =>
+    value === null ||
+    (typeof value === "number" &&
+      Number.isFinite(value) &&
+      value >= 24 &&
+      value <= 2400),
+};
 
 const TABLE_NODES: Readonly<Record<string, NodeSpec>> = {
   table: {
@@ -83,11 +117,13 @@ const TABLE_NODES: Readonly<Record<string, NodeSpec>> = {
     group: "table_part",
     content: "block+",
     isolating: true,
+    attrs: { colwidth: COLWIDTH_ATTR },
   },
   table_header: {
     group: "table_part",
     content: "block+",
     isolating: true,
+    attrs: { colwidth: COLWIDTH_ATTR },
   },
 };
 
@@ -481,6 +517,44 @@ function readInsertArgs(args: unknown): {
   return { rows, cols, headerRow };
 }
 
+/** Parses `table.setColumnWidth`; `null` means malformed or out of range. */
+function readColumnWidthArgs(args: unknown): TableColumnWidthArgs | null {
+  if (typeof args !== "object" || args === null) {
+    return null;
+  }
+  const record = args as Readonly<Record<string, unknown>>;
+  const rawColIndex = record["colIndex"];
+  const rawWidth = record["width"];
+  if (
+    typeof rawColIndex !== "number" ||
+    !Number.isInteger(rawColIndex) ||
+    rawColIndex < 0 ||
+    typeof rawWidth !== "number" ||
+    !Number.isFinite(rawWidth)
+  ) {
+    return null;
+  }
+  const rawTableId = record["tableId"];
+  if (rawTableId !== undefined && typeof rawTableId !== "string") {
+    return null;
+  }
+  return rawTableId === undefined
+    ? { colIndex: rawColIndex, width: rawWidth }
+    : { tableId: rawTableId, colIndex: rawColIndex, width: rawWidth };
+}
+
+/** Resolves the table a width command targets: explicit id, else the selection. */
+function tableForWidthArgs(
+  state: EditorState,
+  args: TableColumnWidthArgs,
+): QuillNode | null {
+  if (args.tableId !== undefined) {
+    const node = findNodeById(state.doc, args.tableId);
+    return node !== null && node.type === "table" ? node : null;
+  }
+  return findTableContext(state)?.table ?? null;
+}
+
 /* -------------------------------------------------------------------------- */
 /* `onTransaction` normalizer (`Spec §15`)                                     */
 /* -------------------------------------------------------------------------- */
@@ -707,11 +781,29 @@ function element(tag: string, children: readonly HtmlNode[]): HtmlElementNode {
   return { kind: "element", tag, attrs: {}, children };
 }
 
+/** Parses `<td style="width: 220px">` into `colwidth`; other styles are ignored. */
+function upcastColwidth(
+  element_: HtmlElementNode,
+): Readonly<Record<string, unknown>> {
+  const styleValue = element_.attrs["style"];
+  if (typeof styleValue !== "string") {
+    return {};
+  }
+  const match = /(?:^|;)\s*width\s*:\s*(\d+(?:\.\d+)?)px\b/i.exec(styleValue);
+  if (match === null || match[1] === undefined) {
+    return {};
+  }
+  const width = Math.round(Number.parseFloat(match[1]));
+  return Number.isFinite(width) && width >= 24 && width <= 2400
+    ? { colwidth: width }
+    : {};
+}
+
 const upcast: readonly UpcastRule[] = [
   { tag: "table", node: "table" },
   { tag: "tr", node: "table_row" },
-  { tag: "td", node: "table_cell" },
-  { tag: "th", node: "table_header" },
+  { tag: "td", node: "table_cell", attrs: upcastColwidth },
+  { tag: "th", node: "table_header", attrs: upcastColwidth },
 ];
 
 const downcastTable: DowncastRule = (node, children) => {
@@ -730,10 +822,29 @@ const downcastTable: DowncastRule = (node, children) => {
 
 const downcastRow: DowncastRule = (_node, children) => element("tr", children);
 
-const downcastCell: DowncastRule = (_node, children) => element("td", children);
+/** Emits `style="width: Npx"` only for a valid `colwidth`. */
+function downcastCellElement(
+  tag: string,
+  node: QuillNode,
+  children: readonly HtmlNode[],
+): HtmlElementNode {
+  const attrs: Record<string, string> = {};
+  const colwidth = node.attrs["colwidth"];
+  if (
+    typeof colwidth === "number" &&
+    Number.isFinite(colwidth) &&
+    colwidth > 0
+  ) {
+    attrs["style"] = `width: ${String(Math.round(colwidth))}px`;
+  }
+  return { kind: "element", tag, attrs, children };
+}
 
-const downcastHeader: DowncastRule = (_node, children) =>
-  element("th", children);
+const downcastCell: DowncastRule = (node, children) =>
+  downcastCellElement("td", node, children);
+
+const downcastHeader: DowncastRule = (node, children) =>
+  downcastCellElement("th", node, children);
 
 /* -------------------------------------------------------------------------- */
 /* Commands                                                                   */
@@ -1019,6 +1130,47 @@ const commands: Readonly<Record<string, CommandSpec>> = {
     },
   },
 
+  "table.setColumnWidth": {
+    run(context, args) {
+      const parsed = readColumnWidthArgs(args);
+      if (parsed === null) {
+        return false;
+      }
+      const tableNode = tableForWidthArgs(context.state, parsed);
+      if (tableNode === null || tableNode.id === undefined) {
+        return false;
+      }
+      const map = buildTableMap(tableNode);
+      if (parsed.colIndex >= map.width) {
+        return false;
+      }
+      const doc = applyColumnWidth(
+        context.state.doc,
+        tableNode.id,
+        parsed.colIndex,
+        parsed.width,
+      );
+      if (doc === null) {
+        return false;
+      }
+      return dispatchTableDoc(context, doc);
+    },
+    canRun(state, args) {
+      if (state.readOnly) {
+        return false;
+      }
+      const parsed = args === undefined ? null : readColumnWidthArgs(args);
+      if (parsed === null) {
+        return false;
+      }
+      const tableNode = tableForWidthArgs(state, parsed);
+      if (tableNode === null) {
+        return false;
+      }
+      return parsed.colIndex < buildTableMap(tableNode).width;
+    },
+  },
+
   "table.nextCell": {
     run(context) {
       const found = findTableContext(context.state);
@@ -1175,13 +1327,15 @@ const sanitize = {
     "colgroup",
     "col",
   ],
+  attrs: { td: ["style"], th: ["style"] },
+  styles: ["width"],
 };
 
 /**
  * Basic table plugin: schema, `TableMap`, row/column commands, Tab navigation,
  * cell-then-document select-all and the ragged-table normalizer.
  */
-export const table = definePlugin(() => ({
+export const table = definePlugin<TablePluginConfig>((config) => ({
   name: "table",
   version: VERSION,
   requires: ["paragraph"],
@@ -1196,6 +1350,25 @@ export const table = definePlugin(() => ({
     table_header: downcastHeader,
   },
   sanitize,
+  mount(context: PluginViewContext) {
+    if (config.resizable === false) {
+      return undefined;
+    }
+    const minColumnWidth =
+      config.minColumnWidth !== undefined &&
+      Number.isFinite(config.minColumnWidth) &&
+      config.minColumnWidth > 0
+        ? Math.round(config.minColumnWidth)
+        : DEFAULT_MIN_COLUMN_WIDTH;
+    const maxColumnWidth = Math.max(
+      minColumnWidth,
+      config.maxColumnWidth !== undefined &&
+        Number.isFinite(config.maxColumnWidth)
+        ? Math.round(config.maxColumnWidth)
+        : DEFAULT_MAX_COLUMN_WIDTH,
+    );
+    return mountTableResize(context, { minColumnWidth, maxColumnWidth });
+  },
   setup(context) {
     context.onTransaction({
       append(transaction) {

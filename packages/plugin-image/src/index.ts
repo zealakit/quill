@@ -25,11 +25,13 @@ import type {
   EditorState,
   HtmlElementNode,
   NodeSpec,
+  PluginViewContext,
   QuillNode,
   Schema,
   Selection,
   UpcastRule,
 } from "@zealakit/quill";
+import { mountImageResize } from "./resize-overlay.js";
 
 /** The plugin name other plugins declare in `requires`. */
 export const IMAGE_PLUGIN_NAME = "image";
@@ -47,6 +49,12 @@ export type ImageConfig = {
     readonly srcset: string;
     readonly sizes?: string;
   } | null;
+  /** Render pointer/keyboard resize handles on a selected image; default `true`. */
+  readonly resizable?: boolean;
+  /** Smallest width `image.resize` and the handles allow; default `48`. */
+  readonly minWidth?: number;
+  /** Largest width `image.resize` and the handles allow; default `1200`. */
+  readonly maxWidth?: number;
 };
 
 /** Every attribute the `image` node stores (`uploadId` is temporary). */
@@ -74,6 +82,16 @@ export type ImageSetAltArgs = {
   readonly alt: string;
 };
 
+/** `image.resize` arguments; `height: null` clears the stored height. */
+export type ImageResizeArgs = {
+  readonly nodeId?: string;
+  readonly width: number;
+  readonly height?: number | null;
+};
+
+const DEFAULT_MIN_WIDTH = 48;
+const DEFAULT_MAX_WIDTH = 1200;
+
 type ResolvedImageConfig = {
   readonly allowDataImage: boolean;
   readonly responsive:
@@ -82,6 +100,9 @@ type ResolvedImageConfig = {
         readonly sizes?: string;
       } | null)
     | undefined;
+  readonly resizable: boolean;
+  readonly minWidth: number;
+  readonly maxWidth: number;
 };
 
 /** Reads an own property only; an inherited value is never trusted (`[NS10]`). */
@@ -89,10 +110,28 @@ function own(record: Readonly<Record<string, unknown>>, key: string): unknown {
   return Object.hasOwn(record, key) ? record[key] : undefined;
 }
 
+function bounded(
+  value: number | undefined,
+  fallback: number,
+  minimum: number,
+): number {
+  return value !== undefined && Number.isFinite(value) && value >= minimum
+    ? Math.round(value)
+    : fallback;
+}
+
 function resolveConfig(config: ImageConfig): ResolvedImageConfig {
+  const minWidth = bounded(config.minWidth, DEFAULT_MIN_WIDTH, 1);
+  const maxWidth = Math.max(
+    minWidth,
+    bounded(config.maxWidth, DEFAULT_MAX_WIDTH, minWidth),
+  );
   return {
     allowDataImage: config.allowDataImage === true,
     responsive: config.responsive,
+    resizable: config.resizable !== false,
+    minWidth,
+    maxWidth,
   };
 }
 
@@ -510,6 +549,40 @@ function parseSetAltArgs(args: unknown): ImageSetAltArgs | null {
     : { nodeId: rawNodeId, alt: rawAlt };
 }
 
+/**
+ * Parses `image.resize` arguments: `width` is required, `height` is optional and
+ * `null` clears it. A non-finite or non-positive dimension is invalid.
+ */
+export function parseImageResizeArgs(args: unknown): ImageResizeArgs | null {
+  if (typeof args !== "object" || args === null) {
+    return null;
+  }
+  const record = args as Readonly<Record<string, unknown>>;
+  const rawWidth = own(record, "width");
+  if (typeof rawWidth !== "number" || !Number.isFinite(rawWidth)) {
+    return null;
+  }
+  const rawHeight = own(record, "height");
+  let height: number | null = null;
+  if (rawHeight !== undefined && rawHeight !== null) {
+    if (
+      typeof rawHeight !== "number" ||
+      !Number.isFinite(rawHeight) ||
+      rawHeight <= 0
+    ) {
+      return null;
+    }
+    height = Math.round(rawHeight);
+  }
+  const rawNodeId = own(record, "nodeId");
+  if (rawNodeId !== undefined && typeof rawNodeId !== "string") {
+    return null;
+  }
+  return rawNodeId === undefined
+    ? { width: rawWidth, height }
+    : { nodeId: rawNodeId, width: rawWidth, height };
+}
+
 /** `<img>` → `image` attributes; an unsafe `src` is dropped by the sanitizer. */
 function upcastImageAttrs(
   element: HtmlElementNode,
@@ -611,6 +684,59 @@ export const image = definePlugin<ImageConfig>((config) => {
           return context.dispatch(transaction.build());
         },
       },
+      "image.resize": {
+        run(context: CommandContext, args?: unknown): boolean {
+          const parsed = parseImageResizeArgs(args);
+          if (parsed === null) {
+            return false;
+          }
+          const nodeId = parsed.nodeId ?? selectedImageId(context.state);
+          if (nodeId === null) {
+            return false;
+          }
+          const node = findNodeById(context.state.doc, nodeId);
+          if (node === null || node.type !== IMAGE_NODE) {
+            return false;
+          }
+          const width = Math.min(
+            resolved.maxWidth,
+            Math.max(resolved.minWidth, Math.round(parsed.width)),
+          );
+          const height = parsed.height ?? null;
+          return context.dispatch(
+            createTransaction()
+              .setNodeAttrs(nodeId, { ...node.attrs, width, height })
+              .setMeta({ origin: "command" })
+              .build(),
+          );
+        },
+        canRun(state: EditorState, args?: unknown): boolean {
+          if (state.readOnly) {
+            return false;
+          }
+          const parsed = args === undefined ? null : parseImageResizeArgs(args);
+          if (args !== undefined && parsed === null) {
+            return false;
+          }
+          const nodeId = parsed?.nodeId ?? selectedImageId(state);
+          if (nodeId === null) {
+            return false;
+          }
+          const node = findNodeById(state.doc, nodeId);
+          return node !== null && node.type === IMAGE_NODE;
+        },
+        isActive(state: EditorState): boolean {
+          if (state.readOnly) {
+            return false;
+          }
+          const nodeId = selectedImageId(state);
+          if (nodeId === null) {
+            return false;
+          }
+          const node = findNodeById(state.doc, nodeId);
+          return node !== null && node.type === IMAGE_NODE;
+        },
+      },
       "image.setAlt": {
         run(context: CommandContext, args?: unknown): boolean {
           const parsed = parseSetAltArgs(args);
@@ -633,6 +759,15 @@ export const image = definePlugin<ImageConfig>((config) => {
           );
         },
       },
+    },
+    mount(context: PluginViewContext) {
+      if (!resolved.resizable) {
+        return undefined;
+      }
+      return mountImageResize(context, {
+        minWidth: resolved.minWidth,
+        maxWidth: resolved.maxWidth,
+      });
     },
     upcast: [upcast],
     downcast: { [IMAGE_NODE]: downcast },
