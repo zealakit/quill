@@ -32,12 +32,21 @@ export type PluginRegistry = {
   readonly downcastMarks: Readonly<Record<string, MarkDowncastRule>>;
   readonly toolbar: readonly ToolbarItemSpec[];
   readonly transactionHooks: readonly PluginTransactionHooks[];
+  /** The per-instance storage object `setup` saw (`Spec §5.2`). */
+  storageFor(pluginName: string): Record<string, unknown>;
+  /** Registers a hook after `setup` ran, for a mounted view plugin. */
+  onTransaction(hooks: PluginTransactionHooks): Cleanup;
   /** Runs the plugin `filter` hooks, then settles the `append` hooks. */
   runTransaction(
     transaction: Transaction,
     state: EditorState,
   ): Transaction | null;
   destroy(): void;
+};
+
+export type PluginRegistryOptions = {
+  /** The editor's dispatch, exposed to `setup` and `mount` contexts. */
+  readonly dispatch?: (transaction: Transaction) => boolean;
 };
 
 const MAX_APPEND_ITERATIONS = 10;
@@ -206,12 +215,41 @@ function collectCommands(
  */
 export function createPluginRegistry(
   plugins: readonly QuillPlugin[],
+  options: PluginRegistryOptions = {},
 ): PluginRegistry {
   const resolved = sortPlugins(resolvePlugins(plugins));
   const { schema } = collectSchema(resolved);
   const commands = collectCommands(resolved);
   const transactionHooks: PluginTransactionHooks[] = [];
   const cleanups: Cleanup[] = [];
+  const storages = new Map<string, Record<string, unknown>>();
+  const dispatch =
+    options.dispatch ??
+    (() => {
+      throw new QuillError(
+        QUILL_ERROR.viewError,
+        "No dispatch handler is attached to this plugin registry",
+      );
+    });
+
+  const storageFor = (pluginName: string): Record<string, unknown> => {
+    let storage = storages.get(pluginName);
+    if (storage === undefined) {
+      storage = {};
+      storages.set(pluginName, storage);
+    }
+    return storage;
+  };
+
+  const onTransaction = (hooks: PluginTransactionHooks): Cleanup => {
+    transactionHooks.push(hooks);
+    return () => {
+      const index = transactionHooks.indexOf(hooks);
+      if (index !== -1) {
+        transactionHooks.splice(index, 1);
+      }
+    };
+  };
 
   const keymap = byPriority(
     resolved.flatMap((plugin) => plugin.definition.keymap ?? []),
@@ -263,17 +301,10 @@ export function createPluginRegistry(
     }
     const context: PluginContext = {
       schema,
-      storage: {},
+      storage: storageFor(definition.name),
       commands,
-      onTransaction(hooks) {
-        transactionHooks.push(hooks);
-        return () => {
-          const index = transactionHooks.indexOf(hooks);
-          if (index !== -1) {
-            transactionHooks.splice(index, 1);
-          }
-        };
-      },
+      dispatch,
+      onTransaction,
     };
     const cleanup = definition.setup(context);
     if (typeof cleanup === "function") {
@@ -294,6 +325,8 @@ export function createPluginRegistry(
     downcastMarks,
     toolbar,
     transactionHooks,
+    storageFor,
+    onTransaction,
     runTransaction(transaction, state) {
       for (const hook of transactionHooks) {
         if (hook.filter !== undefined && !hook.filter(transaction, state)) {

@@ -8,6 +8,7 @@ import type {
   MarkSpec,
   NodeSpec,
   QuillNode,
+  Selection,
 } from "../model/types.js";
 import type {
   HtmlElementNode,
@@ -16,6 +17,19 @@ import type {
 } from "../sanitize/types.js";
 
 export type Cleanup = () => void;
+
+/** The internal clipboard MIME type (`Spec §14`). */
+export const CLIPBOARD_JSON_FORMAT = "application/x-zealakit-quill+json";
+
+/** A raw clipboard read: nothing here is sanitized yet (`A.6`). */
+export type ClipboardPayload = {
+  readonly html: string;
+  readonly text: string;
+  readonly uriList: string;
+  /** Serialized `DocumentJSON`, or `""` when the source had none. */
+  readonly json: string;
+  readonly files: readonly File[];
+};
 
 export type KeyBinding = {
   readonly key: string;
@@ -106,11 +120,37 @@ export type PluginContext = {
   readonly storage: Record<string, unknown>;
   readonly commands: ReadonlyMap<string, CommandSpec>;
   readonly onTransaction: (hooks: PluginTransactionHooks) => Cleanup;
+  /** The editor's transaction entry point (`Spec §6`). */
+  readonly dispatch: (transaction: Transaction) => boolean;
+};
+
+/**
+ * The handle a mounted plugin gets for the live view. It is a public, stable
+ * surface: `dom/` helpers (`clipboard read/write`, HTML parsing) are reached
+ * through it, never imported from `src/dom` (`D35`).
+ */
+export type PluginViewHandle = {
+  readonly root: HTMLElement;
+  focus(): void;
+  getSelection(): Selection;
+  setSelection(selection: Selection): void;
+  /** @returns the caret rectangle, or `null` when the view is detached. */
+  caretRect(): DOMRect | null;
+  /** Data HTML for the whole document (`FR-8.9`). */
+  getHTML(): string;
+  /** Sanitizes and upcasts clipboard HTML into a schema-valid document. */
+  parseHTML(html: string): QuillNode;
+  readClipboard(data: DataTransfer | null): ClipboardPayload;
+  writeClipboard(data: DataTransfer | null, payload: ClipboardPayload): void;
 };
 
 export type PluginViewContext = PluginContext & {
   readonly root: HTMLElement;
-  readonly view: unknown;
+  readonly view: PluginViewHandle;
+  readonly getState: () => EditorState;
+  readonly subscribe: (
+    listener: (state: EditorState, previous: EditorState) => void,
+  ) => Cleanup;
 };
 
 /** `Spec §5` plugin contract. */

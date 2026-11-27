@@ -240,6 +240,12 @@ importers:
         specifier: workspace:^
         version: link:../quill
 
+  packages/plugin-clipboard:
+    devDependencies:
+      '@zealakit/quill':
+        specifier: workspace:^
+        version: link:../quill
+
   packages/plugin-code-block:
     devDependencies:
       '@zealakit/quill':
@@ -258,11 +264,35 @@ importers:
         specifier: workspace:^
         version: link:../quill
 
+  packages/plugin-history:
+    devDependencies:
+      '@zealakit/quill':
+        specifier: workspace:^
+        version: link:../quill
+
   packages/plugin-horizontal-line:
     devDependencies:
       '@zealakit/quill':
         specifier: workspace:^
         version: link:../quill
+
+  packages/plugin-image:
+    devDependencies:
+      '@zealakit/quill':
+        specifier: workspace:^
+        version: link:../quill
+
+  packages/plugin-image-upload:
+    devDependencies:
+      '@zealakit/quill':
+        specifier: workspace:^
+        version: link:../quill
+      '@zealakit/quill-plugin-image':
+        specifier: workspace:^
+        version: link:../plugin-image
+      '@zealakit/ui-engine':
+        specifier: link:../../../ui-engine
+        version: link:../../../ui-engine
 
   packages/plugin-indent:
     devDependencies:
@@ -282,7 +312,28 @@ importers:
         specifier: workspace:^
         version: link:../quill
 
+  packages/plugin-paragraph:
+    devDependencies:
+      '@zealakit/quill':
+        specifier: workspace:^
+        version: link:../quill
+
+  packages/plugin-placeholder:
+    devDependencies:
+      '@zealakit/quill':
+        specifier: workspace:^
+        version: link:../quill
+      happy-dom:
+        specifier: ^21.0.4
+        version: 21.0.4
+
   packages/plugin-remove-format:
+    devDependencies:
+      '@zealakit/quill':
+        specifier: workspace:^
+        version: link:../quill
+
+  packages/plugin-table:
     devDependencies:
       '@zealakit/quill':
         specifier: workspace:^

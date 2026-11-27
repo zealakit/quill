@@ -158,11 +158,18 @@ test("lift uses the wrapper position, not the child position", () => {
       block("paragraph", "before", "keep"),
       createNode("blockquote", {
         id: "quote",
-        content: [block("paragraph", "a", "one"), block("paragraph", "b", "two")],
+        content: [
+          block("paragraph", "a", "one"),
+          block("paragraph", "b", "two"),
+        ],
       }),
     ],
   });
-  const applied = applyStep(doc, { kind: "lift", from: at(doc, "a", 0), to: at(doc, "a", 0) }, context);
+  const applied = applyStep(
+    doc,
+    { kind: "lift", from: at(doc, "a", 0), to: at(doc, "a", 0) },
+    context,
+  );
   assert.equal(applied.ok, true);
   if (!applied.ok) {
     return;

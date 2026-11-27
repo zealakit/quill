@@ -142,3 +142,16 @@ export {
 export type { ScrollCaretOptions, ScrollMargin } from "./view/scroll-caret.js";
 export { createEditor } from "./editor.js";
 export type { CreateEditorOptions, Editor } from "./editor.js";
+
+// Append-only block: foundation plugin support (Plan 07).
+export { CLIPBOARD_JSON_FORMAT } from "./plugins/types.js";
+export type { ClipboardPayload, PluginViewHandle } from "./plugins/types.js";
+export type { PluginRegistryOptions } from "./plugins/registry.js";
+export { createHistory } from "./history/history.js";
+export type {
+  History,
+  HistoryChange,
+  HistoryEntryKind,
+  HistoryOptions,
+  HistorySnapshot,
+} from "./history/history.js";

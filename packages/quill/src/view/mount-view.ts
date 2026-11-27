@@ -1,6 +1,12 @@
 import { isImeComposing } from "@zealakit/ui-engine/keyboard";
+import { downcastDoc } from "../convert/downcast.js";
+import { parseHtmlNodes } from "../convert/node-html-parser.js";
+import { upcastHtml } from "../convert/upcast.js";
 import { createCaretRectCache, getCaretRect } from "../dom/caret-rect.js";
+import { readClipboard, writeClipboard } from "../dom/data-transfer.js";
+import { isDomParserAvailable, parseHtmlToNodes } from "../dom/html-parse.js";
 import { createSelectionGuard } from "../dom/selection-guard.js";
+import { createNodeIdGenerator } from "../model/id-gen.js";
 import { createTextNode, getBlockText } from "../model/node.js";
 import {
   collectBlockPositions,
@@ -13,6 +19,11 @@ import type { Transaction } from "../model/transaction.js";
 import type { NodeId } from "../model/types.js";
 import type { CommandBus } from "../commands/types.js";
 import type { PluginRegistry } from "../plugins/registry.js";
+import type {
+  Cleanup,
+  PluginViewContext,
+  PluginViewHandle,
+} from "../plugins/types.js";
 import { applyModelSelection, readModelSelection } from "./dom-selection.js";
 import { attachIme } from "./ime.js";
 import type { ImeController } from "./ime.js";
@@ -27,6 +38,8 @@ export type MountEditor = {
   subscribe(
     listener: (state: EditorState, previous: EditorState) => void,
   ): () => void;
+  /** Id source shared with the store, so pasted nodes never collide. */
+  readonly nextId?: () => NodeId;
 };
 
 export type EditorMount = {
@@ -432,6 +445,57 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
   root.addEventListener("focusout", onBlur);
   doc.addEventListener("selectionchange", selectionChange);
 
+  const pasteNextId = editor.nextId ?? createNodeIdGenerator("paste");
+  const view: PluginViewHandle = {
+    root,
+    focus() {
+      root.focus();
+    },
+    getSelection: () => editor.getState().selection,
+    setSelection(selection) {
+      applyModelSelection(root, selection);
+      editor.dispatch(
+        createTransaction()
+          .setSelection(selection)
+          .setMeta({ origin: "api", addToHistory: false })
+          .build(),
+      );
+    },
+    caretRect: () => getCaretRect(root, caretCache),
+    getHTML: () => downcastDoc(editor.getState().doc, registry),
+    parseHTML(html) {
+      const nodes = isDomParserAvailable()
+        ? parseHtmlToNodes(html)
+        : parseHtmlNodes(html);
+      return upcastHtml(nodes, registry, { nextId: pasteNextId });
+    },
+    readClipboard,
+    writeClipboard,
+  };
+
+  const mountCleanups: Cleanup[] = [];
+  for (const plugin of registry.plugins) {
+    const definition = plugin.definition;
+    if (definition.mount === undefined) {
+      continue;
+    }
+    const context: PluginViewContext = {
+      schema: registry.schema,
+      storage: registry.storageFor(definition.name),
+      commands: registry.commands,
+      dispatch: (transaction) => editor.dispatch(transaction),
+      onTransaction: (hooks) => registry.onTransaction(hooks),
+      root,
+      view,
+      getState: () => editor.getState(),
+      subscribe: (listener) => editor.subscribe(listener),
+    };
+    const cleanup = definition.mount(context);
+    if (typeof cleanup === "function") {
+      mountCleanups.push(cleanup);
+    }
+  }
+
   setAttributes();
   render();
 
@@ -445,9 +509,13 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
         return;
       }
       destroyed = true;
-      const view = doc.defaultView;
-      if (frame !== null && view !== undefined && view !== null) {
-        view.cancelAnimationFrame(frame);
+      for (const cleanup of [...mountCleanups].reverse()) {
+        cleanup();
+      }
+      mountCleanups.length = 0;
+      const docView = doc.defaultView;
+      if (frame !== null && docView !== undefined && docView !== null) {
+        docView.cancelAnimationFrame(frame);
       }
       frame = null;
       unsubscribe();

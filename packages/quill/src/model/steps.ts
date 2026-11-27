@@ -196,8 +196,18 @@ function sliceSegments(
   return out;
 }
 
-const hasBlock = (slice: readonly QuillNode[]): boolean =>
-  slice.some((node) => !isTextNode(node));
+/**
+ * `true` when the slice holds something that cannot live inline. An inline atom
+ * (`hard_break`, a mention) is not a block, so a replace can insert it into a
+ * block's content (`Spec §3.4`, `FR-1.3a`).
+ */
+const hasBlock = (slice: readonly QuillNode[], schema: Schema): boolean =>
+  slice.some((node) => {
+    if (isTextNode(node)) {
+      return false;
+    }
+    return schema.nodes[node.type]?.group !== "inline";
+  });
 
 type Ancestor = { readonly node: QuillNode; readonly index: number };
 
@@ -301,6 +311,7 @@ function crossBlockReplace(
   startOffset: number,
   endOffset: number,
   slice: readonly QuillNode[],
+  schema: Schema,
 ): { ok: true; doc: QuillNode } | { ok: false; error: QuillError } {
   const parent = startLocated.ancestors[startLocated.ancestors.length - 1];
   const endParent = endLocated.ancestors[endLocated.ancestors.length - 1];
@@ -330,7 +341,7 @@ function crossBlockReplace(
       doc: rebuildFrom(startLocated, () => withContent(parent.node, content)),
     };
   }
-  if (hasBlock(slice)) {
+  if (hasBlock(slice, schema)) {
     return {
       ok: false,
       error: new QuillError(
@@ -430,7 +441,7 @@ function applyReplace(
     };
   }
   if (startPoint.blockId === endPoint.blockId) {
-    if (hasBlock(slice)) {
+    if (hasBlock(slice, schema)) {
       return insertBlocksAt(startLocated, startPoint.offset, slice, context);
     }
     return replaceInBlock(
@@ -446,6 +457,7 @@ function applyReplace(
     startPoint.offset,
     endPoint.offset,
     slice,
+    schema,
   );
 }
 

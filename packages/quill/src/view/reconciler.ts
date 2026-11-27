@@ -176,7 +176,8 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
 
   function renderBlock(node: QuillNode): HTMLElement {
     const id = node.id ?? "";
-    const frozen = id !== "" && id === frozenBlockId ? rendered.get(id) : undefined;
+    const frozen =
+      id !== "" && id === frozenBlockId ? rendered.get(id) : undefined;
     if (frozen !== undefined) {
       // `[QL-IME-1]` the IME owns this block's DOM until composition ends.
       return frozen.element;

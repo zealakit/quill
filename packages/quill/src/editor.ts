@@ -78,7 +78,20 @@ export function createEditor(options: CreateEditorOptions = {}): Editor {
   const report = (error: unknown): void => {
     options.onError?.(error);
   };
-  const registry = createPluginRegistry(options.plugins ?? []);
+  // `setup` may run before the store exists; a plugin that dispatches that early
+  // gets a clear error instead of a stale closure.
+  let storeReady = false;
+  const registry = createPluginRegistry(options.plugins ?? [], {
+    dispatch: (transaction) => {
+      if (!storeReady) {
+        throw new QuillError(
+          QUILL_ERROR.viewError,
+          "The editor is not ready to dispatch yet",
+        );
+      }
+      return dispatch(transaction);
+    },
+  });
   const schema = registry.schema;
 
   /** HTML or JSON → a valid doc, or `undefined` when there is no initial content. */
@@ -134,6 +147,7 @@ export function createEditor(options: CreateEditorOptions = {}): Editor {
     ...(start === undefined ? {} : { doc: start }),
   });
   let savedVersion = store.getState().version;
+  storeReady = true;
   let destroyed = false;
   const mounts = new Set<EditorMount>();
 
@@ -220,6 +234,7 @@ export function createEditor(options: CreateEditorOptions = {}): Editor {
         getState: () => store.getState(),
         dispatch,
         subscribe: (listener) => store.subscribe(listener),
+        nextId,
       });
       mounts.add(handle);
       return handle;
