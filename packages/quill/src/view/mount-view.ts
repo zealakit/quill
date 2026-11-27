@@ -1,3 +1,4 @@
+import { isImeComposing } from "@zealakit/ui-engine/keyboard";
 import { createCaretRectCache, getCaretRect } from "../dom/caret-rect.js";
 import { createSelectionGuard } from "../dom/selection-guard.js";
 import { createTextNode, getBlockText } from "../model/node.js";
@@ -13,6 +14,8 @@ import type { NodeId } from "../model/types.js";
 import type { CommandBus } from "../commands/types.js";
 import type { PluginRegistry } from "../plugins/registry.js";
 import { applyModelSelection, readModelSelection } from "./dom-selection.js";
+import { attachIme } from "./ime.js";
+import type { ImeController } from "./ime.js";
 import { createReconciler } from "./reconciler.js";
 import type { Reconciler } from "./reconciler.js";
 
@@ -96,8 +99,7 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
   });
 
   let destroyed = false;
-  let composing = false;
-  let frozenBlockId: string | null = null;
+  let ime: ImeController | null = null;
   let frame: number | null = null;
 
   const guard = createSelectionGuard({
@@ -122,9 +124,26 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
     root.setAttribute("spellcheck", "false");
   };
 
-  const render = (): void => {
-    reconciler.render(editor.getState().doc, frozenBlockId);
+  const reconcile = (): void => {
+    reconciler.render(editor.getState().doc, ime?.blockId() ?? null);
   };
+
+  /** Every render pauses the IME observer, so Quill's writes never echo back. */
+  const render = (): void => {
+    if (ime === null) {
+      reconcile();
+    } else {
+      ime.suspend(reconcile);
+    }
+  };
+
+  ime = attachIme({
+    root,
+    schema: registry.schema,
+    getState: () => editor.getState(),
+    dispatch: (transaction) => editor.dispatch(transaction),
+    reconcile: render,
+  });
 
   const unsubscribe = editor.subscribe((state, previous) => {
     if (state.doc !== previous.doc) {
@@ -146,7 +165,22 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
   const beforeInput = (event: Event): void => {
     const input = event as InputEvent;
     const state = editor.getState();
-    if (state.readOnly || composing) {
+    const controller = ime;
+    if (
+      state.readOnly ||
+      controller === null ||
+      controller.composing() ||
+      controller.blockId() !== null
+    ) {
+      // While a composition is open — or its commit is still pending — the
+      // browser owns the DOM and the IME reconciler reads it back on commit.
+      return;
+    }
+    if (input.inputType === "insertReplacementText") {
+      // Telex/VNI replacement: the target range wins, the selection is the fallback.
+      if (controller.handleReplacement(input)) {
+        input.preventDefault();
+      }
       return;
     }
     const range = selectionRange(state, registry);
@@ -300,7 +334,18 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
   };
 
   const keyDown = (event: KeyboardEvent): void => {
-    if (composing || event.isComposing) {
+    const controller = ime;
+    if (
+      controller === null ||
+      controller.composing() ||
+      controller.blockId() !== null ||
+      controller.justEnded(event) ||
+      event.isComposing ||
+      event.keyCode === 229 ||
+      isImeComposing(event)
+    ) {
+      // A key that belongs to an IME composition (including Safari's committing
+      // Enter, which arrives after `compositionend`) never runs a plugin command.
       return;
     }
     const name = keyName(event);
@@ -319,7 +364,13 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
   };
 
   const selectionChange = (): void => {
-    if (destroyed || composing) {
+    const controller = ime;
+    if (
+      destroyed ||
+      controller === null ||
+      controller.composing() ||
+      controller.blockId() !== null
+    ) {
       return;
     }
     if (frame !== null) {
@@ -363,20 +414,6 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
     );
   }
 
-  const onCompositionStart = (): void => {
-    composing = true;
-    const selection = editor.getState().selection;
-    frozenBlockId = selection.kind === "text" ? selection.anchor.blockId : null;
-    root.dataset.composing = "true";
-  };
-
-  const onCompositionEnd = (): void => {
-    composing = false;
-    frozenBlockId = null;
-    delete root.dataset.composing;
-    render();
-  };
-
   const onFocus = (): void => {
     root.dataset.focused = "true";
   };
@@ -391,8 +428,6 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
 
   root.addEventListener("beforeinput", beforeInput);
   root.addEventListener("keydown", keyDown);
-  root.addEventListener("compositionstart", onCompositionStart);
-  root.addEventListener("compositionend", onCompositionEnd);
   root.addEventListener("focusin", onFocus);
   root.addEventListener("focusout", onBlur);
   doc.addEventListener("selectionchange", selectionChange);
@@ -416,11 +451,11 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
       }
       frame = null;
       unsubscribe();
+      ime?.destroy();
+      ime = null;
       guard.destroy();
       root.removeEventListener("beforeinput", beforeInput);
       root.removeEventListener("keydown", keyDown);
-      root.removeEventListener("compositionstart", onCompositionStart);
-      root.removeEventListener("compositionend", onCompositionEnd);
       root.removeEventListener("focusin", onFocus);
       root.removeEventListener("focusout", onBlur);
       doc.removeEventListener("selectionchange", selectionChange);

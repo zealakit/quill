@@ -106,6 +106,7 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
   const doc = options.root.ownerDocument;
   const rendered = new Map<string, Rendered>();
   let readOnly = options.readOnly === true;
+  let frozenBlockId: string | null = null;
 
   function renderInline(node: QuillNode): Node {
     if (node.type === "text") {
@@ -175,6 +176,11 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
 
   function renderBlock(node: QuillNode): HTMLElement {
     const id = node.id ?? "";
+    const frozen = id !== "" && id === frozenBlockId ? rendered.get(id) : undefined;
+    if (frozen !== undefined) {
+      // `[QL-IME-1]` the IME owns this block's DOM until composition ends.
+      return frozen.element;
+    }
     const custom = options.nodeViews?.[node.type];
     if (custom !== undefined) {
       const element = custom(node, { readOnly });
@@ -204,8 +210,8 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
     return element;
   }
 
-  function render(document_: QuillNode, frozenBlockId?: string | null): void {
-    void frozenBlockId;
+  function render(document_: QuillNode, frozen?: string | null): void {
+    frozenBlockId = frozen ?? null;
     const desired: Node[] = [];
     for (const child of document_.content) {
       desired.push(renderBlock(child));
