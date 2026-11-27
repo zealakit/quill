@@ -8,6 +8,8 @@ import type { CommandSpec } from "../commands/types.js";
 import type {
   Cleanup,
   DowncastRule,
+  NodeAttrDowncastRule,
+  NodeViewFactory,
   InputRule,
   KeyBinding,
   MarkDowncastRule,
@@ -30,6 +32,10 @@ export type PluginRegistry = {
   readonly upcast: readonly UpcastRule[];
   readonly downcast: Readonly<Record<string, DowncastRule>>;
   readonly downcastMarks: Readonly<Record<string, MarkDowncastRule>>;
+  readonly downcastAttrs: Readonly<
+    Record<string, readonly NodeAttrDowncastRule[]>
+  >;
+  readonly nodeViews: Readonly<Record<string, NodeViewFactory>>;
   readonly toolbar: readonly ToolbarItemSpec[];
   readonly transactionHooks: readonly PluginTransactionHooks[];
   /** The per-instance storage object `setup` saw (`Spec §5.2`). */
@@ -265,6 +271,8 @@ export function createPluginRegistry(
   );
   const downcast: Record<string, DowncastRule> = {};
   const downcastMarks: Record<string, MarkDowncastRule> = {};
+  const downcastAttrs: Record<string, NodeAttrDowncastRule[]> = {};
+  const nodeViews: Record<string, NodeViewFactory> = {};
   const toolbar: ToolbarItemSpec[] = [];
   for (const plugin of resolved) {
     for (const [node, rule] of Object.entries(
@@ -278,6 +286,25 @@ export function createPluginRegistry(
         );
       }
       downcast[node] = rule;
+    }
+    for (const [node, rule] of Object.entries(
+      plugin.definition.downcastAttrs ?? {},
+    )) {
+      const rules = downcastAttrs[node] ?? [];
+      rules.push(rule);
+      downcastAttrs[node] = rules;
+    }
+    for (const [node, factory] of Object.entries(
+      plugin.definition.nodeViews ?? {},
+    )) {
+      if (nodeViews[node] !== undefined) {
+        throw new QuillError(
+          QUILL_ERROR.duplicateName,
+          `Node view for "${node}" is defined by two plugins`,
+          { plugin: plugin.definition.name, node },
+        );
+      }
+      nodeViews[node] = factory;
     }
     for (const [mark, rule] of Object.entries(
       plugin.definition.downcastMarks ?? {},
@@ -323,6 +350,8 @@ export function createPluginRegistry(
     upcast,
     downcast,
     downcastMarks,
+    downcastAttrs,
+    nodeViews,
     toolbar,
     transactionHooks,
     storageFor,

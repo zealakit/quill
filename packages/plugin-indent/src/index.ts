@@ -1,7 +1,7 @@
 import { createTransaction, definePlugin, findNodeById } from "@zealakit/quill";
 import type {
   CommandContext,
-  DowncastRule,
+  NodeAttrDowncastRule,
   EditorState,
   HtmlElementNode,
   QuillNode,
@@ -134,22 +134,6 @@ function alignFromStyle(style: string | undefined): Alignment | null {
   return null;
 }
 
-function tagFor(type: string, node: QuillNode): string | null {
-  if (type === "paragraph") {
-    return "p";
-  }
-  if (type === "heading") {
-    const level = Number(node.attrs["level"]);
-    return `h${String(
-      Number.isInteger(level) && level >= 1 && level <= 6 ? level : 1,
-    )}`;
-  }
-  if (type === "blockquote") {
-    return "blockquote";
-  }
-  return null;
-}
-
 function downcastAttrs(
   node: QuillNode,
   maxIndent: number,
@@ -158,10 +142,6 @@ function downcastAttrs(
   const indent = currentIndent(node, maxIndent);
   if (indent > 0) {
     attrs["data-indent"] = String(indent);
-  }
-  const align = node.attrs["align"];
-  if (isAlignment(align) && align !== "left") {
-    attrs["style"] = `text-align: ${align}`;
   }
   return attrs;
 }
@@ -212,18 +192,12 @@ export const indent = definePlugin<IndentConfig>((config) => {
     }
   }
 
-  const downcast: Record<string, DowncastRule> = {};
+  // `[Phase2-01]` Attributes only; alignment contributes its own `style`.
+  const downcastAttrRules: Record<string, NodeAttrDowncastRule> = {};
   for (const type of types) {
-    downcast[type] = (node, children) => {
-      const tag = tagFor(type, node);
-      return tag === null
-        ? null
-        : {
-            kind: "element",
-            tag,
-            attrs: downcastAttrs(node, maxIndent),
-            children,
-          };
+    downcastAttrRules[type] = (node) => {
+      const attrs = downcastAttrs(node, maxIndent);
+      return Object.keys(attrs).length === 0 ? null : attrs;
     };
   }
 
@@ -284,7 +258,7 @@ export const indent = definePlugin<IndentConfig>((config) => {
       },
     },
     upcast,
-    downcast,
+    downcastAttrs: downcastAttrRules,
     sanitize: {
       tags: ["p", "h1", "h2", "h3", "h4", "h5", "h6"],
       attrs: {

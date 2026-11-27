@@ -123,8 +123,7 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
   const reconciler: Reconciler = createReconciler({
     root,
     schema: registry.schema,
-    ...(Object.keys(registry.downcast).length === 0 ? {} : {}),
-    nodeViews: {},
+    nodeViews: registry.nodeViews,
     readOnly: editor.getState().readOnly,
   });
 

@@ -58,6 +58,92 @@ export function escapeAttr(value: string): string {
     .replace(/>/g, "&gt;");
 }
 
+function safeAttrName(name: string): boolean {
+  const lower = name.toLowerCase();
+  return (
+    ATTRIBUTE_NAME.test(name) &&
+    !PROTOTYPE_KEYS.has(lower) &&
+    !lower.startsWith("on")
+  );
+}
+
+/** Merges CSS declaration lists, later values winning per property. */
+function mergeStyle(base: string, extra: string): string {
+  const declarations = new Map<string, string>();
+  for (const source of [base, extra]) {
+    for (const part of source.split(";")) {
+      const colon = part.indexOf(":");
+      if (colon <= 0) {
+        continue;
+      }
+      const property = part.slice(0, colon).trim().toLowerCase();
+      const value = part.slice(colon + 1).trim();
+      if (property !== "" && value !== "") {
+        declarations.set(property, value);
+      }
+    }
+  }
+  return [...declarations]
+    .map(([property, value]) => `${property}: ${value}`)
+    .join("; ");
+}
+
+/**
+ * `[QL-PLUG-n]` Folds additive block attributes into a downcast element. A later
+ * contributor overrides a duplicate plain attribute and merges `style`
+ * declarations property by property.
+ */
+export function mergeAttrs(
+  base: Readonly<Record<string, string>>,
+  extra: Readonly<Record<string, string>>,
+): Readonly<Record<string, string>> {
+  const merged: Record<string, string> = Object.create(null) as Record<
+    string,
+    string
+  >;
+  for (const [name, value] of Object.entries(base)) {
+    if (safeAttrName(name)) {
+      merged[name] = value;
+    }
+  }
+  for (const [name, value] of Object.entries(extra)) {
+    if (!safeAttrName(name)) {
+      continue;
+    }
+    const existing = merged[name];
+    merged[name] =
+      name === "style" && existing !== undefined
+        ? mergeStyle(existing, value)
+        : value;
+  }
+  return merged;
+}
+
+const FALLBACK_TAGS: Readonly<Record<string, string>> = {
+  paragraph: "p",
+  blockquote: "blockquote",
+  bullet_list: "ul",
+  ordered_list: "ol",
+  list_item: "li",
+  code_block: "pre",
+  horizontal_rule: "hr",
+  table: "table",
+  table_row: "tr",
+  table_cell: "td",
+  table_header: "th",
+};
+
+function fallbackTag(node: QuillNode): string | null {
+  if (node.type === "heading") {
+    const level = Number(node.attrs["level"] ?? 1);
+    const clamped = Number.isFinite(level)
+      ? Math.min(6, Math.max(1, Math.trunc(level)))
+      : 1;
+    return `h${String(clamped)}`;
+  }
+  return FALLBACK_TAGS[node.type] ?? null;
+}
+
 function serializeAttrs(attrs: Readonly<Record<string, string>>): string {
   let output = "";
   for (const [rawName, rawValue] of Object.entries(attrs)) {
@@ -147,18 +233,40 @@ function renderNode(node: QuillNode, registry: PluginRegistry): HtmlNode[] {
     return [renderText(node, registry.downcastMarks)];
   }
   const children = renderNodes(node.content, registry);
-  const rule = registry.downcast[node.type];
-  if (rule !== undefined) {
-    const rendered = rule(node, children);
-    return rendered === null ? children : [rendered];
-  }
   if (node.type === "doc") {
     return children;
   }
-  if (node.type === "paragraph") {
-    return [{ kind: "element", tag: "p", attrs: {}, children }];
+  const attrRules = registry.downcastAttrs[node.type] ?? [];
+  const rule = registry.downcast[node.type];
+  let rendered: HtmlNode | null;
+  if (rule !== undefined) {
+    rendered = rule(node, children);
+  } else {
+    const tag = fallbackTag(node);
+    rendered =
+      tag === null ? null : { kind: "element", tag, attrs: {}, children };
   }
-  return children;
+  if (rendered === null) {
+    if (attrRules.length === 0) {
+      return children;
+    }
+    const tag = fallbackTag(node);
+    if (tag === null) {
+      return children;
+    }
+    rendered = { kind: "element", tag, attrs: {}, children };
+  }
+  if (rendered.kind !== "element" || attrRules.length === 0) {
+    return [rendered];
+  }
+  let attrs = rendered.attrs;
+  for (const attrRule of attrRules) {
+    const extra = attrRule(node);
+    if (extra !== null) {
+      attrs = mergeAttrs(attrs, extra);
+    }
+  }
+  return [{ ...rendered, attrs }];
 }
 
 /**

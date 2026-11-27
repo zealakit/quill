@@ -78,6 +78,7 @@ export type {
   DowncastRule,
   InputRule,
   KeyBinding,
+  NodeAttrDowncastRule,
   NodeViewContext,
   NodeViewFactory,
   PasteRule,

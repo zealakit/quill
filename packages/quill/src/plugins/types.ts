@@ -78,6 +78,15 @@ export type DowncastRule = (
 ) => HtmlNode | null;
 
 /**
+ * `[QL-PLUG-n]` Additive attribute contributor for a block downcast element.
+ * Several plugins may contribute attributes for the same node type; the registry
+ * merges them instead of reporting a duplicate downcast.
+ */
+export type NodeAttrDowncastRule = (
+  node: QuillNode,
+) => Readonly<Record<string, string>> | null;
+
+/**
  * `Spec §7.3`: a mark becomes a wrapping element around its text (no DOM).
  * Returning `null` emits no element, so an empty or unsafe attribute set can drop
  * the wrapper while the text survives.
@@ -176,6 +185,8 @@ export type PluginDefinition = {
   readonly pasteRules?: readonly PasteRule[];
   readonly upcast?: readonly UpcastRule[];
   readonly downcast?: Readonly<Record<string, DowncastRule>>;
+  /** Node type → additive block attributes; several plugins may contribute. */
+  readonly downcastAttrs?: Readonly<Record<string, NodeAttrDowncastRule>>;
   /** Mark name → inline wrapper; merged across plugins into the registry. */
   readonly downcastMarks?: Readonly<Record<string, MarkDowncastRule>>;
   readonly nodeViews?: Readonly<Record<string, NodeViewFactory>>;

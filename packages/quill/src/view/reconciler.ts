@@ -1,3 +1,4 @@
+import { isTextBlock } from "../model/position.js";
 import type { Schema } from "../model/schema.js";
 import type { Mark, QuillNode } from "../model/types.js";
 import type { NodeViewFactory } from "../plugins/types.js";
@@ -88,6 +89,91 @@ function applyImageAttrs(element: HTMLElement, node: QuillNode): void {
   element.setAttribute("contenteditable", "false");
 }
 
+/** `[Phase2-01]` Block attributes rendered through CSSOM and typed attributes. */
+function applyBlockAttrs(element: HTMLElement, node: QuillNode): void {
+  const align = node.attrs["align"];
+  if (align === "center" || align === "right" || align === "justify") {
+    element.style.setProperty("text-align", align);
+  } else {
+    element.style.removeProperty("text-align");
+  }
+
+  const indent = node.attrs["indent"];
+  if (typeof indent === "number" && Number.isInteger(indent) && indent > 0) {
+    element.dataset.indent = String(indent);
+    element.style.setProperty("--quill-indent", String(indent));
+  } else {
+    delete element.dataset.indent;
+    element.style.removeProperty("--quill-indent");
+  }
+
+  if (node.type === "code_block") {
+    const language = node.attrs["language"];
+    if (typeof language === "string" && language !== "") {
+      element.dataset.language = language;
+    } else {
+      delete element.dataset.language;
+    }
+  }
+
+  if (node.type === "ordered_list") {
+    const start = node.attrs["start"];
+    if (typeof start === "number" && Number.isInteger(start) && start > 1) {
+      element.setAttribute("start", String(start));
+    } else {
+      element.removeAttribute("start");
+    }
+  }
+
+  if (node.type === "table_cell" || node.type === "table_header") {
+    for (const name of ["colspan", "rowspan"] as const) {
+      const value = node.attrs[name];
+      if (typeof value === "number" && Number.isInteger(value) && value > 1) {
+        element.setAttribute(name, String(value));
+      } else {
+        element.removeAttribute(name);
+      }
+    }
+    const colwidth = node.attrs["colwidth"];
+    if (
+      typeof colwidth === "number" &&
+      Number.isFinite(colwidth) &&
+      colwidth > 0
+    ) {
+      element.style.setProperty("width", `${String(Math.round(colwidth))}px`);
+    } else {
+      element.style.removeProperty("width");
+    }
+  }
+
+  if (node.type === "image") {
+    applyImageAttrs(element, node);
+  }
+}
+
+/** Keeps existing nodes, removes stale ones, then fixes order. */
+function reconcileChildren(
+  parent: HTMLElement,
+  desired: readonly Node[],
+): void {
+  const keep = new Set<Node>(desired);
+  for (const existing of Array.from(parent.childNodes)) {
+    if (!keep.has(existing)) {
+      parent.removeChild(existing);
+    }
+  }
+  for (let index = 0; index < desired.length; index += 1) {
+    const target = desired[index];
+    if (target === undefined) {
+      continue;
+    }
+    const atIndex = parent.childNodes[index] ?? null;
+    if (atIndex !== target) {
+      parent.insertBefore(target, atIndex);
+    }
+  }
+}
+
 function markElement(
   doc: Document,
   mark: Mark,
@@ -162,29 +248,46 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
   }
 
   function renderContent(element: HTMLElement, node: QuillNode): void {
-    const children: Node[] = [];
     if (node.type === "image" || node.type === "horizontal_rule") {
-      // atom: no children
-    } else if (node.type === "code_block") {
+      element.replaceChildren();
+      return;
+    }
+    if (node.type === "code_block") {
       const text = node.content
         .filter((child) => child.type === "text")
         .map((child) => child.text ?? "")
         .join("");
-      children.push(doc.createTextNode(text));
-    } else if (
-      node.content.every(
-        (child) =>
-          child.type === "text" ||
-          child.type === "hard_break" ||
-          child.type === "image",
-      )
-    ) {
-      for (const child of node.content) {
-        children.push(renderInline(child));
-      }
-    } else {
-      for (const child of node.content) {
-        children.push(renderBlock(child));
+      element.replaceChildren(doc.createTextNode(text));
+      return;
+    }
+    const isInlineContent = node.content.every(
+      (child) =>
+        child.type === "text" ||
+        child.type === "hard_break" ||
+        child.type === "image",
+    );
+    if (!isInlineContent) {
+      reconcileChildren(
+        element,
+        node.content.map((child) => renderBlock(child)),
+      );
+      return;
+    }
+    const children: Node[] = [];
+    for (const child of node.content) {
+      children.push(renderInline(child));
+    }
+    // `[Phase2-01]` An empty line (and a trailing hard break) needs a sentinel
+    // `<br>` so the block keeps a line box and the browser can place a caret.
+    if (isTextBlock(node, options.schema) && node.type !== "code_block") {
+      const visible = node.content.filter(
+        (child) => !(child.type === "text" && (child.text ?? "") === ""),
+      );
+      const last = visible[visible.length - 1];
+      if (visible.length === 0 || last?.type === "hard_break") {
+        const sentinel = doc.createElement("br");
+        sentinel.dataset.quillBr = "true";
+        children.push(sentinel);
       }
     }
     element.replaceChildren(...children);
@@ -203,6 +306,11 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
       const element = custom(node, { readOnly });
       if (element !== null) {
         element.dataset.quillId = id;
+        element.dataset.quillType = node.type;
+        if (id !== "") {
+          rendered.set(id, { element, node });
+        }
+        applyBlockAttrs(element, node);
         return element;
       }
     }
@@ -230,9 +338,7 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
       existing.node = node;
       element.dataset.quillType = node.type;
     }
-    if (node.type === "image") {
-      applyImageAttrs(element, node);
-    }
+    applyBlockAttrs(element, node);
     renderContent(element, node);
     return element;
   }
@@ -243,32 +349,19 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
     for (const child of document_.content) {
       desired.push(renderBlock(child));
     }
-    const current = [...options.root.childNodes];
-    let index = 0;
-    for (const node of desired) {
-      const existing = current[index];
-      if (existing === node) {
-        index += 1;
-        continue;
-      }
-      options.root.insertBefore(node, existing ?? null);
-      index += 1;
-    }
-    while (options.root.childNodes.length > desired.length) {
-      const extra = options.root.lastChild;
-      if (extra === null) {
-        break;
-      }
-      options.root.removeChild(extra);
-    }
+    reconcileChildren(options.root, desired);
     const live = new Set<string>();
-    for (const child of document_.content) {
-      if (child.id !== undefined) {
-        live.add(child.id);
+    const collect = (node: QuillNode): void => {
+      if (node.id !== undefined) {
+        live.add(node.id);
       }
-    }
-    for (const [id, entry] of rendered) {
-      if (!live.has(id) && !entry.element.isConnected) {
+      for (const child of node.content) {
+        collect(child);
+      }
+    };
+    collect(document_);
+    for (const id of Array.from(rendered.keys())) {
+      if (!live.has(id)) {
         rendered.delete(id);
       }
     }

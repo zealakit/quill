@@ -1,7 +1,7 @@
 import { createTransaction, definePlugin, findNodeById } from "@zealakit/quill";
 import type {
   CommandContext,
-  DowncastRule,
+  NodeAttrDowncastRule,
   EditorState,
   HtmlElementNode,
   QuillNode,
@@ -140,22 +140,6 @@ function attrsOf(element: HtmlElementNode): Readonly<Record<string, unknown>> {
 }
 
 /** The HTML tag a configured node type maps to, when it is a known block. */
-function tagFor(type: string, node: QuillNode): string | null {
-  if (type === "paragraph") {
-    return "p";
-  }
-  if (type === "heading") {
-    const level = Number(node.attrs["level"]);
-    return `h${String(
-      Number.isInteger(level) && level >= 1 && level <= 6 ? level : 1,
-    )}`;
-  }
-  if (type === "blockquote") {
-    return "blockquote";
-  }
-  return null;
-}
-
 function downcastAttrs(node: QuillNode): Readonly<Record<string, string>> {
   const attrs: Record<string, string> = {};
   const align = node.attrs["align"];
@@ -199,13 +183,13 @@ export const alignment = definePlugin<AlignmentConfig>((config) => {
     }
   }
 
-  const downcast: Record<string, DowncastRule> = {};
+  // `[Phase2-01]` Contribute attributes only: the paragraph/heading/base plugin owns
+  // the element, so several attribute plugins can share one node type without QL1002.
+  const downcastAttrsRules: Record<string, NodeAttrDowncastRule> = {};
   for (const type of types) {
-    downcast[type] = (node, children) => {
-      const tag = tagFor(type, node);
-      return tag === null
-        ? null
-        : { kind: "element", tag, attrs: downcastAttrs(node), children };
+    downcastAttrsRules[type] = (node) => {
+      const attrs = downcastAttrs(node);
+      return Object.keys(attrs).length === 0 ? null : attrs;
     };
   }
 
@@ -299,7 +283,7 @@ export const alignment = definePlugin<AlignmentConfig>((config) => {
       },
     },
     upcast,
-    downcast,
+    downcastAttrs: downcastAttrsRules,
     sanitize: { tags, attrs, styles: ["text-align"] },
   };
 }, DEFAULT_CONFIG);
