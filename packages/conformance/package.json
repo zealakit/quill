@@ -43,6 +43,9 @@
   },
   "devDependencies": {
     "@zealakit/quill": "workspace:^",
+    "@zealakit/quill-plugin-basic-styles": "workspace:^",
+    "@zealakit/quill-plugin-history": "workspace:^",
+    "@zealakit/quill-plugin-paragraph": "workspace:^",
     "@zealakit/ui-engine": "link:../../../ui-engine",
     "happy-dom": "^21.0.4"
   }

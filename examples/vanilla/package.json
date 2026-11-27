@@ -9,7 +9,16 @@
     "preview": "node serve.mjs"
   },
   "dependencies": {
-    "@zealakit/quill": "workspace:^"
+    "@zealakit/quill": "workspace:^",
+    "@zealakit/quill-plugin-basic-styles": "workspace:^",
+    "@zealakit/quill-plugin-block-quote": "workspace:^",
+    "@zealakit/quill-plugin-heading": "workspace:^",
+    "@zealakit/quill-plugin-history": "workspace:^",
+    "@zealakit/quill-plugin-link": "workspace:^",
+    "@zealakit/quill-plugin-list": "workspace:^",
+    "@zealakit/quill-plugin-paragraph": "workspace:^",
+    "@zealakit/quill-plugin-placeholder": "workspace:^",
+    "@zealakit/quill-vanilla": "workspace:^"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

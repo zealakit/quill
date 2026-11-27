@@ -5,17 +5,132 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Zealakit Quill — Vanilla</title>
     <style>
-      body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; }
-      [data-quill-editor] { border: 1px solid #d4d4d8; border-radius: 8px; padding: 16px; min-height: 200px; }
-      [data-quill-editor]:focus { outline: 2px solid #2563eb; outline-offset: 1px; }
-      .toolbar { display: flex; gap: 8px; margin-bottom: 8px; }
-      .toolbar button[data-active="true"] { background: #2563eb; color: white; }
+      :root {
+        color-scheme: light;
+        font-family: system-ui, sans-serif;
+      }
+      body {
+        max-width: 760px;
+        margin: 40px auto;
+        padding: 0 16px;
+        line-height: 1.5;
+      }
+      #app {
+        border: 1px solid #d4d4d8;
+        border-radius: 10px;
+        padding: 12px;
+      }
+      #app[data-focused] {
+        border-color: #2563eb;
+      }
+      .quill-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #e4e4e7;
+        margin-bottom: 12px;
+      }
+      .quill-toolbar [role="group"] {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin-right: 6px;
+      }
+      .quill-toolbar button {
+        min-width: 30px;
+        padding: 4px 8px;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      .quill-toolbar button:hover {
+        background: #f4f4f5;
+      }
+      .quill-toolbar button[data-active] {
+        background: #dbeafe;
+        border-color: #93c5fd;
+        color: #1e3a8a;
+      }
+      .quill-toolbar button[data-disabled] {
+        opacity: 0.45;
+        cursor: default;
+      }
+      .quill-toolbar [role="separator"] {
+        width: 1px;
+        height: 20px;
+        background: #e4e4e7;
+        margin: 0 4px;
+      }
+      .quill-content {
+        min-height: 220px;
+        padding: 8px;
+        border-radius: 8px;
+        outline: none;
+      }
+      .quill-content[data-empty]::before {
+        content: attr(data-placeholder);
+        color: #a1a1aa;
+        pointer-events: none;
+      }
+      .quill-content blockquote {
+        margin: 12px 0;
+        padding-left: 12px;
+        border-left: 3px solid #d4d4d8;
+        color: #52525b;
+      }
+      .quill-popover {
+        z-index: 1000;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        padding: 8px;
+        border: 1px solid #d4d4d8;
+        border-radius: 8px;
+        background: white;
+        box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+      }
+      .quill-popover[hidden] {
+        display: none;
+      }
+      .quill-popover input {
+        min-width: 220px;
+        padding: 4px 6px;
+        font: inherit;
+      }
+      .controls {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        margin-top: 16px;
+        color: #52525b;
+        font-size: 14px;
+      }
     </style>
   </head>
   <body>
     <h1>Zealakit Quill</h1>
-    <div class="toolbar" id="toolbar"></div>
-    <div data-quill-editor id="editor"></div>
+    <div id="app">
+      <div class="quill-toolbar" id="toolbar"></div>
+      <div class="quill-content" id="content"></div>
+      <div class="quill-popover" id="link-popover">
+        <label for="link-url">URL</label>
+        <input id="link-url" type="url" placeholder="https://example.com" />
+        <button type="button" id="link-apply">Apply</button>
+        <button type="button" id="link-clear">Clear</button>
+      </div>
+      <div class="controls">
+        <label>
+          <input type="checkbox" id="readonly" />
+          Read only
+        </label>
+      </div>
+    </div>
+    <p>Prefer React? Open the <code>examples/react</code> package.</p>
     <script type="module" src="/main.js"></script>
   </body>
 </html>

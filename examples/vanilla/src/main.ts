@@ -1,113 +1,183 @@
+import { basicStyles } from "@zealakit/quill-plugin-basic-styles";
+import { blockQuote } from "@zealakit/quill-plugin-block-quote";
+import { heading } from "@zealakit/quill-plugin-heading";
+import { history } from "@zealakit/quill-plugin-history";
+import { link } from "@zealakit/quill-plugin-link";
+import { list } from "@zealakit/quill-plugin-list";
+import { paragraph } from "@zealakit/quill-plugin-paragraph";
+import { placeholder } from "@zealakit/quill-plugin-placeholder";
 import {
-  createEditor,
-  createTransaction,
-  definePlugin,
-  pointToPos,
-  type EditorState,
-  type Mark,
-  type QuillNode,
-} from "@zealakit/quill";
+  attachQuillContent,
+  attachQuillPopover,
+  attachQuillRoot,
+  attachQuillToolbar,
+  attachQuillToolbarButton,
+  createQuillEditor,
+} from "@zealakit/quill-vanilla";
+import type { AttachQuillToolbarButtonOptions } from "@zealakit/quill-vanilla";
 
-const BOLD: Mark = { type: "bold", attrs: {} };
+const INITIAL_CONTENT = `
+<h2>Zealakit Quill — Vanilla</h2>
+<p>A headless editor assembled entirely with <code>attachQuill*</code> helpers.
+Try <strong>bold</strong>, <em>italic</em>, <u>underline</u>, <s>strike</s> and
+inline <code>code</code>. Select text and open the link popover.</p>
+<blockquote><p>Every floating surface is an engine layer, not a bespoke popover.</p></blockquote>
+<ul>
+  <li>Headings, quotes and nested lists</li>
+  <li>Undo and redo with <kbd>Mod+Z</kbd></li>
+  <li>Read-only mode from the checkbox below</li>
+</ul>
+`;
 
-const paragraph = definePlugin(() => ({
-  name: "paragraph",
-  schema: {
-    nodes: { paragraph: { group: "block", content: "inline*", marks: "_" } },
-  },
-  upcast: [{ tag: "p", node: "paragraph" }],
-  downcast: {
-    paragraph: (_node, children) => ({
-      kind: "element",
-      tag: "p",
-      attrs: {},
-      children,
-    }),
-  },
-  sanitize: { tags: ["p", "strong"], attrs: { p: [], strong: [] } },
-}));
-
-function hasBold(node: QuillNode): boolean {
-  if (node.type === "text") {
-    return (node.marks ?? []).some((mark) => mark.type === "bold");
-  }
-  return node.content.some(hasBold);
-}
-
-const bold = definePlugin(() => ({
-  name: "bold",
-  requires: ["paragraph"],
-  schema: { marks: { bold: {} } },
-  commands: {
-    "bold.toggle": {
-      run(context) {
-        const { state, schema } = context;
-        if (state.selection.kind !== "text") {
-          return false;
-        }
-        const from = pointToPos(state.doc, state.selection.anchor, schema);
-        const to = pointToPos(state.doc, state.selection.focus, schema);
-        const start = Math.min(from, to);
-        const end = Math.max(from, to);
-        const transaction = createTransaction();
-        if (start === end) {
-          const active = (state.storedMarks ?? []).some(
-            (mark) => mark.type === "bold",
-          );
-          transaction.setStoredMarks(active ? [] : [BOLD]);
-        } else if (hasBold(state.doc)) {
-          transaction.removeMark(start, end, BOLD);
-        } else {
-          transaction.addMark(start, end, BOLD);
-        }
-        return context.dispatch(
-          transaction.setMeta({ origin: "command" }).build(),
-        );
-      },
-      isActive(state: EditorState) {
-        return (
-          (state.storedMarks ?? []).some((mark) => mark.type === "bold") ||
-          hasBold(state.doc)
-        );
-      },
-    },
-  },
-  keymap: [{ key: "Mod-b", command: "bold.toggle" }],
-  upcast: [{ tag: "strong", mark: "bold" }],
-  downcastMarks: { bold: (_text) => ({ tag: "strong" }) },
-  sanitize: { tags: ["strong"] },
-  toolbar: [{ command: "bold.toggle", label: "Bold" }],
-}));
-
-const editor = createEditor({
-  plugins: [paragraph(), bold()],
-  content:
-    "<p>Type here. Bold with Mod+B, or Vietnamese Telex: tieengs vieetj.</p>",
+const editor = createQuillEditor({
+  plugins: [
+    paragraph(),
+    basicStyles(),
+    heading(),
+    blockQuote(),
+    list(),
+    link(),
+    history(),
+    placeholder({ placeholder: "Start writing…" }),
+  ],
+  content: INITIAL_CONTENT,
 });
 
-const root = document.querySelector<HTMLElement>("#editor");
-if (root !== null) {
-  editor.mount(root);
-  root.focus();
+const app = document.querySelector<HTMLElement>("#app");
+const toolbar = document.querySelector<HTMLElement>("#toolbar");
+const content = document.querySelector<HTMLElement>("#content");
+const popover = document.querySelector<HTMLElement>("#link-popover");
+const linkUrl = document.querySelector<HTMLInputElement>("#link-url");
+const linkApply = document.querySelector<HTMLButtonElement>("#link-apply");
+const linkClear = document.querySelector<HTMLButtonElement>("#link-clear");
+const readOnly = document.querySelector<HTMLInputElement>("#readonly");
+if (
+  app === null ||
+  toolbar === null ||
+  content === null ||
+  popover === null ||
+  linkUrl === null ||
+  linkApply === null ||
+  linkClear === null ||
+  readOnly === null
+) {
+  throw new Error("The vanilla example markup is incomplete");
 }
 
-const toolbar = document.querySelector<HTMLElement>("#toolbar");
-if (toolbar !== null) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.textContent = "Bold";
-  button.addEventListener("pointerdown", (event) => {
-    event.preventDefault();
-  });
-  button.addEventListener("click", () => {
-    editor.commands.run("bold.toggle");
-  });
-  const sync = (): void => {
-    const state = editor.commands.getState("bold.toggle");
-    button.dataset.active = String(state.active);
-    button.setAttribute("aria-pressed", String(state.active));
-  };
-  editor.commands.subscribeState("bold.toggle", sync);
-  sync();
-  toolbar.append(button);
+// The narrowing above is not visible inside the callbacks below, so bind the
+// two elements the closures keep using to non-nullable aliases.
+const toolbarElement: HTMLElement = toolbar;
+const contentElement: HTMLElement = content;
+
+attachQuillRoot(app, editor);
+attachQuillContent(content, editor, { placeholder: "Start writing…" });
+
+function addGroup(label: string): HTMLDivElement {
+  const group = document.createElement("div");
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-label", label);
+  toolbarElement.append(group);
+  return group;
 }
+
+function addButton(
+  group: HTMLElement,
+  options: AttachQuillToolbarButtonOptions,
+): HTMLButtonElement {
+  const element = document.createElement("button");
+  element.type = "button";
+  element.textContent = options.label ?? options.command;
+  element.title = options.label ?? options.command;
+  group.append(element);
+  attachQuillToolbarButton(element, editor, options);
+  return element;
+}
+
+function addSeparator(group: HTMLElement): void {
+  const element = document.createElement("div");
+  element.dataset.quillToolbarSeparator = "";
+  group.append(element);
+}
+
+const marks = addGroup("Inline styles");
+for (const [command, label] of [
+  ["bold.toggle", "Bold"],
+  ["italic.toggle", "Italic"],
+  ["underline.toggle", "Underline"],
+  ["strike.toggle", "Strike"],
+  ["code.toggle", "Code"],
+] as const) {
+  addButton(marks, { command, label });
+}
+
+const blocks = addGroup("Blocks");
+addButton(blocks, {
+  command: "heading.toggle",
+  args: { level: 2 },
+  label: "H2",
+});
+addButton(blocks, {
+  command: "heading.toggle",
+  args: { level: 3 },
+  label: "H3",
+});
+addButton(blocks, { command: "blockquote.toggle", label: "Quote" });
+addButton(blocks, { command: "list.toggleBullet", label: "Bullet list" });
+addButton(blocks, { command: "list.toggleOrdered", label: "Numbered list" });
+
+const inserts = addGroup("Insert");
+const linkButton = document.createElement("button");
+linkButton.type = "button";
+linkButton.textContent = "Link";
+linkButton.title = "Insert link";
+linkButton.setAttribute("aria-label", "Insert link");
+linkButton.setAttribute("data-quill-toolbar-item", "");
+inserts.append(linkButton);
+const linkPopover = attachQuillPopover(popover, editor, {
+  trigger: linkButton,
+  label: "Insert link",
+  onOpenChange(open) {
+    if (!open) {
+      return;
+    }
+    const value = editor.commands.getState("link.toggle").value;
+    linkUrl.value = typeof value === "string" ? value : "";
+    linkUrl.focus();
+  },
+});
+
+addSeparator(inserts);
+addButton(inserts, { command: "history.undo", label: "Undo" });
+addButton(inserts, { command: "history.redo", label: "Redo" });
+
+attachQuillToolbar(toolbarElement, editor, { label: "Formatting" });
+
+function closeLinkPopover(): void {
+  linkPopover.close();
+  contentElement.focus();
+}
+
+linkApply.addEventListener("click", () => {
+  const href = linkUrl.value.trim();
+  if (href === "") {
+    return;
+  }
+  editor.commands.run("link.set", { href, target: "_blank" });
+  closeLinkPopover();
+});
+linkClear.addEventListener("click", () => {
+  editor.commands.run("link.unset");
+  closeLinkPopover();
+});
+linkUrl.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    linkApply.click();
+  }
+});
+
+readOnly.addEventListener("change", () => {
+  editor.setReadOnly(readOnly.checked);
+});
+
+contentElement.focus();

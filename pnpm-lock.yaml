@@ -275,6 +275,33 @@ importers:
       '@zealakit/quill':
         specifier: workspace:^
         version: link:../../packages/quill
+      '@zealakit/quill-plugin-basic-styles':
+        specifier: workspace:^
+        version: link:../../packages/plugin-basic-styles
+      '@zealakit/quill-plugin-block-quote':
+        specifier: workspace:^
+        version: link:../../packages/plugin-block-quote
+      '@zealakit/quill-plugin-heading':
+        specifier: workspace:^
+        version: link:../../packages/plugin-heading
+      '@zealakit/quill-plugin-history':
+        specifier: workspace:^
+        version: link:../../packages/plugin-history
+      '@zealakit/quill-plugin-link':
+        specifier: workspace:^
+        version: link:../../packages/plugin-link
+      '@zealakit/quill-plugin-list':
+        specifier: workspace:^
+        version: link:../../packages/plugin-list
+      '@zealakit/quill-plugin-paragraph':
+        specifier: workspace:^
+        version: link:../../packages/plugin-paragraph
+      '@zealakit/quill-plugin-placeholder':
+        specifier: workspace:^
+        version: link:../../packages/plugin-placeholder
+      '@zealakit/quill-vanilla':
+        specifier: workspace:^
+        version: link:../../packages/vanilla
     devDependencies:
       esbuild:
         specifier: 0.28.2
@@ -288,6 +315,15 @@ importers:
       '@zealakit/quill':
         specifier: workspace:^
         version: link:../quill
+      '@zealakit/quill-plugin-basic-styles':
+        specifier: workspace:^
+        version: link:../plugin-basic-styles
+      '@zealakit/quill-plugin-history':
+        specifier: workspace:^
+        version: link:../plugin-history
+      '@zealakit/quill-plugin-paragraph':
+        specifier: workspace:^
+        version: link:../plugin-paragraph
       '@zealakit/ui-engine':
         specifier: link:../../../ui-engine
         version: link:../../../ui-engine
@@ -462,6 +498,9 @@ importers:
       '@zealakit/quill':
         specifier: workspace:^
         version: link:../quill
+      '@zealakit/quill-conformance':
+        specifier: workspace:^
+        version: link:../conformance
       '@zealakit/ui-engine':
         specifier: link:../../../ui-engine
         version: link:../../../ui-engine
