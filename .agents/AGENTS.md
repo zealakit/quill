@@ -86,8 +86,10 @@ pnpm check              # all of the above, in order
   `Object.create(null)` or `Map`.
 - **Tests:** changes need focused tests in the owning package. Node test runner only; no second
   framework. No `test.skip`, `test.todo`, `test.only`, or weakened assertions.
-- **Subscriptions:** the store notifies once per transaction and only when `doc` changes;
-  consumers use `subscribeSelector` so a selection-only update never re-renders a toolbar.
+- **Subscriptions:** the store notifies `subscribe` listeners once after every accepted transaction
+  (a new state object is published even when only the selection changed) and leaves change
+  detection to the consumer: `subscribeSelector` compares the selected value, so a selection-only
+  update never re-renders a toolbar.
 
 ## Definition of done
 

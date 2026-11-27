@@ -131,7 +131,6 @@ export type QuillEditorRef = (element: HTMLElement | null) => void;
  *
  * @param editor The editor to mount.
  * @param enabled Mount while true; defaults to true.
- * @param onMount Observes the live handle (or `null` when it is destroyed).
  */
 export function useQuillEditable(
   editor: Editor,
