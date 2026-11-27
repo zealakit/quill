@@ -2,64 +2,202 @@ import type { Point, Selection } from "../model/types.js";
 
 /** `[QL-SEL-n]` — maps between model `Point`s and DOM text positions. */
 
-function blockOf(node: Node | null): HTMLElement | null {
-  let current: Node | null = node;
-  while (current !== null) {
-    if (current.nodeType === 1) {
-      const element = current as HTMLElement;
-      if (element.dataset.quillId !== undefined) {
-        return element;
+type InlineUnit = {
+  readonly node: Node;
+  readonly kind: "text" | "atom";
+  readonly length: number;
+};
+
+function isSentinelBr(node: Node): boolean {
+  return (
+    node.nodeType === 1 && (node as HTMLElement).dataset.quillBr === "true"
+  );
+}
+
+function isBlockElement(node: Node): node is HTMLElement {
+  return (
+    node.nodeType === 1 && (node as HTMLElement).dataset.quillId !== undefined
+  );
+}
+
+/** Inline units inside a leaf block, skipping nested blocks, sentinels and UI. */
+function inlineUnitsOf(block: HTMLElement): readonly InlineUnit[] {
+  const units: InlineUnit[] = [];
+  const visit = (parent: Node): void => {
+    for (const child of Array.from(parent.childNodes)) {
+      if (child.nodeType === 3) {
+        units.push({
+          node: child,
+          kind: "text",
+          length: (child.textContent ?? "").length,
+        });
+        continue;
       }
+      if (child.nodeType !== 1) {
+        continue;
+      }
+      const element = child as HTMLElement;
+      if (
+        isSentinelBr(child) ||
+        element.dataset.quillUi === "true" ||
+        element.dataset.quillId !== undefined
+      ) {
+        continue;
+      }
+      if (element.tagName === "BR" || element.tagName === "IMG") {
+        units.push({ node: child, kind: "atom", length: 1 });
+        continue;
+      }
+      visit(child);
+    }
+  };
+  visit(block);
+  return units;
+}
+
+function deepestLeafBlock(element: HTMLElement): HTMLElement | null {
+  let current: HTMLElement | null = element;
+  while (current !== null) {
+    const nested: HTMLElement | null = current.querySelector("[data-quill-id]");
+    if (nested === null) {
+      return current;
+    }
+    current = nested;
+  }
+  return null;
+}
+
+function ancestorBlock(root: HTMLElement, node: Node): HTMLElement | null {
+  let current: Node | null = node.parentNode;
+  while (current !== null) {
+    if (current !== root && isBlockElement(current)) {
+      return current;
     }
     current = current.parentNode;
   }
   return null;
 }
 
-function textNodesOf(block: HTMLElement): readonly Text[] {
-  const doc = block.ownerDocument;
-  const walker = doc.createTreeWalker(block, 0x4);
-  const nodes: Text[] = [];
-  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-    nodes.push(node as Text);
+/**
+ * Resolves the leaf `[data-quill-id]` block a DOM position belongs to. A position
+ * on a container (`root`, `<ul>`, `<blockquote>`) descends into the child at the
+ * boundary; an element boundary at offset 0 never collapses to the first text.
+ */
+function leafBlockOf(
+  root: HTMLElement,
+  node: Node,
+  offset: number,
+): HTMLElement | null {
+  if (node.nodeType === 1) {
+    const element = node as HTMLElement;
+    if (
+      isBlockElement(element) &&
+      element.querySelector("[data-quill-id]") === null
+    ) {
+      return element;
+    }
+    const children = Array.from(element.childNodes);
+    const child =
+      children[Math.min(Math.max(offset, 0), Math.max(children.length - 1, 0))];
+    if (child !== undefined) {
+      if (isBlockElement(child)) {
+        return deepestLeafBlock(child);
+      }
+      const ancestor = ancestorBlock(root, child);
+      if (ancestor !== null) {
+        return ancestor;
+      }
+    }
+    if (isBlockElement(element)) {
+      return deepestLeafBlock(element);
+    }
+    return ancestorBlock(root, element);
   }
-  return nodes;
+  return ancestorBlock(root, node);
 }
 
-/** @returns the block id and offset for a DOM position. */
+/** Counts the block-relative offset at an element boundary `(node, offset)`. */
+function offsetAtBoundary(
+  block: HTMLElement,
+  node: Node,
+  offset: number,
+): number {
+  let consumed = 0;
+  let done = false;
+
+  const visit = (parent: Node): void => {
+    if (done) {
+      return;
+    }
+    const children = Array.from(parent.childNodes);
+    for (let index = 0; index < children.length; index += 1) {
+      const child = children[index];
+      if (child === undefined) {
+        continue;
+      }
+      if (parent === node && index === offset) {
+        done = true;
+        return;
+      }
+      if (child.nodeType === 3) {
+        consumed += (child.textContent ?? "").length;
+        continue;
+      }
+      if (child.nodeType !== 1) {
+        continue;
+      }
+      const element = child as HTMLElement;
+      if (
+        isSentinelBr(child) ||
+        element.dataset.quillUi === "true" ||
+        element.dataset.quillId !== undefined
+      ) {
+        continue;
+      }
+      if (element.tagName === "BR" || element.tagName === "IMG") {
+        consumed += 1;
+        continue;
+      }
+      visit(child);
+    }
+    if (parent === node && offset >= children.length) {
+      done = true;
+    }
+  };
+
+  visit(block);
+  return consumed;
+}
+
+/** @returns the model position for a DOM position inside `root`. */
 export function domPointToModel(
   root: HTMLElement,
   node: Node,
   offset: number,
 ): Point | null {
-  const block = blockOf(
-    node.nodeType === 1 ? ((node as Element).childNodes[offset] ?? node) : node,
-  );
-  if (block === null || !root.contains(block)) {
+  const block = leafBlockOf(root, node, offset);
+  if (block === null) {
     return null;
   }
   const blockId = block.dataset.quillId;
   if (blockId === undefined) {
     return null;
   }
-  const texts = textNodesOf(block);
-  let consumed = 0;
-  for (const text of texts) {
-    if (text === node) {
-      return { blockId, offset: consumed + offset };
+  if (node.nodeType === 3) {
+    const units = inlineUnitsOf(block);
+    let consumed = 0;
+    for (const unit of units) {
+      if (unit.node === node) {
+        return { blockId, offset: consumed + Math.min(offset, unit.length) };
+      }
+      consumed += unit.length;
     }
-    if (text.contains(node)) {
-      return { blockId, offset: consumed + offset };
-    }
-    consumed += text.length;
-    if (node.nodeType === 1 && node.contains(text)) {
-      return { blockId, offset: consumed };
-    }
+    return { blockId, offset: consumed };
   }
-  return { blockId, offset: consumed };
+  return { blockId, offset: offsetAtBoundary(block, node, offset) };
 }
 
-/** @returns the DOM text position for a model point, or `null` when unmounted. */
+/** @returns the DOM position for a model point, or `null` when unmounted. */
 export function modelPointToDom(
   root: HTMLElement,
   point: Point,
@@ -70,21 +208,50 @@ export function modelPointToDom(
   if (block === null) {
     return null;
   }
-  const texts = textNodesOf(block);
-  if (texts.length === 0) {
+  const units = inlineUnitsOf(block);
+  if (units.length === 0) {
     return { node: block, offset: 0 };
   }
   let remaining = point.offset;
-  for (const text of texts) {
-    if (remaining <= text.length) {
-      return { node: text, offset: remaining };
+  for (let index = 0; index < units.length; index += 1) {
+    const unit = units[index];
+    if (unit === undefined) {
+      continue;
     }
-    remaining -= text.length;
+    if (unit.kind === "text") {
+      if (remaining <= unit.length) {
+        return { node: unit.node, offset: remaining };
+      }
+      remaining -= unit.length;
+      continue;
+    }
+    if (remaining <= 1) {
+      const parent = unit.node.parentNode;
+      if (parent === null) {
+        return { node: block, offset: 0 };
+      }
+      const childIndex = (Array.from(parent.childNodes) as Node[]).indexOf(
+        unit.node,
+      );
+      return { node: parent, offset: childIndex + remaining };
+    }
+    remaining -= 1;
   }
-  const last = texts[texts.length - 1];
-  return last === undefined
-    ? { node: block, offset: 0 }
-    : { node: last, offset: last.length };
+  const last = units[units.length - 1];
+  if (last === undefined) {
+    return { node: block, offset: 0 };
+  }
+  if (last.kind === "text") {
+    return { node: last.node, offset: last.length };
+  }
+  const parent = last.node.parentNode;
+  if (parent === null) {
+    return { node: block, offset: 0 };
+  }
+  return {
+    node: parent,
+    offset: (Array.from(parent.childNodes) as Node[]).indexOf(last.node) + 1,
+  };
 }
 
 function cssEscape(value: string): string {
@@ -97,7 +264,7 @@ function cssEscape(value: string): string {
   return value.replace(/["\\]/g, "\\$&");
 }
 
-/** Applies a model selection to the browser selection. */
+/** Applies a model selection to the browser selection, preserving direction. */
 export function applyModelSelection(
   root: HTMLElement,
   selection: Selection,
@@ -115,9 +282,35 @@ export function applyModelSelection(
   if (anchor === null || focus === null) {
     return;
   }
+  const extended = domSelection as unknown as {
+    setBaseAndExtent?: (
+      anchorNode: Node,
+      anchorOffset: number,
+      focusNode: Node,
+      focusOffset: number,
+    ) => void;
+  };
+  if (typeof extended.setBaseAndExtent === "function") {
+    extended.setBaseAndExtent(
+      anchor.node,
+      anchor.offset,
+      focus.node,
+      focus.offset,
+    );
+    return;
+  }
   const range = root.ownerDocument.createRange();
-  range.setStart(anchor.node, anchor.offset);
-  range.setEnd(focus.node, focus.offset);
+  const forward =
+    anchor.node === focus.node
+      ? anchor.offset <= focus.offset
+      : Boolean(
+          anchor.node.compareDocumentPosition(focus.node) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+  const start = forward ? anchor : focus;
+  const end = forward ? focus : anchor;
+  range.setStart(start.node, start.offset);
+  range.setEnd(end.node, end.offset);
   domSelection.removeAllRanges();
   domSelection.addRange(range);
 }
@@ -129,12 +322,16 @@ export function readModelSelection(root: HTMLElement): Selection | null {
   if (selection === null || selection.rangeCount === 0) {
     return null;
   }
-  const range = selection.getRangeAt(0);
-  if (!root.contains(range.commonAncestorContainer)) {
+  const anchorNode = selection.anchorNode;
+  const focusNode = selection.focusNode;
+  if (anchorNode === null || focusNode === null) {
     return null;
   }
-  const anchor = domPointToModel(root, range.startContainer, range.startOffset);
-  const focus = domPointToModel(root, range.endContainer, range.endOffset);
+  if (!root.contains(anchorNode) || !root.contains(focusNode)) {
+    return null;
+  }
+  const anchor = domPointToModel(root, anchorNode, selection.anchorOffset);
+  const focus = domPointToModel(root, focusNode, selection.focusOffset);
   if (anchor === null || focus === null) {
     return null;
   }

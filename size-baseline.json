@@ -2,7 +2,7 @@
   "note": "gzip bytes of each published entry (X31). Regenerate with size:baseline.",
   "packages": {
     "@zealakit/quill": {
-      "gzip": 49883
+      "gzip": 52594
     },
     "@zealakit/quill-react": {
       "gzip": 11574
@@ -29,7 +29,7 @@
       "gzip": 2689
     },
     "@zealakit/quill-plugin-font": {
-      "gzip": 4469
+      "gzip": 4544
     },
     "@zealakit/quill-plugin-heading": {
       "gzip": 1867

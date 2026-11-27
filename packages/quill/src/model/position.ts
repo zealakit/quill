@@ -1,7 +1,7 @@
 import { QUILL_ERROR, QuillError } from "./errors.js";
 import { getBlockText, nodeSize } from "./node.js";
 import type { Schema } from "./schema.js";
-import type { Point, QuillNode } from "./types.js";
+import type { Mark, Point, QuillNode } from "./types.js";
 
 export { normalizeBlockText } from "./node.js";
 
@@ -213,4 +213,75 @@ export function posToPoint(doc: QuillNode, pos: number, schema: Schema): Point {
     throw new QuillError(QUILL_ERROR.invalidDocument, "A text block has no id");
   }
   return { blockId, offset: getBlockText(last.block).length };
+}
+
+/** One inline segment of a text block, in block-relative character offsets. */
+type InlineSegment = {
+  readonly start: number;
+  readonly end: number;
+  readonly marks: readonly Mark[];
+};
+
+function inlineSegmentsOf(block: QuillNode): readonly InlineSegment[] {
+  const segments: InlineSegment[] = [];
+  let offset = 0;
+  for (const child of block.content) {
+    const length = child.type === "text" ? (child.text ?? "").length : 1;
+    segments.push({
+      start: offset,
+      end: offset + length,
+      marks: child.type === "text" ? (child.marks ?? []) : [],
+    });
+    offset += length;
+  }
+  return segments;
+}
+
+/**
+ * `[QL-POS-3]` Returns the marks a collapsed caret inherits at `point`.
+ *
+ * The segment immediately before the caret wins (so typing inside bold stays
+ * bold), non-inclusive marks (`link`) are dropped at their trailing boundary,
+ * and a caret at offset `0` inherits the first segment's inclusive marks.
+ */
+export function activeMarksAtPoint(
+  doc: QuillNode,
+  point: Point,
+  schema: Schema,
+): readonly Mark[] {
+  const entry = collectBlockPositions(doc, schema).find(
+    (candidate) => candidate.block.id === point.blockId,
+  );
+  if (entry === undefined) {
+    return [];
+  }
+  const inclusive = (marks: readonly Mark[]): readonly Mark[] =>
+    marks.filter((mark) => schema.marks[mark.type]?.inclusive !== false);
+  const segments = inlineSegmentsOf(entry.block);
+  if (segments.length === 0) {
+    return [];
+  }
+  if (point.offset === 0) {
+    const first = segments.find(
+      (segment) => segment.start === 0 && segment.end > 0,
+    );
+    return first === undefined ? [] : inclusive(first.marks);
+  }
+  const inside = segments.find(
+    (segment) => segment.start < point.offset && point.offset < segment.end,
+  );
+  if (inside !== undefined) {
+    // Strictly inside a run every mark applies, including a non-inclusive link.
+    return inside.marks;
+  }
+  const before = [...segments]
+    .reverse()
+    .find(
+      (segment) => segment.end === point.offset && segment.start < point.offset,
+    );
+  if (before !== undefined) {
+    return inclusive(before.marks);
+  }
+  const at = segments.find((segment) => segment.start === point.offset);
+  return at === undefined ? [] : inclusive(at.marks);
 }

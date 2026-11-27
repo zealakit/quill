@@ -1,4 +1,8 @@
-import { isImeComposing } from "@zealakit/ui-engine/keyboard";
+import {
+  isImeComposing,
+  matchShortcut,
+  parseShortcut,
+} from "@zealakit/ui-engine/keyboard";
 import { downcastDoc } from "../convert/downcast.js";
 import { upcastHtml } from "../convert/upcast.js";
 import { createCaretRectCache, getCaretRect } from "../dom/caret-rect.js";
@@ -6,9 +10,16 @@ import { readClipboard, writeClipboard } from "../dom/data-transfer.js";
 import { parseHtmlToNodesWithFallback } from "../dom/html-parse.js";
 import { createSelectionGuard } from "../dom/selection-guard.js";
 import { createNodeIdGenerator } from "../model/id-gen.js";
-import { createTextNode, findNodeById, getBlockText } from "../model/node.js";
 import {
+  createNode,
+  createTextNode,
+  findNodeById,
+  getBlockText,
+} from "../model/node.js";
+import {
+  activeMarksAtPoint,
   collectBlockPositions,
+  nextGraphemeOffset,
   pointToPos,
   posToPoint,
   prevGraphemeOffset,
@@ -99,18 +110,6 @@ function blockTextAt(
   return entry === undefined ? "" : getBlockText(entry.block);
 }
 
-function keyName(event: KeyboardEvent): string {
-  const parts: string[] = [];
-  if (event.ctrlKey || event.metaKey) parts.push("Mod");
-  if (event.altKey) parts.push("Alt");
-  if (event.shiftKey) parts.push("Shift");
-  let key = event.key;
-  if (key === " ") key = "Space";
-  else if (key.length === 1) key = key.toLowerCase();
-  parts.push(key);
-  return parts.join("-");
-}
-
 /**
  * Mounts the editing surface (`Spec §9.1`): contenteditable attributes, the keyed
  * reconciler, `beforeinput` edits, the plugin keymap, selection sync and the
@@ -130,8 +129,28 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
   let destroyed = false;
   let ime: ImeController | null = null;
   let frame: number | null = null;
+  let handledEnterInKeyDown = false;
   /** Id source for the second block of an `insertParagraph` split. */
   const blockNextId = editor.nextId ?? createNodeIdGenerator("block");
+  const platform = /mac|darwin/i.test(doc.defaultView?.navigator.platform ?? "")
+    ? ("mac" as const)
+    : ("other" as const);
+  const parsedKeymap = registry.keymap.flatMap((binding) => {
+    try {
+      return [{ binding, parsed: parseShortcut(binding.key) }];
+    } catch {
+      return [];
+    }
+  });
+
+  /** Drops a pending `selectionchange` frame so a committed caret is not undone. */
+  const cancelSelectionFrame = (): void => {
+    const view = doc.defaultView;
+    if (frame !== null && view !== undefined && view !== null) {
+      view.cancelAnimationFrame(frame);
+    }
+    frame = null;
+  };
 
   const guard = createSelectionGuard({
     root,
@@ -161,6 +180,7 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
 
   /** Every render pauses the IME observer, so Quill's writes never echo back. */
   const render = (): void => {
+    cancelSelectionFrame();
     if (ime === null) {
       reconcile();
     } else {
@@ -184,6 +204,7 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
    * the command's selection must be in the DOM before focus returns to the editor.
    */
   const syncDomSelection = (selection: Selection): void => {
+    cancelSelectionFrame();
     if (selection.kind !== "text") {
       return;
     }
@@ -285,6 +306,9 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
 
   const beforeInput = (event: Event): void => {
     const input = event as InputEvent;
+    if (input.inputType !== "insertParagraph") {
+      handledEnterInKeyDown = false;
+    }
     const state = editor.getState();
     const controller = ime;
     if (
@@ -316,14 +340,19 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
           return;
         }
         input.preventDefault();
-        const marks = state.storedMarks ?? [];
+        const startPoint = posToPoint(state.doc, from, registry.schema);
+        // Without stored marks the typed text inherits the marks at the caret;
+        // `storedMarks ?? []` silently dropped bold/link/colour when the caret
+        // moved (`Ze` typed black inside bold text).
+        const marks =
+          state.storedMarks ??
+          activeMarksAtPoint(state.doc, startPoint, registry.schema);
         // The caret must land after the inserted text. Without this the model
         // selection stays at the old offset and every later keystroke inserts in
         // front of the previous one (`hello` became `olleh`).
-        const start = posToPoint(state.doc, from, registry.schema);
         const caret = caretAt({
-          blockId: start.blockId,
-          offset: start.offset + text.length,
+          blockId: startPoint.blockId,
+          offset: startPoint.offset + text.length,
         });
         const applied = editor.dispatch(
           createTransaction()
@@ -345,9 +374,13 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
         input.preventDefault();
         if (input.inputType === "insertLineBreak") {
           const start = posToPoint(state.doc, from, registry.schema);
+          const hardBreak =
+            registry.schema.nodes["hard_break"] !== undefined
+              ? [createNode("hard_break", { id: blockNextId() })]
+              : [createTextNode("\n")];
           editor.dispatch(
             createTransaction()
-              .replace(from, to, [createTextNode("\n")])
+              .replace(from, to, hardBreak)
               .setSelection(
                 caretAt({
                   blockId: start.blockId,
@@ -359,6 +392,26 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
           );
           return;
         }
+        if (handledEnterInKeyDown) {
+          // The keydown handler already ran a bound command (list Enter, table
+          // cell step, …); the matching `beforeinput` must not split as well.
+          handledEnterInKeyDown = false;
+          return;
+        }
+        for (const entry of parsedKeymap) {
+          if (entry.binding.command === "") {
+            continue;
+          }
+          if (parseShortcut(entry.binding.key).key.toLowerCase() !== "enter") {
+            continue;
+          }
+          if (!editor.commands.can(entry.binding.command, entry.binding.args)) {
+            continue;
+          }
+          if (editor.commands.run(entry.binding.command, entry.binding.args)) {
+            return;
+          }
+        }
         const adjusted =
           to > from
             ? createTransaction().replace(from, to, [])
@@ -366,8 +419,21 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
         // The split allocates the second block, so its id is reserved here and the
         // caret is placed at that block's start in the same transaction.
         const secondId = blockNextId();
+        const splitStart = posToPoint(state.doc, from, registry.schema);
+        const splitBlock = findNodeById(state.doc, splitStart.blockId);
+        const splitLength =
+          splitBlock === null ? 0 : getBlockText(splitBlock).length;
+        const exitsHeading =
+          splitBlock?.type === "heading" &&
+          splitStart.offset >= splitLength &&
+          registry.schema.nodes["paragraph"] !== undefined;
         adjusted
-          .split(from, { secondId })
+          .split(
+            from,
+            exitsHeading
+              ? { secondId, targetType: "paragraph", targetAttrs: {} }
+              : { secondId },
+          )
           .setSelection(caretAt({ blockId: secondId, offset: 0 }))
           .setMeta({ origin: "input" });
         editor.dispatch(adjusted.build());
@@ -377,9 +443,11 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
       case "deleteWordBackward": {
         input.preventDefault();
         if (to > from) {
+          const startPoint = posToPoint(state.doc, from, registry.schema);
           editor.dispatch(
             createTransaction()
               .replace(from, to, [])
+              .setSelection(caretAt(startPoint))
               .setMeta({ origin: "input" })
               .build(),
           );
@@ -405,6 +473,7 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
           editor.dispatch(
             createTransaction()
               .replace(from - (offset - target), from, [])
+              .setSelection(caretAt({ blockId, offset: target }))
               .setMeta({ origin: "input" })
               .build(),
           );
@@ -434,9 +503,11 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
       case "deleteContentForward": {
         input.preventDefault();
         if (to > from) {
+          const startPoint = posToPoint(state.doc, from, registry.schema);
           editor.dispatch(
             createTransaction()
               .replace(from, to, [])
+              .setSelection(caretAt(startPoint))
               .setMeta({ origin: "input" })
               .build(),
           );
@@ -446,11 +517,14 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
           return;
         }
         const blockId = state.selection.anchor.blockId;
+        const offset = state.selection.anchor.offset;
         const text = blockTextAt(state, blockId, registry);
-        if (state.selection.anchor.offset < text.length) {
+        if (offset < text.length) {
+          const nextOffset = nextGraphemeOffset(text, offset);
           editor.dispatch(
             createTransaction()
-              .replace(from, from + 1, [])
+              .replace(from, from + (nextOffset - offset), [])
+              .setSelection(caretAt({ blockId, offset }))
               .setMeta({ origin: "input" })
               .build(),
           );
@@ -461,6 +535,7 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
           editor.dispatch(
             createTransaction()
               .join(blockId, next)
+              .setSelection(caretAt({ blockId, offset: text.length }))
               .setMeta({ origin: "input" })
               .build(),
           );
@@ -497,19 +572,25 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
       // Enter, which arrives after `compositionend`) never runs a plugin command.
       return;
     }
-    const name = keyName(event);
     // Several plugins may bind one key: `list` binds Tab (indent) and `table` binds
     // Tab (next cell). The first binding whose command can run wins, so a binding
     // that is unavailable outside its node type cannot shadow the next one.
-    const bindings = registry.keymap.filter(
-      (entry) => entry.key.toLowerCase() === name.toLowerCase(),
+    const bindings = parsedKeymap.filter((entry) =>
+      matchShortcut(event, entry.parsed, { platform }),
     );
-    for (const binding of bindings) {
+    for (const entry of bindings) {
+      const binding = entry.binding;
       if (!editor.commands.can(binding.command, binding.args)) {
         continue;
       }
       if (editor.commands.run(binding.command, binding.args)) {
         event.preventDefault();
+        if (event.key === "Enter" && !event.shiftKey) {
+          handledEnterInKeyDown = true;
+          queueMicrotask(() => {
+            handledEnterInKeyDown = false;
+          });
+        }
         return;
       }
     }
@@ -573,6 +654,31 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
     );
   }
 
+  /** Clicking a non-editable block atom (image, rule) selects the node. */
+  const pointerDown = (event: PointerEvent): void => {
+    const target = event.target;
+    if (!(target instanceof Element)) {
+      return;
+    }
+    const block = target.closest("[data-quill-id]");
+    if (!(block instanceof HTMLElement)) {
+      return;
+    }
+    if (block.getAttribute("contenteditable") !== "false") {
+      return;
+    }
+    const nodeId = block.dataset.quillId;
+    if (nodeId === undefined) {
+      return;
+    }
+    editor.dispatch(
+      createTransaction()
+        .setSelection({ kind: "node", nodeId })
+        .setMeta({ origin: "api", addToHistory: false })
+        .build(),
+    );
+  };
+
   const onFocus = (): void => {
     root.dataset.focused = "true";
   };
@@ -587,6 +693,7 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
 
   root.addEventListener("beforeinput", beforeInput);
   root.addEventListener("keydown", keyDown);
+  root.addEventListener("pointerdown", pointerDown);
   root.addEventListener("focusin", onFocus);
   root.addEventListener("focusout", onBlur);
   doc.addEventListener("selectionchange", selectionChange);
@@ -657,17 +764,14 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
         cleanup();
       }
       mountCleanups.length = 0;
-      const docView = doc.defaultView;
-      if (frame !== null && docView !== undefined && docView !== null) {
-        docView.cancelAnimationFrame(frame);
-      }
-      frame = null;
+      cancelSelectionFrame();
       unsubscribe();
       ime?.destroy();
       ime = null;
       guard.destroy();
       root.removeEventListener("beforeinput", beforeInput);
       root.removeEventListener("keydown", keyDown);
+      root.removeEventListener("pointerdown", pointerDown);
       root.removeEventListener("focusin", onFocus);
       root.removeEventListener("focusout", onBlur);
       doc.removeEventListener("selectionchange", selectionChange);

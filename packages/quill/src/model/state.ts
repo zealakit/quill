@@ -6,7 +6,7 @@ import type { ContentMatch, Schema } from "./schema.js";
 import type { ApplyContext } from "./steps.js";
 import { applyStep } from "./steps.js";
 import type { Transaction } from "./transaction.js";
-import type { Mark, NodeId, QuillNode, Selection } from "./types.js";
+import type { Mark, NodeId, Point, QuillNode, Selection } from "./types.js";
 
 export type EditorState = {
   readonly doc: QuillNode;
@@ -117,15 +117,19 @@ export function applyTransaction(
     doc,
     context.schema,
   );
+  const selectionChanged = !sameSelection(state.selection, selection);
+  const nextStoredMarks =
+    transaction.storedMarks !== undefined
+      ? transaction.storedMarks
+      : selectionChanged
+        ? null
+        : state.storedMarks;
   return {
     ok: true,
     state: {
       doc,
       selection,
-      storedMarks:
-        transaction.storedMarks === undefined
-          ? state.storedMarks
-          : transaction.storedMarks,
+      storedMarks: nextStoredMarks,
       version:
         changed && transaction.meta?.initial !== true
           ? state.version + 1
@@ -133,6 +137,17 @@ export function applyTransaction(
       readOnly,
     },
   };
+}
+
+function samePoint(a: Point, b: Point): boolean {
+  return a.blockId === b.blockId && a.offset === b.offset;
+}
+
+function sameSelection(a: Selection, b: Selection): boolean {
+  if (a.kind !== "text" || b.kind !== "text") {
+    return a.kind === b.kind && JSON.stringify(a) === JSON.stringify(b);
+  }
+  return samePoint(a.anchor, b.anchor) && samePoint(a.focus, b.focus);
 }
 
 function normalizeSelection(

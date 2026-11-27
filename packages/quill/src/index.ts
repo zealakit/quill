@@ -17,6 +17,7 @@ export {
   withContent,
 } from "./model/node.js";
 export {
+  activeMarksAtPoint,
   clampGraphemeOffset,
   collectBlockPositions,
   graphemeBoundaries,

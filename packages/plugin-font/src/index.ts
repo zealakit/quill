@@ -334,10 +334,9 @@ function createUnsetCommand(type: FontMarkName): CommandSpec {
       }
       const transaction = createTransaction();
       if (range.from === range.to) {
-        const current = context.state.storedMarks;
-        if (current === null) {
-          return true;
-        }
+        // A caret move clears `storedMarks` to `null`; unset must still publish
+        // an explicit empty list so the next insert cannot inherit the mark.
+        const current = context.state.storedMarks ?? [];
         transaction.setStoredMarks(
           current.filter((entry) => entry.type !== type),
         );

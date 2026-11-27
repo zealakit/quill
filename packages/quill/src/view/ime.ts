@@ -3,6 +3,7 @@ import {
   type CompositionGuard,
 } from "@zealakit/ui-engine/keyboard";
 import { createTextNode } from "../model/node.js";
+import { activeMarksAtPoint } from "../model/position.js";
 import {
   collectBlockPositions,
   pointToPos,
@@ -177,6 +178,39 @@ export function attachIme(options: ImeOptions): ImeController {
   }
 
   /**
+   * @returns the shared prefix, the inserted text and how many model characters
+   * the composition replaced. Only the diff is rewritten, so marks outside it and
+   * the marks at the composition point survive.
+   */
+  function diffBlockText(
+    before: string,
+    after: string,
+  ): {
+    readonly prefix: number;
+    readonly inserted: string;
+    readonly removedCount: number;
+  } {
+    let prefix = 0;
+    const limit = Math.min(before.length, after.length);
+    while (prefix < limit && before[prefix] === after[prefix]) {
+      prefix += 1;
+    }
+    let suffix = 0;
+    while (
+      suffix < before.length - prefix &&
+      suffix < after.length - prefix &&
+      before[before.length - 1 - suffix] === after[after.length - 1 - suffix]
+    ) {
+      suffix += 1;
+    }
+    return {
+      prefix,
+      inserted: after.slice(prefix, after.length - suffix),
+      removedCount: before.length - prefix - suffix,
+    };
+  }
+
+  /**
    * Reads one block's DOM text, diffs it against the model and, when they
    * differ, applies exactly one whole-block text replacement.
    *
@@ -198,12 +232,31 @@ export function attachIme(options: ImeOptions): ImeController {
     if (domText === modelText) {
       return false;
     }
-    const from = pointToPos(state.doc, { blockId, offset: 0 }, options.schema);
-    const to = from + modelText.length;
+    const diff = diffBlockText(modelText, domText);
+    const blockStart = pointToPos(
+      state.doc,
+      { blockId, offset: 0 },
+      options.schema,
+    );
+    const from = blockStart + diff.prefix;
+    const to = from + diff.removedCount;
+    const marks =
+      state.storedMarks ??
+      activeMarksAtPoint(
+        state.doc,
+        { blockId, offset: diff.prefix },
+        options.schema,
+      );
     let transaction = createTransaction()
-      .replace(from, to, [createTextNode(domText)])
+      .replace(
+        from,
+        to,
+        diff.inserted === "" ? [] : [createTextNode(diff.inserted, marks)],
+      )
       .setMeta(meta);
     if (placeCaret) {
+      // The browser caret sits at the end of the composed word, not after the
+      // replaced middle character.
       transaction = transaction.setSelection(caretAt(blockId, domText.length));
     }
     return runPaused(() => {
@@ -326,8 +379,15 @@ export function attachIme(options: ImeOptions): ImeController {
       return false;
     }
     const startPoint = posToPoint(state.doc, range.from, options.schema);
+    const marks =
+      state.storedMarks ??
+      activeMarksAtPoint(state.doc, startPoint, options.schema);
     let transaction = createTransaction()
-      .replace(range.from, range.to, data === "" ? [] : [createTextNode(data)])
+      .replace(
+        range.from,
+        range.to,
+        data === "" ? [] : [createTextNode(data, marks)],
+      )
       .setMeta({ origin: "input" });
     // A replacement that spans blocks merges them into the start block, so the
     // caret always lands after the replacement text in that block. Leaving the

@@ -509,9 +509,9 @@ function markSegments(
 }
 
 function withMark(marks: readonly Mark[], mark: Mark): readonly Mark[] {
-  return marks.some((existing) => existing.type === mark.type)
-    ? marks
-    : [...marks, mark];
+  // Replace the existing mark of the same type so a new colour/highlight/link
+  // value takes effect instead of silently keeping the old attributes.
+  return [...marks.filter((existing) => existing.type !== mark.type), mark];
 }
 
 function withoutMark(marks: readonly Mark[], mark: Mark): readonly Mark[] {
