@@ -36,8 +36,11 @@ export type UpcastOptions = {
 type UpcastContext = {
   readonly schema: Schema;
   readonly nextId: () => NodeId;
-  /** First rule per tag wins; the registry already sorted them by priority. */
-  readonly rules: ReadonlyMap<string, UpcastRule>;
+  /**
+   * Every rule per tag, highest priority first. A tag may carry several rules when
+   * `when` distinguishes their elements (for example one `<span>` per style).
+   */
+  readonly rules: ReadonlyMap<string, readonly UpcastRule[]>;
   /** Sticky, per-rule copies so matching never mutates a plugin regex. */
   readonly pasteRules: readonly {
     readonly rule: PasteRule;
@@ -54,11 +57,14 @@ function createContext(
   registry: PluginRegistry,
   options: UpcastOptions,
 ): UpcastContext {
-  const rules = new Map<string, UpcastRule>();
+  const rules = new Map<string, UpcastRule[]>();
   for (const rule of registry.upcast) {
     const tag = rule.tag.toLowerCase();
-    if (!rules.has(tag)) {
-      rules.set(tag, rule);
+    const existing = rules.get(tag);
+    if (existing === undefined) {
+      rules.set(tag, [rule]);
+    } else {
+      existing.push(rule);
     }
   }
   return {
@@ -105,6 +111,34 @@ function declaredMarks(
     return [];
   }
   return marks.filter((mark) => schema.marks[mark.type] !== undefined);
+}
+
+/**
+ * Drops marks the target node's `NodeSpec.marks` does not allow: `"_"` allows every
+ * declared mark, `""` allows none, and a list allows only those names. `undefined`
+ * means the text has no target node yet (a default block is chosen later).
+ */
+function allowedMarks(
+  marks: readonly Mark[],
+  target: string | undefined,
+  schema: Schema,
+): readonly Mark[] {
+  if (target === undefined) {
+    return marks;
+  }
+  const spec = schema.nodes[target];
+  if (spec === undefined) {
+    return marks;
+  }
+  const allowed = spec.marks ?? "_";
+  if (allowed === "_") {
+    return marks;
+  }
+  if (allowed === "") {
+    return [];
+  }
+  const names = new Set(allowed.split(/\s+/));
+  return marks.filter((mark) => names.has(mark.type));
 }
 
 /** `marks[0]` is the innermost mark, matching the downcast wrap order. */
@@ -232,8 +266,13 @@ function textNodes(
   text: string,
   marks: readonly Mark[],
   context: UpcastContext,
+  target: string | undefined,
 ): QuillNode[] {
-  const valid = declaredMarks(marks, context.schema);
+  const valid = allowedMarks(
+    declaredMarks(marks, context.schema),
+    target,
+    context.schema,
+  );
   if (context.pasteRules.length === 0) {
     return [createTextNode(text, valid)];
   }
@@ -255,8 +294,12 @@ function textNodes(
       output.push(
         createTextNode(
           found[0],
-          declaredMarks(
-            prependMark(valid, { type: rule.mark, attrs }),
+          allowedMarks(
+            declaredMarks(
+              prependMark(valid, { type: rule.mark, attrs }),
+              context.schema,
+            ),
+            target,
             context.schema,
           ),
         ),
@@ -295,7 +338,7 @@ function convertInlineNode(
     id: context.nextId(),
     attrs,
     content: inlineContentOf(
-      convertMixed(element.children, context, []),
+      convertMixed(element.children, context, [], type),
       context,
     ),
   });
@@ -339,12 +382,18 @@ function convertBlock(
   context: UpcastContext,
 ): QuillNode[] {
   const attrs = rule.attrs?.(element) ?? {};
-  const mixed = convertMixed(element.children, context, []);
   const spec = context.schema.nodes[type];
   if (spec !== undefined && (spec.content ?? "").trim() === "") {
     return [createNode(type, { id: context.nextId(), attrs })];
   }
-  if (acceptsBlocks(type, context.schema)) {
+  const holdsBlocks = acceptsBlocks(type, context.schema);
+  const mixed = convertMixed(
+    element.children,
+    context,
+    [],
+    holdsBlocks ? undefined : type,
+  );
+  if (holdsBlocks) {
     return [
       createNode(type, {
         id: context.nextId(),
@@ -372,41 +421,55 @@ function convertMixed(
   nodes: readonly HtmlNode[],
   context: UpcastContext,
   marks: readonly Mark[],
+  target?: string,
 ): QuillNode[] {
   const output: QuillNode[] = [];
   for (const node of nodes) {
     if (node.kind === "text") {
       if (node.text !== "") {
-        output.push(...textNodes(node.text, marks, context));
+        output.push(...textNodes(node.text, marks, context, target));
       }
       continue;
     }
-    const rule = context.rules.get(node.tag);
-    if (rule?.mark !== undefined) {
-      const mark: Mark = {
-        type: rule.mark,
-        attrs: rule.attrs?.(node) ?? {},
-      };
-      output.push(
-        ...convertMixed(node.children, context, prependMark(marks, mark)),
-      );
-      continue;
-    }
-    const type = rule?.node;
-    if (
-      rule !== undefined &&
-      type !== undefined &&
-      context.schema.nodes[type] !== undefined
-    ) {
-      if (isBlockType(type, context.schema)) {
-        output.push(...convertBlock(node, rule, type, context));
+    const rules = context.rules.get(node.tag);
+    const applicable =
+      rules === undefined
+        ? []
+        : rules.filter((candidate) => candidate.when?.(node) ?? true);
+    // An element becomes one node; every applicable mark rule is applied, in
+    // priority order, so `<span style="font-weight: bold; color: …">` keeps both.
+    const nodeRule = applicable.find(
+      (candidate) =>
+        candidate.node !== undefined &&
+        context.schema.nodes[candidate.node] !== undefined,
+    );
+    const nodeType = nodeRule?.node;
+    if (nodeRule !== undefined && nodeType !== undefined) {
+      if (isBlockType(nodeType, context.schema)) {
+        output.push(...convertBlock(node, nodeRule, nodeType, context));
       } else {
-        output.push(convertInlineNode(node, rule, type, context));
+        output.push(convertInlineNode(node, nodeRule, nodeType, context));
       }
+      continue;
+    }
+    let nextMarks = marks;
+    let marked = false;
+    for (const candidate of applicable) {
+      if (candidate.mark === undefined) {
+        continue;
+      }
+      nextMarks = prependMark(nextMarks, {
+        type: candidate.mark,
+        attrs: candidate.attrs?.(node) ?? {},
+      });
+      marked = true;
+    }
+    if (marked) {
+      output.push(...convertMixed(node.children, context, nextMarks, target));
       continue;
     }
     // Unmatched tag (or a rule naming an unknown node): unwrap, keep children.
-    output.push(...convertMixed(node.children, context, marks));
+    output.push(...convertMixed(node.children, context, marks, target));
   }
   return output;
 }
@@ -446,19 +509,29 @@ export function upcastInline(
 function repairNode(
   node: QuillNode,
   context: UpcastContext,
+  target?: string,
 ): readonly QuillNode[] {
   if (node.type === "text") {
     const text = node.text ?? "";
     return text === ""
       ? []
-      : [createTextNode(text, declaredMarks(node.marks, context.schema))];
+      : [
+          createTextNode(
+            text,
+            allowedMarks(
+              declaredMarks(node.marks, context.schema),
+              target,
+              context.schema,
+            ),
+          ),
+        ];
   }
   const spec = context.schema.nodes[node.type];
   if (spec === undefined) {
     // Unknown node type (for example a plugin that was removed): unwrap it.
     const unwrapped: QuillNode[] = [];
     for (const child of node.content) {
-      unwrapped.push(...repairNode(child, context));
+      unwrapped.push(...repairNode(child, context, target));
     }
     return unwrapped;
   }
@@ -467,11 +540,14 @@ function repairNode(
   if (spec.atom === true || (spec.content ?? "").trim() === "") {
     return [createNode(node.type, { id, attrs })];
   }
+  const holdsBlocks = acceptsBlocks(node.type, context.schema);
   const repaired: QuillNode[] = [];
   for (const child of node.content) {
-    repaired.push(...repairNode(child, context));
+    repaired.push(
+      ...repairNode(child, context, holdsBlocks ? undefined : node.type),
+    );
   }
-  const content = acceptsBlocks(node.type, context.schema)
+  const content = holdsBlocks
     ? groupIntoBlocks(node.type, repaired, context)
     : inlineContentOf(repaired, context);
   return [createNode(node.type, { id, attrs, content })];
@@ -494,7 +570,7 @@ export function repairDocument(
   const context: UpcastContext = {
     schema,
     nextId,
-    rules: new Map<string, UpcastRule>(),
+    rules: new Map<string, readonly UpcastRule[]>(),
     pasteRules: [],
   };
   const source = doc.type === "doc" ? doc.content : [doc];

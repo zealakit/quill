@@ -20,6 +20,7 @@ import {
   structuralEqual,
   upcastHtml,
   upcastInline,
+  validateDocument,
   validateDocumentJSON,
 } from "../dist/index.js";
 import {
@@ -105,6 +106,65 @@ const richText = definePlugin(() => ({
 
 const REGISTRY = createPluginRegistry([richText()]);
 const PLUGINS: readonly QuillPlugin[] = [richText()];
+
+/** A `code_block`-shaped node: `content: "text*"` with `marks: ""`. */
+const codeBlockish = definePlugin(() => ({
+  name: "quill-test-code-block",
+  schema: {
+    nodes: {
+      code_block: { group: "block", content: "text*", marks: "" },
+    },
+  },
+  upcast: [{ tag: "pre", node: "code_block" }],
+  downcast: {
+    code_block: (node) => {
+      let text = "";
+      for (const child of node.content) {
+        text += child.text ?? "";
+      }
+      return {
+        kind: "element",
+        tag: "pre",
+        attrs: {},
+        children: text === "" ? [] : [{ kind: "text", text }],
+      };
+    },
+  },
+  sanitize: { tags: ["pre", "code"], attrs: { pre: [], code: [] } },
+}));
+
+/** Nested-list nodes, shaped like the list plugin's schema. */
+const listish = definePlugin(() => ({
+  name: "quill-test-list",
+  schema: {
+    nodes: {
+      bullet_list: { group: "block", content: "list_item+" },
+      list_item: {
+        group: "block",
+        content: "paragraph (paragraph | bullet_list)*",
+      },
+    },
+  },
+  upcast: [
+    { tag: "ul", node: "bullet_list" },
+    { tag: "li", node: "list_item" },
+  ],
+  downcast: {
+    bullet_list: (_node, children) => ({
+      kind: "element",
+      tag: "ul",
+      attrs: {},
+      children,
+    }),
+    list_item: (_node, children) => ({
+      kind: "element",
+      tag: "li",
+      attrs: {},
+      children,
+    }),
+  },
+  sanitize: { tags: ["ul", "li"] },
+}));
 
 /** Test-only escape hatch: `setContent` receives untrusted JSON at runtime. */
 function untrusted(value: unknown): DocumentJSON {
@@ -375,6 +435,84 @@ test("parseHtmlNodes tokenizes entities, void tags, comments and malformed input
   assert.ok(malformed.length > 0, "malformed input still produces a tree");
   assert.equal(parseHtmlNodes("").length, 0);
   assert.equal(parseHtmlNodes("plain &amp; text").length, 1);
+});
+
+test("upcast drops marks the target node's NodeSpec does not allow", () => {
+  const editor = createEditor({
+    plugins: [richText(), codeBlockish()],
+    content: "<pre><code><strong>x</strong></code></pre>",
+  });
+  const [block] = editor.getJSON().doc.content;
+  assert.ok(block !== undefined);
+  assert.equal(block.type, "code_block");
+  const [text] = block.content;
+  assert.ok(text !== undefined && text.type === "text");
+  assert.equal(text.text, "x");
+  assert.deepEqual(text.marks ?? [], [], 'code_block declares marks: ""');
+
+  const paragraph = createEditor({
+    plugins: [richText()],
+    content: "<p><strong>x</strong></p>",
+  });
+  const [paragraphBlock] = paragraph.getJSON().doc.content;
+  assert.ok(paragraphBlock !== undefined);
+  const [bold] = paragraphBlock.content;
+  assert.ok(bold !== undefined);
+  assert.deepEqual(bold.marks, [{ type: "bold", attrs: {} }]);
+  assert.equal(paragraph.getHTML(), "<p><strong>x</strong></p>");
+});
+
+test("[QL-POS-6] a nested <li> stays inside its own list", () => {
+  const html = "<ul><li>a<ul><li>b</li></ul></li></ul>";
+  const nodes = parseHtmlNodes(html);
+  const rootList = nodes[0];
+  assert.ok(
+    rootList !== undefined &&
+      rootList.kind === "element" &&
+      rootList.tag === "ul",
+  );
+  const outerItem = rootList.children.find(
+    (child) => child.kind === "element" && child.tag === "li",
+  );
+  assert.ok(outerItem !== undefined && outerItem.kind === "element");
+  const outerText = outerItem.children
+    .filter((child) => child.kind === "text")
+    .map((child) => (child.kind === "text" ? child.text : ""))
+    .join("");
+  assert.equal(outerText, "a");
+  const nestedList = outerItem.children.find(
+    (child) => child.kind === "element" && child.tag === "ul",
+  );
+  assert.ok(nestedList !== undefined && nestedList.kind === "element");
+  const innerItem = nestedList.children.find(
+    (child) => child.kind === "element" && child.tag === "li",
+  );
+  assert.ok(innerItem !== undefined && innerItem.kind === "element");
+  const innerText = innerItem.children
+    .filter((child) => child.kind === "text")
+    .map((child) => (child.kind === "text" ? child.text : ""))
+    .join("");
+  assert.equal(innerText, "b");
+
+  const registry = createPluginRegistry([richText(), listish()]);
+  const doc = upcastHtml(parseHtmlNodes(html), registry);
+  assert.equal(validateDocument(doc, registry.schema), true);
+  const [list] = doc.content;
+  assert.ok(list !== undefined);
+  assert.equal(list.type, "bullet_list");
+  const [outer] = list.content;
+  assert.ok(outer !== undefined);
+  assert.equal(outer.type, "list_item");
+  const [paragraph, nested] = outer.content;
+  assert.ok(paragraph !== undefined && nested !== undefined);
+  assert.equal(paragraph.type, "paragraph");
+  assert.equal(paragraph.content[0]?.text, "a");
+  assert.equal(nested.type, "bullet_list");
+  const [inner] = nested.content;
+  assert.ok(inner !== undefined);
+  assert.equal(inner.type, "list_item");
+  assert.equal(inner.content[0]?.type, "paragraph");
+  assert.equal(inner.content[0]?.content[0]?.text, "b");
 });
 
 test("[QL-RT-1] JSON → HTML → JSON preserves structure, content and marks", () => {

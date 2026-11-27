@@ -8,6 +8,7 @@ import {
   createTextNode,
   getBlockText,
   graphemeBoundaries,
+  isEmptyBlock,
   nextGraphemeOffset,
   normalizeBlockText,
   pointToPos,
@@ -130,6 +131,41 @@ test("[QL-POS-3] normalizeBlockText merges equal marks and drops empty text", ()
   assert.equal(normalized.content[1]?.marks?.[0]?.type, "bold");
   assert.equal(getBlockText(normalized), "Xin chàoViệt Nam");
   assert.ok(structuralEqual(normalizeBlockText(normalized), normalized));
+});
+
+test("[QL-POS-4] isEmptyBlock is true for a block with no children", () => {
+  assert.equal(
+    isEmptyBlock(createNode("paragraph", { id: "empty", content: [] })),
+    true,
+  );
+  assert.equal(
+    isEmptyBlock(
+      createNode("paragraph", {
+        id: "blank",
+        content: [createTextNode("")],
+      }),
+    ),
+    true,
+  );
+  assert.equal(
+    isEmptyBlock(
+      createNode("paragraph", {
+        id: "text",
+        content: [createTextNode("x")],
+      }),
+    ),
+    false,
+  );
+  // An inline atom occupies a position, so it is content even without text.
+  assert.equal(
+    isEmptyBlock(
+      createNode("paragraph", {
+        id: "atom",
+        content: [createNode("hard_break", { id: "hb" })],
+      }),
+    ),
+    false,
+  );
 });
 
 test("[QL-SCH-1] doc and text are built in; a schema without a block raises QL1004", () => {

@@ -1,11 +1,18 @@
+import { alignment } from "@zealakit/quill-plugin-alignment";
 import { basicStyles } from "@zealakit/quill-plugin-basic-styles";
 import { blockQuote } from "@zealakit/quill-plugin-block-quote";
+import { codeBlock } from "@zealakit/quill-plugin-code-block";
+import { font } from "@zealakit/quill-plugin-font";
 import { heading } from "@zealakit/quill-plugin-heading";
 import { history } from "@zealakit/quill-plugin-history";
+import { horizontalLine } from "@zealakit/quill-plugin-horizontal-line";
+import { image } from "@zealakit/quill-plugin-image";
+import { indent } from "@zealakit/quill-plugin-indent";
 import { link } from "@zealakit/quill-plugin-link";
 import { list } from "@zealakit/quill-plugin-list";
 import { paragraph } from "@zealakit/quill-plugin-paragraph";
 import { placeholder } from "@zealakit/quill-plugin-placeholder";
+import { table } from "@zealakit/quill-plugin-table";
 import {
   attachQuillContent,
   attachQuillPopover,
@@ -15,6 +22,7 @@ import {
   createQuillEditor,
 } from "@zealakit/quill-vanilla";
 import type { AttachQuillToolbarButtonOptions } from "@zealakit/quill-vanilla";
+import { withDowncastOnly } from "./with-downcast-only.js";
 
 const INITIAL_CONTENT = `
 <h2>Zealakit Quill — Vanilla</h2>
@@ -31,12 +39,23 @@ inline <code>code</code>. Select text and open the link popover.</p>
 
 const editor = createQuillEditor({
   plugins: [
-    paragraph(),
+    // Paragraph/heading keep their schema and upcast, but the indent plugin owns
+    // their downcast (only one plugin may downcast a node). Alignment contributes
+    // its commands and `align` attribute; indent's downcast also renders the
+    // alignment style, so its own downcast is dropped here.
+    withDowncastOnly(paragraph(), ["hard_break"]),
+    withDowncastOnly(heading(), []),
     basicStyles(),
-    heading(),
+    font(),
     blockQuote(),
+    codeBlock(),
+    horizontalLine(),
+    withDowncastOnly(alignment(), []),
+    indent({ types: ["paragraph", "heading"] }),
     list(),
     link(),
+    image(),
+    table(),
     history(),
     placeholder({ placeholder: "Start writing…" }),
   ],
@@ -93,10 +112,21 @@ function addButton(
   return element;
 }
 
-function addSeparator(group: HTMLElement): void {
-  const element = document.createElement("div");
-  element.dataset.quillToolbarSeparator = "";
-  group.append(element);
+function addColorInput(
+  group: HTMLElement,
+  label: string,
+  command: string,
+  value: string,
+): void {
+  const input = document.createElement("input");
+  input.type = "color";
+  input.value = value;
+  input.setAttribute("aria-label", label);
+  input.title = label;
+  input.addEventListener("change", () => {
+    editor.commands.run(command, { value: input.value });
+  });
+  group.append(input);
 }
 
 const marks = addGroup("Inline styles");
@@ -110,7 +140,19 @@ for (const [command, label] of [
   addButton(marks, { command, label });
 }
 
+const colors = addGroup("Colour and highlight");
+addColorInput(colors, "Text colour", "font.setColor", "#ff0000");
+addColorInput(colors, "Highlight", "font.setBackground", "#ffff00");
+addButton(colors, { command: "font.unsetColor", label: "No colour" });
+addButton(colors, { command: "font.unsetBackground", label: "No highlight" });
+
 const blocks = addGroup("Blocks");
+addButton(blocks, { command: "paragraph.set", label: "P" });
+addButton(blocks, {
+  command: "heading.toggle",
+  args: { level: 1 },
+  label: "H1",
+});
 addButton(blocks, {
   command: "heading.toggle",
   args: { level: 2 },
@@ -122,8 +164,25 @@ addButton(blocks, {
   label: "H3",
 });
 addButton(blocks, { command: "blockquote.toggle", label: "Quote" });
+addButton(blocks, { command: "codeBlock.toggle", label: "Code block" });
+addButton(blocks, { command: "horizontalRule.insert", label: "Divider" });
 addButton(blocks, { command: "list.toggleBullet", label: "Bullet list" });
 addButton(blocks, { command: "list.toggleOrdered", label: "Numbered list" });
+
+const layout = addGroup("Alignment and indentation");
+for (const [align, label] of [
+  ["left", "Align left"],
+  ["center", "Align centre"],
+  ["right", "Align right"],
+] as const) {
+  addButton(layout, {
+    command: "alignment.set",
+    args: { align },
+    label,
+  });
+}
+addButton(layout, { command: "indent.increase", label: "Indent" });
+addButton(layout, { command: "indent.decrease", label: "Outdent" });
 
 const inserts = addGroup("Insert");
 const linkButton = document.createElement("button");
@@ -146,9 +205,40 @@ const linkPopover = attachQuillPopover(popover, editor, {
   },
 });
 
-addSeparator(inserts);
-addButton(inserts, { command: "history.undo", label: "Undo" });
-addButton(inserts, { command: "history.redo", label: "Redo" });
+const imageUrl = document.createElement("input");
+imageUrl.type = "url";
+imageUrl.placeholder = "Image URL";
+imageUrl.setAttribute("aria-label", "Image URL");
+inserts.append(imageUrl);
+const imageButton = document.createElement("button");
+imageButton.type = "button";
+imageButton.textContent = "Image";
+imageButton.title = "Insert image";
+imageButton.setAttribute("aria-label", "Insert image");
+inserts.append(imageButton);
+imageButton.addEventListener("click", () => {
+  const src = imageUrl.value.trim();
+  if (src === "") {
+    return;
+  }
+  editor.commands.run("image.insert", { src, alt: "Image" });
+  imageUrl.value = "";
+});
+
+const tables = addGroup("Tables");
+addButton(tables, {
+  command: "table.insert",
+  args: { rows: 3, cols: 3, headerRow: true },
+  label: "Table",
+});
+addButton(tables, {
+  command: "table.toggleHeaderRow",
+  label: "Header row",
+});
+
+const historyGroup = addGroup("History");
+addButton(historyGroup, { command: "history.undo", label: "Undo" });
+addButton(historyGroup, { command: "history.redo", label: "Redo" });
 
 attachQuillToolbar(toolbarElement, editor, { label: "Formatting" });
 

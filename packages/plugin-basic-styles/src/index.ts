@@ -18,6 +18,7 @@ import {
 import type {
   CommandSpec,
   EditorState,
+  HtmlElementNode,
   KeyBinding,
   Mark,
   MarkDowncastRule,
@@ -36,6 +37,12 @@ export type BasicStylesConfig = {
   readonly enabledMarks?: readonly string[];
 };
 
+/** A single `style` declaration that implies this mark on a `<span>`. */
+type SpanStyleRule = {
+  readonly property: string;
+  readonly matches: (value: string) => boolean;
+};
+
 type MarkBlueprint = {
   readonly name: BasicMarkName;
   readonly label: string;
@@ -45,7 +52,41 @@ type MarkBlueprint = {
   readonly tag: string;
   /** Every accepted HTML form, highest priority first. */
   readonly upcast: readonly UpcastRule[];
+  /** A styled `<span>` form, matched with an upcast-rule `when` predicate. */
+  readonly span?: SpanStyleRule;
 };
+
+/** @returns the lowercased value of one sanitized `style` declaration. */
+function styleValue(element: HtmlElementNode, property: string): string | null {
+  const style = element.attrs["style"];
+  if (style === undefined) {
+    return null;
+  }
+  for (const declaration of style.split(";")) {
+    const colon = declaration.indexOf(":");
+    if (colon <= 0) {
+      continue;
+    }
+    if (declaration.slice(0, colon).trim().toLowerCase() === property) {
+      return declaration
+        .slice(colon + 1)
+        .trim()
+        .toLowerCase();
+    }
+  }
+  return null;
+}
+
+function isBoldWeight(value: string): boolean {
+  if (value === "bold" || value === "bolder") {
+    return true;
+  }
+  return /^\d+$/.test(value) && Number(value) >= 600;
+}
+
+function hasDecoration(value: string, decoration: string): boolean {
+  return value.split(/\s+/).includes(decoration);
+}
 
 const BLUEPRINTS: readonly MarkBlueprint[] = [
   {
@@ -58,6 +99,7 @@ const BLUEPRINTS: readonly MarkBlueprint[] = [
       { tag: "strong", mark: "bold", priority: 10 },
       { tag: "b", mark: "bold", priority: 5 },
     ],
+    span: { property: "font-weight", matches: isBoldWeight },
   },
   {
     name: "italic",
@@ -69,6 +111,10 @@ const BLUEPRINTS: readonly MarkBlueprint[] = [
       { tag: "em", mark: "italic", priority: 10 },
       { tag: "i", mark: "italic", priority: 5 },
     ],
+    span: {
+      property: "font-style",
+      matches: (value) => value === "italic" || value === "oblique",
+    },
   },
   {
     name: "underline",
@@ -77,6 +123,10 @@ const BLUEPRINTS: readonly MarkBlueprint[] = [
     key: "Mod-u",
     tag: "u",
     upcast: [{ tag: "u", mark: "underline" }],
+    span: {
+      property: "text-decoration",
+      matches: (value) => hasDecoration(value, "underline"),
+    },
   },
   {
     name: "strike",
@@ -89,6 +139,10 @@ const BLUEPRINTS: readonly MarkBlueprint[] = [
       { tag: "del", mark: "strike", priority: 5 },
       { tag: "strike", mark: "strike" },
     ],
+    span: {
+      property: "text-decoration",
+      matches: (value) => hasDecoration(value, "line-through"),
+    },
   },
   {
     name: "code",
@@ -286,6 +340,7 @@ export const basicStyles = definePlugin<BasicStylesConfig>(
     const toolbar: ToolbarItemSpec[] = [];
     const tags = new Set<string>();
 
+    const spanStyles = new Set<string>();
     for (const blueprint of enabled) {
       const command = `${blueprint.name}.toggle`;
       marks[blueprint.name] = {};
@@ -303,6 +358,19 @@ export const basicStyles = definePlugin<BasicStylesConfig>(
       for (const rule of blueprint.upcast) {
         tags.add(rule.tag);
       }
+      const span = blueprint.span;
+      if (span !== undefined) {
+        upcast.push({
+          tag: "span",
+          mark: blueprint.name,
+          when: (element) => {
+            const value = styleValue(element, span.property);
+            return value !== null && span.matches(value);
+          },
+        });
+        tags.add("span");
+        spanStyles.add(span.property);
+      }
     }
 
     const definition: PluginDefinition = {
@@ -312,7 +380,14 @@ export const basicStyles = definePlugin<BasicStylesConfig>(
       keymap,
       upcast,
       downcastMarks,
-      sanitize: { tags: [...tags] },
+      sanitize:
+        spanStyles.size === 0
+          ? { tags: [...tags] }
+          : {
+              tags: [...tags],
+              attrs: { span: ["style"] },
+              styles: [...spanStyles],
+            },
       toolbar,
       setup(context) {
         ref.current = context.schema;

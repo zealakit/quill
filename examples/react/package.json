@@ -22,6 +22,7 @@
     "@zealakit/quill-plugin-horizontal-line": "workspace:^",
     "@zealakit/quill-plugin-image": "workspace:^",
     "@zealakit/quill-plugin-image-upload": "workspace:^",
+    "@zealakit/quill-plugin-indent": "workspace:^",
     "@zealakit/quill-plugin-link": "workspace:^",
     "@zealakit/quill-plugin-list": "workspace:^",
     "@zealakit/quill-plugin-paragraph": "workspace:^",

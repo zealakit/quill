@@ -7,7 +7,7 @@ import { readClipboard, writeClipboard } from "../dom/data-transfer.js";
 import { isDomParserAvailable, parseHtmlToNodes } from "../dom/html-parse.js";
 import { createSelectionGuard } from "../dom/selection-guard.js";
 import { createNodeIdGenerator } from "../model/id-gen.js";
-import { createTextNode, getBlockText } from "../model/node.js";
+import { createTextNode, findNodeById, getBlockText } from "../model/node.js";
 import {
   collectBlockPositions,
   pointToPos,
@@ -167,6 +167,75 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
     }
   });
 
+  /**
+   * Deletes the text an input rule matched, after its command ran. The block id is
+   * preserved by every block-level command, so the caret is still in the converted
+   * block; when the text moved or changed shape the deletion is skipped rather than
+   * guessing a range in the new document.
+   */
+  const deleteInputRuleMatch = (
+    blockId: NodeId,
+    caret: number,
+    before: string,
+  ): void => {
+    const state = editor.getState();
+    const block = findNodeById(state.doc, blockId);
+    if (block === null || getBlockText(block).slice(0, caret) !== before) {
+      return;
+    }
+    const point = { blockId, offset: caret - before.length };
+    const from = pointToPos(state.doc, point, registry.schema);
+    const to = pointToPos(
+      state.doc,
+      { blockId, offset: caret },
+      registry.schema,
+    );
+    editor.dispatch(
+      createTransaction()
+        .replace(from, to, [])
+        .setSelection({ kind: "text", anchor: point, focus: point })
+        .setMeta({ origin: "input" })
+        .build(),
+    );
+  };
+
+  /**
+   * `FR-8.10a`: after a successful `insertText`, run the highest-priority input
+   * rule whose anchored pattern matches the whole text before the caret, then
+   * delete that marker. A `marks: ""` block (the code block) never converts,
+   * because input rules are a rich-text affordance.
+   */
+  const runInputRules = (blockId: NodeId, caret: number): void => {
+    const rules = registry.inputRules;
+    if (rules.length === 0) {
+      return;
+    }
+    const state = editor.getState();
+    const block = findNodeById(state.doc, blockId);
+    if (block === null || registry.schema.nodes[block.type]?.marks === "") {
+      return;
+    }
+    const before = getBlockText(block).slice(0, caret);
+    if (before === "") {
+      return;
+    }
+    for (const rule of rules) {
+      // A sticky copy keeps matching stateless, like the paste rules do.
+      const pattern = new RegExp(
+        rule.pattern.source,
+        rule.pattern.flags.replace(/[gy]/g, ""),
+      );
+      const match = pattern.exec(before);
+      if (match === null || match.index !== 0 || match[0] !== before) {
+        continue;
+      }
+      if (editor.commands.run(rule.command, rule.args?.(match))) {
+        deleteInputRuleMatch(blockId, caret, before);
+      }
+      return;
+    }
+  };
+
   const nextBlockId = (state: EditorState, blockId: NodeId): NodeId | null => {
     const positions = collectBlockPositions(state.doc, registry.schema);
     const index = positions.findIndex(
@@ -209,12 +278,18 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
         }
         input.preventDefault();
         const marks = state.storedMarks ?? [];
-        editor.dispatch(
+        const applied = editor.dispatch(
           createTransaction()
             .replace(from, to, [createTextNode(text, marks)])
             .setMeta({ origin: "input" })
             .build(),
         );
+        if (applied && from === to && state.selection.kind === "text") {
+          runInputRules(
+            state.selection.anchor.blockId,
+            state.selection.anchor.offset + text.length,
+          );
+        }
         return;
       }
       case "insertParagraph":

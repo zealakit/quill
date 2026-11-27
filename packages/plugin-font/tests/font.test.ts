@@ -348,6 +348,53 @@ test("font.configure({ highlights }) restricts the highlights palette", () => {
   );
 });
 
+test("background-color spans upcast and round-trip with color spans", () => {
+  const html =
+    '<p><span style="color: #00ff00">g</span>' +
+    '<span style="background-color: #ffff00">h</span></p>';
+  const editor = makeEditor(html);
+  assert.deepEqual(
+    allMarks(editor)
+      .map((mark) => mark.type)
+      .sort(),
+    ["background", "color"],
+  );
+  assert.equal(
+    editor.getHTML(),
+    '<p><span style="color: #00ff00">g</span>' +
+      '<mark style="background-color: #ffff00">h</mark></p>',
+  );
+
+  const second = createEditor({
+    plugins: [paragraph(), font()],
+    json: editor.getJSON(),
+  });
+  assert.equal(second.getHTML(), editor.getHTML());
+});
+
+test("one span may carry both color and background marks", () => {
+  const editor = makeEditor(
+    '<p><span style="color: #ff0000; background-color: #ffff00">x</span></p>',
+  );
+  assert.deepEqual(
+    allMarks(editor)
+      .map((mark) => mark.type)
+      .sort(),
+    ["background", "color"],
+  );
+  assert.equal(
+    editor.getHTML(),
+    '<p><span style="color: #ff0000">' +
+      '<mark style="background-color: #ffff00">x</mark></span></p>',
+  );
+
+  const second = createEditor({
+    plugins: [paragraph(), font()],
+    json: editor.getJSON(),
+  });
+  assert.equal(second.getHTML(), editor.getHTML());
+});
+
 test("HTML to JSON to HTML round-trips colour and highlight spans", () => {
   const html =
     '<p>a <span style="color: #00ff00">green</span> ' +

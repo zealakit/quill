@@ -206,6 +206,26 @@ function closeThrough(
   }
 }
 
+/**
+ * @returns true when a `ul`/`ol` is open above the nearest open `li`, so an `<li>`
+ * start belongs to that nested list rather than implicitly closing the outer item.
+ */
+function nestedListOpen(stack: readonly OpenElement[]): boolean {
+  for (let index = stack.length - 1; index >= 0; index -= 1) {
+    const open = stack[index];
+    if (open === undefined) {
+      continue;
+    }
+    if (open.tag === "li") {
+      return false;
+    }
+    if (open.tag === "ul" || open.tag === "ol") {
+      return true;
+    }
+  }
+  return false;
+}
+
 type TagTail = {
   /** Index of the character after the closing `>`. */
   readonly end: number;
@@ -341,7 +361,11 @@ export function parseHtmlNodes(html: string): HtmlNode[] {
     }
     const implied = IMPLIED_END.get(tag);
     if (implied !== undefined) {
-      closeThrough(new Set(implied), roots, stack);
+      // An `<li>` opened directly inside a nested list starts a new item there; it
+      // must not close the outer item that contains that list.
+      if (!(tag === "li" && nestedListOpen(stack))) {
+        closeThrough(new Set(implied), roots, stack);
+      }
     }
 
     if (RAW_TEXT_TAGS.has(tag)) {

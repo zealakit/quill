@@ -126,7 +126,10 @@ export function applyTransaction(
         transaction.storedMarks === undefined
           ? state.storedMarks
           : transaction.storedMarks,
-      version: changed ? state.version + 1 : state.version,
+      version:
+        changed && transaction.meta?.initial !== true
+          ? state.version + 1
+          : state.version,
       readOnly,
     },
   };

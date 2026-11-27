@@ -463,6 +463,28 @@ test("a ragged table upcasts and normalizes to 2x2", () => {
   assert.match(html, /<td><p>A<\/p><\/td>/);
 });
 
+test("initial content is normalized through the same transaction path as setContent", () => {
+  const errors: unknown[] = [];
+  const editor = createEditor({
+    plugins: plugins(),
+    content: "<table><tr><td>A</td></tr><tr><td>B</td><td>C</td></tr></table>",
+    onError: (error) => {
+      errors.push(error);
+    },
+  });
+  assert.deepEqual(errors, []);
+  const tableNode = onlyTable(editor);
+  const map = getTableMap(tableNode, editor.getState().version);
+  assert.equal(map.height, 2);
+  assert.equal(map.width, 2);
+  assertRectangular(editor, tableNode);
+  const firstCell = map.cellAt(0, 0);
+  assert.ok(firstCell !== undefined);
+  const first = findNodeById(editor.getState().doc, firstCell);
+  assert.ok(first !== null);
+  assert.equal(first.content[0]?.content[0]?.text, "A");
+});
+
 test("downcast wraps header rows in <thead>", () => {
   const editor = makeEditor();
   assert.equal(

@@ -72,7 +72,11 @@ function capturePlugin(transactions: Transaction[]): QuillPlugin {
     setup: (context) =>
       context.onTransaction({
         filter: (transaction) => {
-          transactions.push(transaction);
+          // Initial content is applied through a transaction too; these tests count
+          // only the transactions the view/IME controller produces afterwards.
+          if (transaction.meta?.initial !== true) {
+            transactions.push(transaction);
+          }
           return true;
         },
       }),

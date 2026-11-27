@@ -362,8 +362,20 @@ const COLORS_UPCAST: readonly UpcastRule[] = [
     tag: "span",
     mark: "color",
     priority: 10,
+    when: (element) => typeof readStyleValue(element, "color") === "string",
     attrs: (element) => {
       const value = readStyleValue(element, "color");
+      return typeof value === "string" ? { value } : {};
+    },
+  },
+  {
+    tag: "span",
+    mark: "background",
+    priority: 9,
+    when: (element) =>
+      typeof readStyleValue(element, "background-color") === "string",
+    attrs: (element) => {
+      const value = readStyleValue(element, "background-color");
       return typeof value === "string" ? { value } : {};
     },
   },

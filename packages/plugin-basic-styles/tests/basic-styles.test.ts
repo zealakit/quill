@@ -193,6 +193,53 @@ test("alternate HTML tags upcast to the same marks", () => {
   );
 });
 
+test("style spans upcast to their marks and round-trip to canonical tags", () => {
+  const html =
+    '<p><span style="font-weight: bold">b</span>' +
+    '<span style="font-style: italic">i</span>' +
+    '<span style="text-decoration: underline">u</span>' +
+    '<span style="text-decoration: line-through">s</span></p>';
+  const editor = makeEditor(html);
+  assert.deepEqual(
+    allMarks(firstBlock(editor)).map((mark) => mark.type),
+    ["bold", "italic", "underline", "strike"],
+  );
+  assert.equal(
+    editor.getHTML(),
+    "<p><strong>b</strong><em>i</em><u>u</u><s>s</s></p>",
+  );
+
+  const second = createEditor({
+    plugins: [paragraph(), basicStyles()],
+    json: editor.getJSON(),
+  });
+  assert.equal(second.getHTML(), editor.getHTML());
+});
+
+test("one span may carry several style marks in priority order", () => {
+  const editor = makeEditor(
+    '<p><span style="font-weight: bold; font-style: italic">x</span></p>',
+  );
+  assert.deepEqual(
+    allMarks(firstBlock(editor)).map((mark) => mark.type),
+    ["italic", "bold"],
+  );
+  assert.equal(editor.getHTML(), "<p><strong><em>x</em></strong></p>");
+  const second = createEditor({
+    plugins: [paragraph(), basicStyles()],
+    json: editor.getJSON(),
+  });
+  assert.equal(second.getHTML(), editor.getHTML());
+});
+
+test("a span with the text but no matching style stays plain", () => {
+  const editor = makeEditor(
+    '<p><span style="font-weight: 400; text-decoration: none">plain</span></p>',
+  );
+  assert.deepEqual(allMarks(firstBlock(editor)), []);
+  assert.equal(editor.getHTML(), "<p>plain</p>");
+});
+
 test("HTML to JSON to HTML round-trips the basic-style marks", () => {
   const html =
     "<p><strong>a</strong><em>b</em><u>c</u><s>d</s><code>e</code></p>";

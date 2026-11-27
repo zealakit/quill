@@ -69,8 +69,10 @@ color. `isActive` is true when the selection has the mark; `value` returns the c
 | `color` | `<span>` | `style="color: <value>"` |
 | `background` | `<mark>` | `style="background-color: <value>"` |
 
-Both upcast from their tag plus `style`; every value is re-validated on the way in. The sanitize
-allow-list adds `span`/`mark`, `style`, and the `color`/`background-color` properties.
+Both upcast from their tag plus `style`; every value is re-validated on the way in. `background`
+also upcasts from `<span style="background-color: …">`, and one `<span>` may carry both `color`
+and `background-color`, so both marks survive. The sanitize allow-list adds `span`/`mark`,
+`style`, and the `color`/`background-color` properties.
 
 ## Toolbar metadata
 

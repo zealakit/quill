@@ -14,6 +14,11 @@ export type TransactionMeta = {
   readonly addToHistory?: boolean;
   readonly composing?: boolean;
   readonly scrollIntoView?: boolean;
+  /**
+   * Marks the constructor's initial content: it still runs the plugin transaction
+   * normalizers, but the fresh document starts at `version` 0.
+   */
+  readonly initial?: boolean;
 };
 
 export type Transaction = {

@@ -229,6 +229,9 @@ importers:
       '@zealakit/quill-plugin-image-upload':
         specifier: workspace:^
         version: link:../../packages/plugin-image-upload
+      '@zealakit/quill-plugin-indent':
+        specifier: workspace:^
+        version: link:../../packages/plugin-indent
       '@zealakit/quill-plugin-link':
         specifier: workspace:^
         version: link:../../packages/plugin-link
@@ -275,18 +278,36 @@ importers:
       '@zealakit/quill':
         specifier: workspace:^
         version: link:../../packages/quill
+      '@zealakit/quill-plugin-alignment':
+        specifier: workspace:^
+        version: link:../../packages/plugin-alignment
       '@zealakit/quill-plugin-basic-styles':
         specifier: workspace:^
         version: link:../../packages/plugin-basic-styles
       '@zealakit/quill-plugin-block-quote':
         specifier: workspace:^
         version: link:../../packages/plugin-block-quote
+      '@zealakit/quill-plugin-code-block':
+        specifier: workspace:^
+        version: link:../../packages/plugin-code-block
+      '@zealakit/quill-plugin-font':
+        specifier: workspace:^
+        version: link:../../packages/plugin-font
       '@zealakit/quill-plugin-heading':
         specifier: workspace:^
         version: link:../../packages/plugin-heading
       '@zealakit/quill-plugin-history':
         specifier: workspace:^
         version: link:../../packages/plugin-history
+      '@zealakit/quill-plugin-horizontal-line':
+        specifier: workspace:^
+        version: link:../../packages/plugin-horizontal-line
+      '@zealakit/quill-plugin-image':
+        specifier: workspace:^
+        version: link:../../packages/plugin-image
+      '@zealakit/quill-plugin-indent':
+        specifier: workspace:^
+        version: link:../../packages/plugin-indent
       '@zealakit/quill-plugin-link':
         specifier: workspace:^
         version: link:../../packages/plugin-link
@@ -299,6 +320,9 @@ importers:
       '@zealakit/quill-plugin-placeholder':
         specifier: workspace:^
         version: link:../../packages/plugin-placeholder
+      '@zealakit/quill-plugin-table':
+        specifier: workspace:^
+        version: link:../../packages/plugin-table
       '@zealakit/quill-vanilla':
         specifier: workspace:^
         version: link:../../packages/vanilla

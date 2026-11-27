@@ -94,22 +94,6 @@ export function createEditor(options: CreateEditorOptions = {}): Editor {
   });
   const schema = registry.schema;
 
-  /** HTML or JSON → a valid doc, or `undefined` when there is no initial content. */
-  function initialDoc(): QuillNode | undefined {
-    try {
-      if (options.json !== undefined) {
-        return docFromJSON(options.json);
-      }
-      if (options.content !== undefined) {
-        return docFromHTML(options.content);
-      }
-      return undefined;
-    } catch (error) {
-      report(error);
-      return undefined;
-    }
-  }
-
   /** Parses HTML with the inert browser parser when one exists, else DOM-free. */
   function docFromHTML(html: string): QuillNode {
     const nodes = isDomParserAvailable()
@@ -136,7 +120,6 @@ export function createEditor(options: CreateEditorOptions = {}): Editor {
     return repairDocument(validated.doc, schema, nextId);
   }
 
-  const start = initialDoc();
   const store = createEditorStore({
     schema,
     nextId,
@@ -144,10 +127,16 @@ export function createEditor(options: CreateEditorOptions = {}): Editor {
     onTransaction: (transaction, state) =>
       registry.runTransaction(transaction, state),
     onListenerError: report,
-    ...(start === undefined ? {} : { doc: start }),
   });
-  let savedVersion = store.getState().version;
   storeReady = true;
+  // Initial content goes through the same `setContent` path as later content, so
+  // plugin `onTransaction` normalizers (for example the table ragged-cell
+  // normalizer) run for the constructor form too.
+  const initial = options.json !== undefined ? options.json : options.content;
+  if (initial !== undefined) {
+    applyContent(initial, true);
+  }
+  let savedVersion = store.getState().version;
   let destroyed = false;
   const mounts = new Set<EditorMount>();
 
@@ -177,13 +166,30 @@ export function createEditor(options: CreateEditorOptions = {}): Editor {
   });
 
   /** Replaces the whole document in one "api" transaction that never enters history. */
-  function replaceDocument(doc: QuillNode): void {
+  function replaceDocument(doc: QuillNode, initial = false): void {
     dispatch(
       createTransaction()
         .replaceDoc(doc)
-        .setMeta({ origin: "api", addToHistory: false })
+        .setMeta({
+          origin: "api",
+          addToHistory: false,
+          ...(initial ? { initial: true } : {}),
+        })
         .build(),
     );
+  }
+
+  /** Parses and replaces the content; every error goes to `onError`. */
+  function applyContent(content: string | DocumentJSON, initial = false): void {
+    try {
+      const doc =
+        typeof content === "string"
+          ? docFromHTML(content)
+          : docFromJSON(content);
+      replaceDocument(doc, initial);
+    } catch (error) {
+      report(error);
+    }
   }
 
   return {
@@ -200,15 +206,7 @@ export function createEditor(options: CreateEditorOptions = {}): Editor {
       if (destroyed) {
         return;
       }
-      try {
-        const doc =
-          typeof content === "string"
-            ? docFromHTML(content)
-            : docFromJSON(content);
-        replaceDocument(doc);
-      } catch (error) {
-        report(error);
-      }
+      applyContent(content);
     },
     isDirty: () => store.getState().version !== savedVersion,
     markSaved() {

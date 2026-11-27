@@ -10,6 +10,7 @@ import { history } from "@zealakit/quill-plugin-history";
 import { horizontalLine } from "@zealakit/quill-plugin-horizontal-line";
 import { image } from "@zealakit/quill-plugin-image";
 import { imageUpload } from "@zealakit/quill-plugin-image-upload";
+import { indent } from "@zealakit/quill-plugin-indent";
 import { link } from "@zealakit/quill-plugin-link";
 import { list } from "@zealakit/quill-plugin-list";
 import { paragraph } from "@zealakit/quill-plugin-paragraph";
@@ -17,8 +18,8 @@ import { placeholder } from "@zealakit/quill-plugin-placeholder";
 import { removeFormat } from "@zealakit/quill-plugin-remove-format";
 import { table } from "@zealakit/quill-plugin-table";
 import { createQuillEditor } from "@zealakit/quill-react";
-import { exampleIndent, withDowncastOnly } from "./example-indent.js";
 import { mockUploadAdapter, reportUploadError } from "./mock-upload.js";
+import { withDowncastOnly } from "./with-downcast-only.js";
 
 const INITIAL_CONTENT = `
 <h2>Zealakit Quill</h2>
@@ -40,8 +41,10 @@ const INITIAL_CONTENT = `
 /** The demo editor is created once, outside React's render phase (`NQ11`). */
 export const editor = createQuillEditor({
   plugins: [
-    // Paragraph/heading keep their schema and upcast, but the alignment plugin
-    // owns their downcast (only one plugin may downcast a node).
+    // Paragraph/heading keep their schema and upcast, but the indent plugin owns
+    // their downcast (only one plugin may downcast a node). Alignment contributes
+    // its commands and `align` attribute; indent's downcast also renders the
+    // alignment style, so its own downcast is dropped here.
     withDowncastOnly(paragraph(), ["hard_break"]),
     withDowncastOnly(heading(), []),
     basicStyles(),
@@ -50,8 +53,8 @@ export const editor = createQuillEditor({
     blockQuote(),
     codeBlock(),
     horizontalLine(),
-    alignment(),
-    exampleIndent(),
+    withDowncastOnly(alignment(), []),
+    indent({ types: ["paragraph", "heading"] }),
     list(),
     link(),
     autolink(),

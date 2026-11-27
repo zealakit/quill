@@ -83,7 +83,10 @@ or a select-all selection.
 | `code` | `<code>` | — |
 
 The sanitize allow-list adds every accepted tag, so pasted legacy markup normalizes to the
-canonical form on the next `getHTML()`.
+canonical form on the next `getHTML()`. A styled `<span>` is accepted when the style implies the
+mark: `font-weight: bold` (or `600`+), `font-style: italic`, and `text-decoration: underline` or
+`line-through`. The allow-list adds `span` and those style properties; `getHTML()` still emits the
+canonical tags listed above.
 
 ## Toolbar metadata
 

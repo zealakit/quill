@@ -241,7 +241,14 @@ export function visitNodes(
   }
 }
 
-/** @returns true when the block has no text and no atoms. */
+/**
+ * @returns true when the block has no text and no atoms. A block with zero
+ * children is empty; `getBlockText` yields the object replacement character for it,
+ * so that case is decided by the child count first.
+ */
 export function isEmptyBlock(block: QuillNode): boolean {
+  if (!isTextNode(block) && block.content.length === 0) {
+    return true;
+  }
   return getBlockText(block) === "";
 }

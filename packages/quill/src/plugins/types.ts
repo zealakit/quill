@@ -59,6 +59,12 @@ export type UpcastRule = {
   readonly tag: string;
   readonly node?: string;
   readonly mark?: string;
+  /**
+   * Optional per-element filter. A rule applies only when this returns `true`;
+   * omitting it means the rule always applies. Every rule for a tag whose `when`
+   * passes is evaluated, so several mark rules can share one element.
+   */
+  readonly when?: (element: HtmlElementNode) => boolean;
   readonly attrs?: (
     element: HtmlElementNode,
   ) => Readonly<Record<string, unknown>>;
