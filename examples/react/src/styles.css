@@ -358,3 +358,66 @@ body {
     position: static;
   }
 }
+
+/* Phase 2: block attributes, empty lines and interactive overlays. */
+.quill-content [data-indent] {
+  padding-inline-start: calc(var(--quill-indent, 0) * 2rem);
+}
+
+.quill-content p,
+.quill-content h1,
+.quill-content h2,
+.quill-content h3,
+.quill-content h4,
+.quill-content h5,
+.quill-content h6 {
+  min-height: 1.5em;
+}
+
+.quill-content table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.quill-content td,
+.quill-content th {
+  border: 1px solid var(--border);
+  padding: 6px 8px;
+  vertical-align: top;
+}
+
+.quill-bubble {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 12%);
+}
+
+[data-quill-image-resize] {
+  border: 1px solid #2563eb;
+  pointer-events: none;
+}
+
+[data-quill-image-resize] > * {
+  pointer-events: auto;
+  width: 10px;
+  height: 10px;
+  border: 1px solid #ffffff;
+  background: #2563eb;
+}
+
+[data-quill-col-resize] {
+  background: #2563eb;
+  width: 4px;
+  cursor: col-resize;
+}
+
+.quill-toolbar button[aria-disabled="true"],
+.quill-bubble button[aria-disabled="true"] {
+  opacity: 0.45;
+}

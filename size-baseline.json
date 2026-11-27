@@ -41,7 +41,7 @@
       "gzip": 1708
     },
     "@zealakit/quill-plugin-image": {
-      "gzip": 4399
+      "gzip": 7814
     },
     "@zealakit/quill-plugin-image-upload": {
       "gzip": 4802
@@ -65,7 +65,7 @@
       "gzip": 1690
     },
     "@zealakit/quill-plugin-table": {
-      "gzip": 7337
+      "gzip": 11492
     }
   }
 }

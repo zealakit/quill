@@ -15,6 +15,71 @@
         padding: 0 16px;
         line-height: 1.5;
       }
+      .quill-content [data-indent] {
+        padding-inline-start: calc(var(--quill-indent, 0) * 2rem);
+      }
+      .quill-content p,
+      .quill-content h1,
+      .quill-content h2,
+      .quill-content h3,
+      .quill-content h4,
+      .quill-content h5,
+      .quill-content h6 {
+        min-height: 1.5em;
+        margin: 0.4em 0;
+      }
+      .quill-content table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      .quill-content td,
+      .quill-content th {
+        border: 1px solid #d4d4d8;
+        padding: 6px 8px;
+        vertical-align: top;
+      }
+      .quill-content blockquote {
+        border-inline-start: 3px solid #a1a1aa;
+        margin: 0.6em 0;
+        padding-inline-start: 12px;
+        color: #52525b;
+      }
+      .quill-bubble {
+        position: fixed;
+        z-index: 20;
+        display: flex;
+        gap: 4px;
+        padding: 4px;
+        border: 1px solid #d4d4d8;
+        border-radius: 8px;
+        background: #ffffff;
+        box-shadow: 0 6px 20px rgb(0 0 0 / 12%);
+      }
+      .quill-toolbar button[aria-pressed="true"],
+      .quill-bubble button[aria-pressed="true"] {
+        background: #2563eb;
+        color: #ffffff;
+      }
+      .quill-toolbar button[aria-disabled="true"],
+      .quill-bubble button[aria-disabled="true"] {
+        opacity: 0.45;
+      }
+      [data-quill-image-resize] {
+        border: 1px solid #2563eb;
+        pointer-events: none;
+      }
+      [data-quill-image-resize] > * {
+        pointer-events: auto;
+        width: 10px;
+        height: 10px;
+        border: 1px solid #ffffff;
+        background: #2563eb;
+      }
+      [data-quill-col-resize] {
+        background: #2563eb;
+        width: 4px;
+        cursor: col-resize;
+      }
       #app {
         border: 1px solid #d4d4d8;
         border-radius: 10px;
@@ -132,6 +197,7 @@
     <h1>Zealakit Quill</h1>
     <div id="app">
       <div class="quill-toolbar" id="toolbar"></div>
+      <div class="quill-bubble" id="bubble" hidden></div>
       <div class="quill-content" id="content"></div>
       <div class="quill-popover" id="link-popover">
         <label for="link-url">URL</label>

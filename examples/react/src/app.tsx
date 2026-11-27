@@ -6,6 +6,7 @@ import type { ChangeEvent, ReactElement } from "react";
 import type { QuillNode } from "@zealakit/quill";
 import {
   Quill,
+  QuillBubble,
   QuillContent,
   QuillDialog,
   QuillMenu,
@@ -533,6 +534,13 @@ export function App(): ReactElement {
       <Quill instance={editor}>
         <Toolbar />
         <TableContextMenu />
+        <QuillBubble>
+          <QuillToolbarButton command="bold.toggle" label="Bold" />
+          <QuillToolbarButton command="italic.toggle" label="Italic" />
+          <QuillToolbarButton command="underline.toggle" label="Underline" />
+          <QuillToolbarButton command="strike.toggle" label="Strikethrough" />
+          <QuillToolbarButton command="code.toggle" label="Inline code" />
+        </QuillBubble>
         <QuillContent placeholder="Start writing…" />
       </Quill>
       <Inspector />

@@ -19,7 +19,6 @@ import { removeFormat } from "@zealakit/quill-plugin-remove-format";
 import { table } from "@zealakit/quill-plugin-table";
 import { createQuillEditor } from "@zealakit/quill-react";
 import { mockUploadAdapter, reportUploadError } from "./mock-upload.js";
-import { withDowncastOnly } from "./with-downcast-only.js";
 
 const INITIAL_CONTENT = `
 <h2>Zealakit Quill</h2>
@@ -36,35 +35,39 @@ const INITIAL_CONTENT = `
   <li>Open the colour popover and pick a swatch.</li>
   <li>Right-click inside a table for the row/column menu.</li>
 </ol>
+<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAABaCAYAAAAVhQ1sAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAABPSURBVHhe7dExAQAADMOg+TfdmcgDkoDb3QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4M8AfrwAAab4c4QAAAAASUVORK5CYII=" alt="Sample gradient" width="160" height="90">
+<table>
+  <thead><tr><th>Feature</th><th>Shortcut</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr><td>Bold</td><td>Mod+B</td><td>Ready</td></tr>
+    <tr><td>Lists</td><td>Mod+Shift+8</td><td>Ready</td></tr>
+  </tbody>
+</table>
 `;
 
 /** The demo editor is created once, outside React's render phase (`NQ11`). */
 export const editor = createQuillEditor({
   plugins: [
-    // Paragraph/heading keep their schema and upcast, but the indent plugin owns
-    // their downcast (only one plugin may downcast a node). Alignment contributes
-    // its commands and `align` attribute; indent's downcast also renders the
-    // alignment style, so its own downcast is dropped here.
-    withDowncastOnly(paragraph(), ["hard_break"]),
-    withDowncastOnly(heading(), []),
+    paragraph(),
+    heading(),
     basicStyles(),
     font(),
     removeFormat(),
     blockQuote(),
     codeBlock(),
     horizontalLine(),
-    withDowncastOnly(alignment(), []),
+    alignment(),
     indent({ types: ["paragraph", "heading"] }),
     list(),
     link(),
     autolink(),
-    image(),
+    image({ allowDataImage: true, resizable: true }),
     imageUpload({
       adapter: mockUploadAdapter,
       allowBase64Fallback: false,
       onError: (error) => reportUploadError(error.message),
     }),
-    table(),
+    table({ resizable: true }),
     history(),
     placeholder({ placeholder: "Start writing…" }),
     clipboard(),

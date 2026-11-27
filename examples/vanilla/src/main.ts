@@ -14,6 +14,7 @@ import { paragraph } from "@zealakit/quill-plugin-paragraph";
 import { placeholder } from "@zealakit/quill-plugin-placeholder";
 import { table } from "@zealakit/quill-plugin-table";
 import {
+  attachQuillBubble,
   attachQuillContent,
   attachQuillPopover,
   attachQuillRoot,
@@ -22,7 +23,6 @@ import {
   createQuillEditor,
 } from "@zealakit/quill-vanilla";
 import type { AttachQuillToolbarButtonOptions } from "@zealakit/quill-vanilla";
-import { withDowncastOnly } from "./with-downcast-only.js";
 
 const INITIAL_CONTENT = `
 <h2>Zealakit Quill — Vanilla</h2>
@@ -35,27 +35,31 @@ inline <code>code</code>. Select text and open the link popover.</p>
   <li>Undo and redo with <kbd>Mod+Z</kbd></li>
   <li>Read-only mode from the checkbox below</li>
 </ul>
+<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAABaCAYAAAAVhQ1sAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAABPSURBVHhe7dExAQAADMOg+TfdmcgDkoDb3QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4M8AfrwAAab4c4QAAAAASUVORK5CYII=" alt="Sample gradient" width="160" height="90">
+<table>
+  <thead><tr><th>Feature</th><th>Shortcut</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr><td>Bold</td><td>Mod+B</td><td>Ready</td></tr>
+    <tr><td>Lists</td><td>Mod+Shift+8</td><td>Ready</td></tr>
+  </tbody>
+</table>
 `;
 
 const editor = createQuillEditor({
   plugins: [
-    // Paragraph/heading keep their schema and upcast, but the indent plugin owns
-    // their downcast (only one plugin may downcast a node). Alignment contributes
-    // its commands and `align` attribute; indent's downcast also renders the
-    // alignment style, so its own downcast is dropped here.
-    withDowncastOnly(paragraph(), ["hard_break"]),
-    withDowncastOnly(heading(), []),
+    paragraph(),
+    heading(),
     basicStyles(),
     font(),
     blockQuote(),
     codeBlock(),
     horizontalLine(),
-    withDowncastOnly(alignment(), []),
+    alignment(),
     indent({ types: ["paragraph", "heading"] }),
     list(),
     link(),
-    image(),
-    table(),
+    image({ allowDataImage: true, resizable: true }),
+    table({ resizable: true }),
     history(),
     placeholder({ placeholder: "Start writing…" }),
   ],
@@ -90,6 +94,25 @@ const contentElement: HTMLElement = content;
 
 attachQuillRoot(app, editor);
 attachQuillContent(content, editor, { placeholder: "Start writing…" });
+
+const bubble = document.querySelector<HTMLElement>("#bubble");
+if (bubble !== null) {
+  for (const [command, label] of [
+    ["bold.toggle", "Bold"],
+    ["italic.toggle", "Italic"],
+    ["underline.toggle", "Underline"],
+    ["strike.toggle", "Strike"],
+    ["code.toggle", "Code"],
+  ] as const) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.title = label;
+    bubble.append(button);
+    attachQuillToolbarButton(button, editor, { command, label });
+  }
+  attachQuillBubble(bubble, editor);
+}
 
 function addGroup(label: string): HTMLDivElement {
   const group = document.createElement("div");
