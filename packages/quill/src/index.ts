@@ -129,6 +129,16 @@ export {
   escapeHtml,
   serializeJSON,
 } from "./convert/downcast.js";
+export type { MarkDowncastRule } from "./plugins/types.js";
+export { mountView } from "./view/mount-view.js";
+export type { EditorMount, MountEditor } from "./view/mount-view.js";
+export { createReconciler } from "./view/reconciler.js";
+export type { Reconciler, ReconcilerOptions } from "./view/reconciler.js";
+export {
+  findScrollContainer,
+  scrollCaretIntoView,
+  DEFAULT_SCROLL_MARGIN,
+} from "./view/scroll-caret.js";
+export type { ScrollCaretOptions, ScrollMargin } from "./view/scroll-caret.js";
 export { createEditor } from "./editor.js";
 export type { CreateEditorOptions, Editor } from "./editor.js";
-export type { MarkDowncastRule } from "./plugins/types.js";

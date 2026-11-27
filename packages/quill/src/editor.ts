@@ -28,6 +28,8 @@ import type { DocumentJSON, NodeId, QuillNode } from "./model/types.js";
 import { createPluginRegistry } from "./plugins/registry.js";
 import type { QuillPlugin } from "./plugins/types.js";
 import { validateDocumentJSON } from "./sanitize/json-validator.js";
+import { mountView } from "./view/mount-view.js";
+import type { EditorMount } from "./view/mount-view.js";
 
 export type CreateEditorOptions = {
   readonly plugins?: readonly QuillPlugin[];
@@ -61,6 +63,7 @@ export type Editor = {
   markSaved(): void;
   setReadOnly(readOnly: boolean): void;
   isReadOnly(): boolean;
+  mount(root: HTMLElement): EditorMount;
   destroy(): void;
 };
 
@@ -132,6 +135,7 @@ export function createEditor(options: CreateEditorOptions = {}): Editor {
   });
   let savedVersion = store.getState().version;
   let destroyed = false;
+  const mounts = new Set<EditorMount>();
 
   /** Applies one transaction; a thrown hook or a rejected step is reported. */
   function dispatch(transaction: Transaction): boolean {
@@ -203,11 +207,32 @@ export function createEditor(options: CreateEditorOptions = {}): Editor {
       dispatch({ steps: [], readOnly });
     },
     isReadOnly: () => store.getState().readOnly,
+    mount(root) {
+      if (destroyed) {
+        throw new QuillError(
+          QUILL_ERROR.viewError,
+          "The editor has been destroyed",
+        );
+      }
+      const handle = mountView(root, {
+        registry,
+        commands,
+        getState: () => store.getState(),
+        dispatch,
+        subscribe: (listener) => store.subscribe(listener),
+      });
+      mounts.add(handle);
+      return handle;
+    },
     destroy() {
       if (destroyed) {
         return;
       }
       destroyed = true;
+      for (const mount of Array.from(mounts)) {
+        mount.destroy();
+      }
+      mounts.clear();
       unsubscribe();
       registry.destroy();
       store.destroy();
