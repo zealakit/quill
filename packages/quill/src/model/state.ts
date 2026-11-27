@@ -1,7 +1,7 @@
 import { QUILL_ERROR, QuillError } from "./errors.js";
 import { createNodeIdGenerator } from "./id-gen.js";
 import { createNode, structuralEqual } from "./node.js";
-import { posToPoint } from "./position.js";
+import { collectBlockPositions, posToPoint } from "./position.js";
 import type { ContentMatch, Schema } from "./schema.js";
 import type { ApplyContext } from "./steps.js";
 import { applyStep } from "./steps.js";
@@ -155,6 +155,9 @@ function normalizeSelection(
     blockIds.has(selection.focus.blockId)
   ) {
     return selection;
+  }
+  if (collectBlockPositions(doc, schema).length === 0) {
+    return { kind: "all" };
   }
   const first = posToPoint(doc, 1, schema);
   return { kind: "text", anchor: first, focus: first };

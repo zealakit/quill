@@ -1,0 +1,1 @@
+# @zealakit/quill-plugin-alignment
