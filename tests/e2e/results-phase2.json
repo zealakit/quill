@@ -88,30 +88,14 @@
               "value": {
                 "before": {
                   "count": 7,
-                  "tags": [
-                    "H2",
-                    "P",
-                    "UL",
-                    "BLOCKQUOTE",
-                    "OL",
-                    "IMG",
-                    "TABLE"
-                  ],
+                  "tags": ["H2", "P", "UL", "BLOCKQUOTE", "OL", "IMG", "TABLE"],
                   "lastTag": "TABLE",
                   "lastId": "n32",
                   "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
                 },
                 "after": {
                   "count": 7,
-                  "tags": [
-                    "H2",
-                    "P",
-                    "UL",
-                    "BLOCKQUOTE",
-                    "OL",
-                    "IMG",
-                    "TABLE"
-                  ],
+                  "tags": ["H2", "P", "UL", "BLOCKQUOTE", "OL", "IMG", "TABLE"],
                   "lastTag": "TABLE",
                   "lastId": "n32",
                   "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
@@ -325,28 +309,14 @@
               "value": {
                 "before": {
                   "count": 6,
-                  "tags": [
-                    "H2",
-                    "P",
-                    "BLOCKQUOTE",
-                    "UL",
-                    "IMG",
-                    "TABLE"
-                  ],
+                  "tags": ["H2", "P", "BLOCKQUOTE", "UL", "IMG", "TABLE"],
                   "lastTag": "TABLE",
                   "lastId": "n27",
                   "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
                 },
                 "after": {
                   "count": 6,
-                  "tags": [
-                    "H2",
-                    "P",
-                    "BLOCKQUOTE",
-                    "UL",
-                    "IMG",
-                    "TABLE"
-                  ],
+                  "tags": ["H2", "P", "BLOCKQUOTE", "UL", "IMG", "TABLE"],
                   "lastTag": "TABLE",
                   "lastId": "n27",
                   "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
@@ -556,30 +526,14 @@
               "value": {
                 "before": {
                   "count": 7,
-                  "tags": [
-                    "H2",
-                    "P",
-                    "UL",
-                    "BLOCKQUOTE",
-                    "OL",
-                    "IMG",
-                    "TABLE"
-                  ],
+                  "tags": ["H2", "P", "UL", "BLOCKQUOTE", "OL", "IMG", "TABLE"],
                   "lastTag": "TABLE",
                   "lastId": "n32",
                   "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
                 },
                 "after": {
                   "count": 7,
-                  "tags": [
-                    "H2",
-                    "P",
-                    "UL",
-                    "BLOCKQUOTE",
-                    "OL",
-                    "IMG",
-                    "TABLE"
-                  ],
+                  "tags": ["H2", "P", "UL", "BLOCKQUOTE", "OL", "IMG", "TABLE"],
                   "lastTag": "TABLE",
                   "lastId": "n32",
                   "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
@@ -793,28 +747,14 @@
               "value": {
                 "before": {
                   "count": 6,
-                  "tags": [
-                    "H2",
-                    "P",
-                    "BLOCKQUOTE",
-                    "UL",
-                    "IMG",
-                    "TABLE"
-                  ],
+                  "tags": ["H2", "P", "BLOCKQUOTE", "UL", "IMG", "TABLE"],
                   "lastTag": "TABLE",
                   "lastId": "n27",
                   "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
                 },
                 "after": {
                   "count": 6,
-                  "tags": [
-                    "H2",
-                    "P",
-                    "BLOCKQUOTE",
-                    "UL",
-                    "IMG",
-                    "TABLE"
-                  ],
+                  "tags": ["H2", "P", "BLOCKQUOTE", "UL", "IMG", "TABLE"],
                   "lastTag": "TABLE",
                   "lastId": "n27",
                   "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
@@ -1024,30 +964,14 @@
               "value": {
                 "before": {
                   "count": 7,
-                  "tags": [
-                    "H2",
-                    "P",
-                    "UL",
-                    "BLOCKQUOTE",
-                    "OL",
-                    "IMG",
-                    "TABLE"
-                  ],
+                  "tags": ["H2", "P", "UL", "BLOCKQUOTE", "OL", "IMG", "TABLE"],
                   "lastTag": "TABLE",
                   "lastId": "n32",
                   "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
                 },
                 "after": {
                   "count": 7,
-                  "tags": [
-                    "H2",
-                    "P",
-                    "UL",
-                    "BLOCKQUOTE",
-                    "OL",
-                    "IMG",
-                    "TABLE"
-                  ],
+                  "tags": ["H2", "P", "UL", "BLOCKQUOTE", "OL", "IMG", "TABLE"],
                   "lastTag": "TABLE",
                   "lastId": "n32",
                   "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
@@ -1261,28 +1185,14 @@
               "value": {
                 "before": {
                   "count": 6,
-                  "tags": [
-                    "H2",
-                    "P",
-                    "BLOCKQUOTE",
-                    "UL",
-                    "IMG",
-                    "TABLE"
-                  ],
+                  "tags": ["H2", "P", "BLOCKQUOTE", "UL", "IMG", "TABLE"],
                   "lastTag": "TABLE",
                   "lastId": "n27",
                   "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
                 },
                 "after": {
                   "count": 6,
-                  "tags": [
-                    "H2",
-                    "P",
-                    "BLOCKQUOTE",
-                    "UL",
-                    "IMG",
-                    "TABLE"
-                  ],
+                  "tags": ["H2", "P", "BLOCKQUOTE", "UL", "IMG", "TABLE"],
                   "lastTag": "TABLE",
                   "lastId": "n27",
                   "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"

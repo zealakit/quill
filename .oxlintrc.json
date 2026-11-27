@@ -21,7 +21,8 @@
     "**/*.tsbuildinfo",
     "**/coverage/**",
     "artifacts/**",
-    "examples/*/dist/**"
+    "examples/*/dist/**",
+    "monitor/reports/**"
   ],
   "rules": {
     "eslint/array-callback-return": "warn",
