@@ -7,6 +7,7 @@
  * model (`NFR-S1`). No HTML sink lives here.
  */
 
+import { readDataTransfer } from "@zealakit/ui-engine/clipboard";
 import {
   CLIPBOARD_JSON_FORMAT,
   type ClipboardPayload,
@@ -14,43 +15,23 @@ import {
 
 const HTML_FORMAT = "text/html";
 const TEXT_FORMAT = "text/plain";
-const URI_FORMAT = "text/uri-list";
-
-/** Reads one format, treating a throwing or missing DataTransfer as empty. */
-function readFormat(data: DataTransfer | null, format: string): string {
-  if (data === null) {
-    return "";
-  }
-  try {
-    const value = data.getData(format);
-    return typeof value === "string" ? value : "";
-  } catch {
-    return "";
-  }
-}
-
-function readFiles(data: DataTransfer | null): readonly File[] {
-  if (data === null) {
-    return [];
-  }
-  try {
-    return Array.from(data.files ?? []);
-  } catch {
-    return [];
-  }
-}
 
 /**
  * Reads raw `text/html`, `text/plain`, `text/uri-list`, `Files` and the internal
  * JSON. The values are untouched, so the caller must sanitize before the model.
  */
 export function readClipboard(data: DataTransfer | null): ClipboardPayload {
+  // The engine reader owns the DataTransfer quirks (missing formats, throwing
+  // getters, truncated payloads); Quill keeps its raw, unsanitized contract.
+  const payload = readDataTransfer(data, {
+    customTypes: [CLIPBOARD_JSON_FORMAT],
+  });
   return {
-    html: readFormat(data, HTML_FORMAT),
-    text: readFormat(data, TEXT_FORMAT),
-    uriList: readFormat(data, URI_FORMAT),
-    json: readFormat(data, CLIPBOARD_JSON_FORMAT),
-    files: readFiles(data),
+    html: payload.html,
+    text: payload.text,
+    uriList: payload.uriList.join("\n"),
+    json: payload.custom[CLIPBOARD_JSON_FORMAT] ?? "",
+    files: payload.files,
   };
 }
 

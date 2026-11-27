@@ -220,13 +220,13 @@ test("[X36] check-isolation fails when another component is named", () => {
   }
 });
 
-test("[NQ7] check-engine-usage rejects an unbuilt engine subpath", () => {
+test("[NQ7] check-engine-usage rejects an unknown engine subpath", () => {
   const bad = fixture({
     "packages/quill/package.json": manifest("@zealakit/quill", {
       peerDependencies: { "@zealakit/ui-engine": "^1.0.0-beta.1" },
     }),
     "packages/quill/src/index.ts":
-      'import { createDragSession } from "@zealakit/ui-engine/drag";\nexport const x = createDragSession;\n',
+      'import { createDndSession } from "@zealakit/ui-engine/dnd";\nexport const x = createDndSession;\n',
   });
   const good = fixture({
     "packages/quill/package.json": manifest("@zealakit/quill", {

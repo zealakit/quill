@@ -1,6 +1,7 @@
 import {
   createFocusScope,
   createLayer,
+  createModalBackground,
   createScrollLock,
 } from "@zealakit/ui-engine";
 import type {
@@ -63,6 +64,7 @@ export function attachQuillDialog(
   let layer: LayerHandle | null = null;
   let scope: FocusScopeHandle | null = null;
   let unlock: Cleanup | null = null;
+  let releaseBackground: Cleanup | null = null;
 
   const notify = (open: boolean): void => {
     options.onOpenChange?.(open);
@@ -79,6 +81,8 @@ export function attachQuillDialog(
       return;
     }
     isOpen = false;
+    releaseBackground?.();
+    releaseBackground = null;
     scope?.deactivate();
     scope = null;
     layer?.release();
@@ -102,6 +106,17 @@ export function attachQuillDialog(
     element.hidden = false;
     element.setAttribute("data-quill-dialog", "");
     element.setAttribute("data-open", "");
+    const body = element.ownerDocument.body;
+    let interactiveRoot: HTMLElement = element;
+    while (
+      interactiveRoot.parentElement !== null &&
+      interactiveRoot.parentElement !== body
+    ) {
+      interactiveRoot = interactiveRoot.parentElement;
+    }
+    releaseBackground = createModalBackground(interactiveRoot, {
+      exempt: [element],
+    });
     unlock = createScrollLock();
     layer = createLayer({
       element,

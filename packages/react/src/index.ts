@@ -38,6 +38,8 @@ export type {
 } from "./components/toolbar.js";
 export { QuillPopover } from "./components/popover.js";
 export type { QuillPopoverProps } from "./components/popover.js";
+export { QuillBubble } from "./components/bubble.js";
+export type { QuillBubbleProps } from "./components/bubble.js";
 export { QuillDialog } from "./components/dialog.js";
 export type { QuillDialogProps } from "./components/dialog.js";
 export { QuillMenu, QuillMenuItem } from "./components/menu.js";

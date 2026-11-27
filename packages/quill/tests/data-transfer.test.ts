@@ -33,7 +33,8 @@ test("readClipboard reads every raw format without sanitizing", () => {
   const payload = readClipboard(asDataTransfer(data));
 
   assert.equal(payload.text, "hi");
-  assert.equal(payload.uriList, "https://example.com/a\r\n");
+  // The engine reader parses the URI list, so the stored form is normalized.
+  assert.equal(payload.uriList, "https://example.com/a");
   assert.equal(payload.json, '{"version":1}');
   // A.6: the reader is raw; the sanitizer is the only gate downstream.
   assert.equal(payload.html, '<p onclick="alert(1)">hi<script>x</script></p>');

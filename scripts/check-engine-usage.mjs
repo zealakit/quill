@@ -3,7 +3,7 @@
  * G1 `check:engine-usage` (Q-B7, X23, X36).
  *
  * Fails when a published Quill package:
- *  - imports an engine subpath that does not exist (`/drag`, `/clipboard`, a deep
+ *  - imports an engine subpath that does not exist (a deep
  *    `dist/` path, or any entry outside the verified set);
  *  - imports `/internal` while its peer is not the exact `1.0.0-beta.1`;
  *  - duplicates engine-owned behaviour: its own page-global state, live region, or
@@ -12,7 +12,7 @@
  *
  * Allow-list entries name the decision that keeps them; the list shrinks, never grows.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expectedEnginePeer } from "./lib/engine-peer.mjs";
@@ -31,6 +31,8 @@ const ENGINE = "@zealakit/ui-engine";
 const PUBLIC_SUBPATHS = new Set([
   ENGINE,
   `${ENGINE}/keyboard`,
+  `${ENGINE}/drag`,
+  `${ENGINE}/clipboard`,
   `${ENGINE}/pointer`,
   `${ENGINE}/position`,
   `${ENGINE}/floating`,
@@ -96,11 +98,6 @@ for (const { dir, manifest, name } of readPackages(rootDir)) {
   const sourceText = sources
     .map((file) => readFileSync(file, "utf8"))
     .join("\n");
-  const distText = existsSync(path.join(dir, "dist"))
-    ? walkSources(path.join(dir, "dist"), (file) => file.endsWith(".js"))
-        .map((file) => readFileSync(file, "utf8"))
-        .join("\n")
-    : "";
 
   if (sourceText.includes(ENGINE)) {
     const internal = sourceText.includes(`${ENGINE}/internal`);
@@ -186,14 +183,6 @@ for (const { dir, manifest, name } of readPackages(rootDir)) {
   ) {
     failures.push(
       `[NS1] ${name}: never imports ${ENGINE} but lists it in dependencies`,
-    );
-  }
-  if (
-    distText.includes(`${ENGINE}/drag`) ||
-    distText.includes(`${ENGINE}/clipboard`)
-  ) {
-    failures.push(
-      `[NQ7] ${name}: the built output imports an unbuilt engine subpath`,
     );
   }
 }

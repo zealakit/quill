@@ -1,5 +1,7 @@
 /** `[NS9]` URL scheme validation. Pure, DOM-free and safe to run during SSR. */
 
+import { isSafeUrlScheme } from "@zealakit/ui-engine/clipboard";
+
 export type SanitizeUrlOptions = {
   /** Default `false`: `data:image/*` payloads are refused unless a caller opts in. */
   readonly allowDataImage?: boolean;
@@ -109,10 +111,23 @@ export function sanitizeUrl(
   if (SAFE_SCHEMES.has(scheme)) {
     return { safe: true, url: cleaned };
   }
+  if (scheme === "data") {
+    // Quill stays stricter than the engine: only raster image payloads, and only
+    // when the caller opted in.
+    if (
+      options.allowDataImage === true &&
+      DATA_IMAGE.test(checked.toLowerCase())
+    ) {
+      return { safe: true, url: cleaned };
+    }
+    return { safe: false, reason: `URL scheme "${scheme}:" is not allowed` };
+  }
   if (
-    scheme === "data" &&
-    options.allowDataImage === true &&
-    DATA_IMAGE.test(checked.toLowerCase())
+    isSafeUrlScheme(checked, {
+      allowedSchemes: [...SAFE_SCHEMES],
+      allowRelative: true,
+      allowHash: true,
+    })
   ) {
     return { safe: true, url: cleaned };
   }

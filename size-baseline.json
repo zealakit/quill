@@ -2,22 +2,22 @@
   "note": "gzip bytes of each published entry (X31). Regenerate with size:baseline.",
   "packages": {
     "@zealakit/quill": {
-      "gzip": 52594
+      "gzip": 53075
     },
     "@zealakit/quill-react": {
-      "gzip": 11574
+      "gzip": 13113
     },
     "@zealakit/quill-vanilla": {
-      "gzip": 7811
+      "gzip": 8831
     },
     "@zealakit/quill-plugin-alignment": {
-      "gzip": 2195
+      "gzip": 2277
     },
     "@zealakit/quill-plugin-autolink": {
       "gzip": 1461
     },
     "@zealakit/quill-plugin-basic-styles": {
-      "gzip": 2813
+      "gzip": 2836
     },
     "@zealakit/quill-plugin-block-quote": {
       "gzip": 1170
@@ -29,10 +29,10 @@
       "gzip": 2689
     },
     "@zealakit/quill-plugin-font": {
-      "gzip": 4544
+      "gzip": 4652
     },
     "@zealakit/quill-plugin-heading": {
-      "gzip": 1867
+      "gzip": 1900
     },
     "@zealakit/quill-plugin-history": {
       "gzip": 1213
@@ -47,7 +47,7 @@
       "gzip": 4802
     },
     "@zealakit/quill-plugin-indent": {
-      "gzip": 1971
+      "gzip": 2044
     },
     "@zealakit/quill-plugin-link": {
       "gzip": 4143

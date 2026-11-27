@@ -7,6 +7,7 @@ import type { ReactNode, Ref } from "react";
 import {
   createFocusScope,
   createLayer,
+  createModalBackground,
   createScrollLock,
 } from "@zealakit/ui-engine";
 import { useQuillContext } from "../context.js";
@@ -59,6 +60,20 @@ export function QuillDialog(props: QuillDialogProps) {
     if (element === null) {
       return;
     }
+    // `[E48]` Everything outside the dialog must be inert while it is modal. The
+    // top-level body ancestor of the panel is kept interactive (a portal wrapper),
+    // with the panel itself exempt from inert.
+    const body = element.ownerDocument.body;
+    let interactiveRoot: HTMLElement = element;
+    while (
+      interactiveRoot.parentElement !== null &&
+      interactiveRoot.parentElement !== body
+    ) {
+      interactiveRoot = interactiveRoot.parentElement;
+    }
+    const releaseBackground = createModalBackground(interactiveRoot, {
+      exempt: [element],
+    });
     const unlock = createScrollLock();
     const layer = createLayer({
       element,
@@ -76,6 +91,7 @@ export function QuillDialog(props: QuillDialogProps) {
     });
     scope.activate();
     return () => {
+      releaseBackground();
       scope.deactivate();
       layer.release();
       unlock();
