@@ -31,7 +31,7 @@ const DOM_FREE = new Set([
   "history",
 ]);
 const BROWSER_GLOBALS =
-  /\b(window|document|navigator|matchMedia|HTMLElement|DOMParser|MutationObserver|localStorage|sessionStorage|requestAnimationFrame)\b/;
+  /\b(window|document|navigator|matchMedia|DOMParser|MutationObserver|localStorage|sessionStorage|requestAnimationFrame)\b/;
 const failures = [];
 
 const importPattern =

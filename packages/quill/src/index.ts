@@ -61,3 +61,38 @@ export type {
   StateListener,
   StoreOptions,
 } from "./model/store.js";
+export { createCommandBus } from "./commands/command-bus.js";
+export type { CommandBusOptions } from "./commands/command-bus.js";
+export type {
+  CommandBus,
+  CommandBusHandle,
+  CommandChain,
+  CommandContext,
+  CommandSpec,
+  CommandStateSnapshot,
+} from "./commands/types.js";
+export { definePlugin } from "./plugins/define-plugin.js";
+export { createPluginRegistry } from "./plugins/registry.js";
+export type { PluginRegistry } from "./plugins/registry.js";
+export type {
+  DowncastRule,
+  InputRule,
+  KeyBinding,
+  NodeViewContext,
+  NodeViewFactory,
+  PasteRule,
+  PluginContext,
+  PluginDefinition,
+  PluginTransactionHooks,
+  PluginViewContext,
+  QuillPlugin,
+  QuillPluginFactory,
+  ToolbarItemSpec,
+  UpcastRule,
+} from "./plugins/types.js";
+export type {
+  HtmlElementNode,
+  HtmlNode,
+  HtmlTextNode,
+  SanitizeContribution,
+} from "./sanitize/types.js";
