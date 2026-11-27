@@ -2,13 +2,70 @@
   "note": "gzip bytes of each published entry (X31). Regenerate with size:baseline.",
   "packages": {
     "@zealakit/quill": {
-      "gzip": 31224
+      "gzip": 44856
     },
     "@zealakit/quill-react": {
-      "gzip": 31
+      "gzip": 11482
     },
     "@zealakit/quill-vanilla": {
-      "gzip": 31
+      "gzip": 7745
+    },
+    "@zealakit/quill-plugin-alignment": {
+      "gzip": 2202
+    },
+    "@zealakit/quill-plugin-autolink": {
+      "gzip": 1461
+    },
+    "@zealakit/quill-plugin-basic-styles": {
+      "gzip": 2278
+    },
+    "@zealakit/quill-plugin-block-quote": {
+      "gzip": 1170
+    },
+    "@zealakit/quill-plugin-clipboard": {
+      "gzip": 3589
+    },
+    "@zealakit/quill-plugin-code-block": {
+      "gzip": 2689
+    },
+    "@zealakit/quill-plugin-font": {
+      "gzip": 4435
+    },
+    "@zealakit/quill-plugin-heading": {
+      "gzip": 1688
+    },
+    "@zealakit/quill-plugin-history": {
+      "gzip": 1213
+    },
+    "@zealakit/quill-plugin-horizontal-line": {
+      "gzip": 1708
+    },
+    "@zealakit/quill-plugin-image": {
+      "gzip": 4399
+    },
+    "@zealakit/quill-plugin-image-upload": {
+      "gzip": 4802
+    },
+    "@zealakit/quill-plugin-indent": {
+      "gzip": 2068
+    },
+    "@zealakit/quill-plugin-link": {
+      "gzip": 4143
+    },
+    "@zealakit/quill-plugin-list": {
+      "gzip": 7568
+    },
+    "@zealakit/quill-plugin-paragraph": {
+      "gzip": 2249
+    },
+    "@zealakit/quill-plugin-placeholder": {
+      "gzip": 837
+    },
+    "@zealakit/quill-plugin-remove-format": {
+      "gzip": 1690
+    },
+    "@zealakit/quill-plugin-table": {
+      "gzip": 7337
     }
   }
 }

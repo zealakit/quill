@@ -1,5 +1,11 @@
 # @zealakit/quill-plugin-font
 
+Text color and highlight marks for `@zealakit/quill`, with a configurable palette and strict CSS
+value validation. `color` renders as `<span style="color: …">`; `background` renders as
+`<mark style="background-color: …">`.
+
+Part of [Zealakit Quill](https://github.com/zealakit/quill/blob/main/README.md).
+
 > **Note**
 > Quill is a headless rich text editor core with one package per plugin and React and Vanilla
 > adapters. It ships no styles and renders no styled markup, so you keep full control of the
@@ -10,79 +16,67 @@
 > headless editing model with a small command surface, or when an existing editor is hard to
 > extend.
 
-Adds the `color` and `background` (highlight) marks with a configurable palette (`FR-1.2`).
-Every value passes `normalizeCssColor`, which accepts hex `#rgb`/`#rrggbb`, `rgb()`, `hsl()`
-and CSS named colours and rejects `url(`, `expression(`, `;`, `<` and other declaration
-breaks (`NFR-S1`).
-
 ## Install
 
 ```bash
 pnpm add @zealakit/quill @zealakit/quill-plugin-font
 ```
 
-`@zealakit/quill` is a peer dependency at `^1.0.0-beta.1`.
-
-## Public API
-
-| Export | Type | Description |
-| --- | --- | --- |
-| `font` | `QuillPluginFactory<FontConfig>` | Plugin factory with `.configure()` and `.extend()`. |
-| `FontConfig` | type | `{ colors?, highlights?, allowCustom? }`. |
-| `DEFAULT_COLORS` / `DEFAULT_HIGHLIGHTS` | `readonly string[]` | Default palettes. |
-| `DEFAULT_HIGHLIGHT` | `string` | Highlight used by a bare `<mark>` element (`#ffff00`). |
-| `isCssColor`, `normalizeCssColor`, `NAMED_COLORS` | functions / set | The strict validator. |
-| `activeMarkValue` | function | Uniform mark value over a selection, or `null`. |
+Peers `@zealakit/quill` `^1.0.0-beta.1`.
 
 ## Usage
 
 ```ts
-import { createEditor, definePlugin } from "@zealakit/quill";
+import { createEditor } from "@zealakit/quill";
+import { paragraph } from "@zealakit/quill-plugin-paragraph";
 import { font } from "@zealakit/quill-plugin-font";
 
-const paragraph = definePlugin(() => ({
-  name: "paragraph",
-  schema: {
-    nodes: { paragraph: { group: "block", content: "inline*", marks: "_" } },
-  },
-}));
-const editor = createEditor({ plugins: [paragraph(), font()] });
-editor.commands.run("font.setColor", { value: "#ff0000" });
-editor.commands.run("font.setBackground", { value: "#ffff00" });
-editor.commands.getState("font.setColor").value; // "#ff0000"
-editor.commands.run("font.unsetColor");
-```
-
-`font.setColor` replaces any existing colour instead of stacking a second mark. On a collapsed
-caret both set commands write `storedMarks`; the unset commands remove the mark from a range or
-filter it out of `storedMarks`.
-
-### Configuration
-
-```ts
-const brand = font.configure({
-  colors: ["#0b5fff", "#111827"],
-  highlights: ["#fff3bf"],
-  allowCustom: false,
+const editor = createEditor({
+  plugins: [paragraph(), font({ colors: ["#111111", "#2563eb"], allowCustom: false })],
 });
+
+editor.commands.run("font.setColor", "#2563eb");
+editor.commands.run("font.setBackground", { value: "#ffff00" });
 ```
 
-`.configure()` returns a new factory and never mutates the original. With
-`allowCustom: false`, only a value from the matching palette is accepted. Invalid palette
-entries are dropped.
+## Options
 
-| Mark | Downcast | Upcast |
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `colors` | `readonly string[]` | 16 neutrals and primaries | Palette offered by the color picker; invalid entries are dropped. |
+| `highlights` | `readonly string[]` | 12 highlight colors | Palette offered by the highlight picker; invalid entries are dropped. |
+| `allowCustom` | `boolean` | `true` | When `false`, only a palette entry is accepted. |
+
+Palette values are normalized with `normalizeCssColor`. Hex, named, and functional CSS colors
+are accepted; a declaration break, `url(...)`, or `expression(...)` is rejected.
+
+## Commands
+
+| Command | Arguments | Description |
 | --- | --- | --- |
-| `color` | `<span style="color: …">` | `<span style="color: …">` |
-| `background` | `<mark style="background-color: …">` | `<mark>`, `<mark style="background-color: …">` |
+| `font.setColor` | `string \| { value?, color? }` | Applies the `color` mark. |
+| `font.unsetColor` | — | Removes the `color` mark. |
+| `font.setBackground` | `string \| { value?, background? }` | Applies the `background` mark. |
+| `font.unsetBackground` | — | Removes the `background` mark. |
 
-The sanitizer allows only the `color` and `background-color` style properties on `span` and
-`mark`, so a pasted style cannot enable an image fetch or a second declaration.
+On a collapsed caret each command writes `storedMarks`, so the next typed text carries the
+color. `isActive` is true when the selection has the mark; `value` returns the current color.
 
-> **Note**
-> The upstream converter keeps one upcast rule per HTML tag. `span` maps to `color` and `mark`
-> maps to `background`; a background declared on a bare `<span>` is therefore not recovered.
+## HTML
+
+| Mark | Tag | Attribute |
+| --- | --- | --- |
+| `color` | `<span>` | `style="color: <value>"` |
+| `background` | `<mark>` | `style="background-color: <value>"` |
+
+Both upcast from their tag plus `style`; every value is re-validated on the way in. The sanitize
+allow-list adds `span`/`mark`, `style`, and the `color`/`background-color` properties.
+
+## Toolbar metadata
+
+The plugin publishes `{ command: "font.setColor", label: "Text color", icon: "text-color", group: "font" }`
+and `{ command: "font.setBackground", label: "Highlight", icon: "highlight", group: "font" }`.
 
 ## License
 
-[MIT](https://github.com/zealakit/quill/blob/main/LICENSE) © Zealakit
+MIT © Zealakit

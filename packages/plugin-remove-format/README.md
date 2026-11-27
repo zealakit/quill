@@ -1,5 +1,10 @@
 # @zealakit/quill-plugin-remove-format
 
+Removes inline formatting from a selection in `@zealakit/quill` while preserving links, block
+structure, and inline atoms such as images.
+
+Part of [Zealakit Quill](https://github.com/zealakit/quill/blob/main/README.md).
+
 > **Note**
 > Quill is a headless rich text editor core with one package per plugin and React and Vanilla
 > adapters. It ships no styles and renders no styled markup, so you keep full control of the
@@ -10,59 +15,51 @@
 > headless editing model with a small command surface, or when an existing editor is hard to
 > extend.
 
-Clears inline formatting while preserving links, block structure and images (`FR-1.3a`). It is
-independent of the plugins that define the marks: it removes them by the documented mark
-names.
-
 ## Install
 
 ```bash
 pnpm add @zealakit/quill @zealakit/quill-plugin-remove-format
 ```
 
-`@zealakit/quill` is a peer dependency at `^1.0.0-beta.1`.
-
-## Public API
-
-| Export | Type | Description |
-| --- | --- | --- |
-| `removeFormat` | `QuillPluginFactory<RemoveFormatConfig>` | Plugin factory with `.configure()` and `.extend()`. |
-| `RemoveFormatConfig` | type | `{ includeBlocks?: boolean }` — default for the command argument. |
-| `RemoveFormatArgs` | type | `{ includeBlocks?: boolean }` — command argument. |
-| `REMOVABLE_MARKS` | `ReadonlySet<string>` | `bold`, `italic`, `underline`, `strike`, `code`, `color`, `background`. |
+Peers `@zealakit/quill` `^1.0.0-beta.1`.
 
 ## Usage
 
 ```ts
-import { createEditor, definePlugin } from "@zealakit/quill";
+import { createEditor } from "@zealakit/quill";
+import { paragraph } from "@zealakit/quill-plugin-paragraph";
 import { removeFormat } from "@zealakit/quill-plugin-remove-format";
 
-const paragraph = definePlugin(() => ({
-  name: "paragraph",
-  schema: {
-    nodes: { paragraph: { group: "block", content: "inline*", marks: "_" } },
-  },
-}));
-const editor = createEditor({ plugins: [paragraph(), removeFormat()] });
+const editor = createEditor({
+  plugins: [paragraph(), removeFormat({ includeBlocks: true })],
+});
+
 editor.commands.run("removeFormat.clear");
-editor.commands.run("removeFormat.clear", { includeBlocks: true });
 ```
 
-`removeFormat.clear`:
+## Options
 
-- removes every mark in `REMOVABLE_MARKS` from the selected text;
-- keeps `link` marks, inline atoms such as images, and every block type (`heading`,
-  `blockquote`, `list`, `table`, …);
-- on a collapsed caret clears `storedMarks` instead of rewriting text;
-- with `includeBlocks: true` reverts the selected `"block"` group nodes to `paragraph` when the
-  schema defines it.
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `includeBlocks` | `boolean` | `false` | Reverts selected blocks to `paragraph` as well. |
 
-The `includeBlocks` default can be baked into the plugin:
+The command argument wins over the configured default.
 
-```ts
-const withBlocks = removeFormat.configure({ includeBlocks: true });
-```
+## Commands
+
+| Command | Arguments | Description |
+| --- | --- | --- |
+| `removeFormat.clear` | `{ includeBlocks?: boolean }` | Drops inline marks in the selection and clears `storedMarks`. |
+
+The cleared marks are `bold`, `italic`, `underline`, `strike`, `code`, `color`, and
+`background`. `link` is deliberately preserved, and inline atoms are untouched. On a collapsed
+caret the command clears `storedMarks` only.
+
+## Toolbar metadata
+
+The plugin publishes `{ command: "removeFormat.clear", label: "Remove formatting", icon:
+"remove-format", group: "basic-styles" }`.
 
 ## License
 
-[MIT](https://github.com/zealakit/quill/blob/main/LICENSE) © Zealakit
+MIT © Zealakit
