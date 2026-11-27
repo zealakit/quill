@@ -1,5 +1,7 @@
 # @zealakit/quill-react
 
+[English](https://github.com/zealakit/quill/blob/main/packages/react/README.md) | [Tiếng Việt](https://github.com/zealakit/quill/blob/main/packages/react/README_VI.md) | [中文](https://github.com/zealakit/quill/blob/main/packages/react/README_CN.md)
+
 Headless rich text editor components and hooks for React. Provides the editing surface, toolbar,
 popover, dialog, and menu, built directly on `@zealakit/ui-engine`. You own visual styling.
 

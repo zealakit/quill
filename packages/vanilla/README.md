@@ -1,5 +1,7 @@
 # @zealakit/quill-vanilla
 
+[English](https://github.com/zealakit/quill/blob/main/packages/vanilla/README.md) | [Tiếng Việt](https://github.com/zealakit/quill/blob/main/packages/vanilla/README_VI.md) | [中文](https://github.com/zealakit/quill/blob/main/packages/vanilla/README_CN.md)
+
 Imperative attachment helpers for `@zealakit/quill` in plain JavaScript and TypeScript.
 Provides the document root, editing surface, toolbar, popover, dialog, and menu, built directly
 on `@zealakit/ui-engine`. You own visual styling.

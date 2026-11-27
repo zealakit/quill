@@ -1,6 +1,8 @@
 # Zealakit Quill
 
-A headless, accessible rich text editor for TypeScript, React, and vanilla JavaScript. Quill
+[English](https://github.com/zealakit/quill/blob/main/README.md) | [Tiếng Việt](https://github.com/zealakit/quill/blob/main/README_VI.md) | [中文](https://github.com/zealakit/quill/blob/main/README_CN.md)
+
+A headless, accessible rich text editor for TypeScript, React, Vue 3, Svelte 5, and vanilla JavaScript. Quill
 owns the document model, commands, plugins, and editing surface; you own every pixel of the
 styling.
 
@@ -10,6 +12,8 @@ styling.
   images, tables, clipboard, placeholders, and more.
 - `@zealakit/quill-react` — hooks and Base Components that render the editor, toolbar, popover,
   dialog, and menu in React.
+- `@zealakit/quill-vue` — composables and Base Components for Vue 3.
+- `@zealakit/quill-svelte` — rune readers and Base Components for Svelte 5.
 - `@zealakit/quill-vanilla` — `attachQuill*` helpers for imperative pages.
 
 Quill is not a full editor product. It ships no styles and renders no styled markup, so the
@@ -51,6 +55,8 @@ editing, and a Word paste pipeline are not implemented.
 | `@zealakit/quill-plugin-clipboard` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-clipboard/README.md) |
 | `@zealakit/quill-plugin-placeholder` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-placeholder/README.md) |
 | `@zealakit/quill-react` | React 18 / 19 | [README](https://github.com/zealakit/quill/blob/main/packages/react/README.md) |
+| `@zealakit/quill-vue` | Vue 3.5+ | [README](https://github.com/zealakit/quill/blob/main/packages/vue/README.md) |
+| `@zealakit/quill-svelte` | Svelte 5 | [README](https://github.com/zealakit/quill/blob/main/packages/svelte/README.md) |
 | `@zealakit/quill-vanilla` | Vanilla JavaScript | [README](https://github.com/zealakit/quill/blob/main/packages/vanilla/README.md) |
 
 Every package installs independently. Plugins peer `@zealakit/quill`; adapters peer the core
@@ -65,30 +71,43 @@ pnpm add @zealakit/quill @zealakit/quill-plugin-paragraph @zealakit/quill-plugin
 # React adapter
 pnpm add @zealakit/quill-react react react-dom
 
+# Vue 3 adapter
+pnpm add @zealakit/quill-vue vue
+
+# Svelte 5 adapter
+pnpm add @zealakit/quill-svelte svelte
+
 # Vanilla adapter
 pnpm add @zealakit/quill-vanilla
 ```
 
 ## Examples
 
-The repository ships two runnable examples: [React](https://github.com/zealakit/quill/tree/main/examples/react)
-and [vanilla](https://github.com/zealakit/quill/tree/main/examples/vanilla).
+The repository ships five runnable examples: [Vanilla](https://github.com/zealakit/quill/tree/main/examples/vanilla),
+[React](https://github.com/zealakit/quill/tree/main/examples/react),
+[Vue](https://github.com/zealakit/quill/tree/main/examples/vue),
+[Svelte](https://github.com/zealakit/quill/tree/main/examples/svelte), and
+[Next.js](https://github.com/zealakit/quill/tree/main/examples/nextjs).
 
 ```bash
 pnpm install --offline
-pnpm dev:react
 pnpm dev:vanilla
+pnpm dev:react
+pnpm dev:vue
+pnpm dev:svelte
+pnpm dev:nextjs
 ```
 
 Phase 2 adds a floating selection toolbar (`QuillBubble` / `attachQuillBubble`), interactive
 image resize, table column resize, and engine-backed modal backgrounds.
 
-Both examples build with `pnpm --filter @zealakit/quill-react-example build` and
-`pnpm --filter @zealakit/quill-vanilla-example build`.
+All examples build with `pnpm --filter "./examples/**" build`.
 
 ## Agent Skills
 
 - [Quill for React](https://github.com/zealakit/quill/blob/main/skills/quill-react.md)
+- [Quill for Vue](https://github.com/zealakit/quill/blob/main/skills/quill-vue.md)
+- [Quill for Svelte](https://github.com/zealakit/quill/blob/main/skills/quill-svelte.md)
 - [Quill for Vanilla JavaScript](https://github.com/zealakit/quill/blob/main/skills/quill-vanilla.md)
 
 ## License

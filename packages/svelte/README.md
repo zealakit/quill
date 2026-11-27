@@ -1,5 +1,7 @@
 # @zealakit/quill-svelte
 
+[English](https://github.com/zealakit/quill/blob/main/packages/svelte/README.md) | [Tiếng Việt](https://github.com/zealakit/quill/blob/main/packages/svelte/README_VI.md) | [中文](https://github.com/zealakit/quill/blob/main/packages/svelte/README_CN.md)
+
 Headless, accessible rich text editor Base Components and Svelte 5 rune helpers built on `@zealakit/quill` and `@zealakit/ui-engine`.
 
 > **Note**

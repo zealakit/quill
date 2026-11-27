@@ -1,5 +1,7 @@
 # @zealakit/quill-vue
 
+[English](https://github.com/zealakit/quill/blob/main/packages/vue/README.md) | [Tiếng Việt](https://github.com/zealakit/quill/blob/main/packages/vue/README_VI.md) | [中文](https://github.com/zealakit/quill/blob/main/packages/vue/README_CN.md)
+
 Headless, accessible rich text editor Base Components and composables for Vue 3, built on `@zealakit/quill` and `@zealakit/ui-engine`.
 
 > **Note**
