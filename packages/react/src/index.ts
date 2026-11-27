@@ -1,1 +1,70 @@
-export {};
+/**
+ * `@zealakit/quill-react` — React Base Components for `@zealakit/quill`.
+ *
+ * Hooks create or observe an editor created outside React; the Base Components
+ * render the editing surface and toolbar, and the engine wrappers build floating
+ * UI directly on `@zealakit/ui-engine` (`Spec §19.2`, `Q-B7`). No component
+ * creates an editor during render and no markup is injected as an HTML string.
+ */
+
+export {
+  createQuillEditor,
+  useQuillCommand,
+  useQuillEditable,
+  useQuillSelection,
+  useQuillState,
+} from "./hooks.js";
+export type {
+  QuillCommandHandle,
+  QuillEditorRef,
+  QuillSelector,
+} from "./hooks.js";
+
+export { Quill } from "./components/quill.js";
+export type { QuillProps } from "./components/quill.js";
+export { QuillContent } from "./components/quill-content.js";
+export type { QuillContentProps } from "./components/quill-content.js";
+export {
+  QuillToolbar,
+  QuillToolbarButton,
+  QuillToolbarGroup,
+  QuillToolbarSeparator,
+} from "./components/toolbar.js";
+export type {
+  QuillToolbarButtonProps,
+  QuillToolbarGroupProps,
+  QuillToolbarProps,
+  QuillToolbarSeparatorProps,
+} from "./components/toolbar.js";
+export { QuillPopover } from "./components/popover.js";
+export type { QuillPopoverProps } from "./components/popover.js";
+export { QuillDialog } from "./components/dialog.js";
+export type { QuillDialogProps } from "./components/dialog.js";
+export { QuillMenu, QuillMenuItem } from "./components/menu.js";
+export type { QuillMenuItemProps, QuillMenuProps } from "./components/menu.js";
+export type {
+  QuillElementProps,
+  QuillElementRenderProps,
+} from "./element-props.js";
+
+export type {
+  CommandBus,
+  CommandSpec,
+  CommandStateSnapshot,
+  ContentMatch,
+  CreateEditorOptions,
+  DocumentJSON,
+  Editor,
+  EditorState,
+  Mark,
+  MarkSpec,
+  NodeSpec,
+  PluginDefinition,
+  PluginRegistry,
+  Point,
+  QuillNode,
+  QuillPlugin,
+  Schema,
+  Selection,
+  ToolbarItemSpec,
+} from "@zealakit/quill";

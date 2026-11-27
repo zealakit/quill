@@ -1,0 +1,360 @@
+:root {
+  color-scheme: light;
+  --border: #d4d4d8;
+  --muted: #52525b;
+  --accent: #2563eb;
+  --surface: #ffffff;
+  --page: #f8fafc;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: #18181b;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.5;
+}
+
+.app {
+  margin: 0 auto;
+  max-width: 980px;
+  padding: 32px 20px 80px;
+}
+
+.intro h1 {
+  margin: 0 0 4px;
+  font-size: 28px;
+}
+
+.intro p {
+  margin: 0 0 24px;
+  color: var(--muted);
+}
+
+.quill {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 6%);
+}
+
+.quill[data-focused] {
+  border-color: var(--accent);
+}
+
+.quill-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-radius: 12px 12px 0 0;
+}
+
+.quill-toolbar[data-stuck] {
+  box-shadow: 0 6px 16px rgb(15 23 42 / 10%);
+}
+
+.quill-toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+
+.quill-toolbar-button,
+.quill-toolbar-trigger,
+.read-only-toggle {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.quill-toolbar-button:hover,
+.quill-toolbar-trigger:hover,
+.read-only-toggle:hover {
+  background: #f1f5f9;
+}
+
+.quill-toolbar-button[data-active] {
+  background: #dbeafe;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+.quill-toolbar-button[aria-disabled="true"],
+.quill-toolbar-button[data-disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.quill-toolbar-button:focus-visible,
+.quill-toolbar-trigger:focus-visible,
+.read-only-toggle:focus-visible,
+.swatch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.quill-toolbar-separator {
+  width: 1px;
+  height: 22px;
+  margin: 0 4px;
+  background: var(--border);
+}
+
+.quill-toolbar-sentinel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.read-only-toggle {
+  border-color: var(--border);
+  font-size: 12px;
+  padding: 0 10px;
+}
+
+.read-only-toggle[aria-pressed="true"] {
+  background: #fef3c7;
+  border-color: #fcd34d;
+}
+
+.quill-content {
+  min-height: 260px;
+  padding: 20px 22px 28px;
+  outline: none;
+  border-radius: 0 0 12px 12px;
+}
+
+.quill-content:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.quill-content[data-empty]::before {
+  content: attr(data-placeholder);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.quill-content h1,
+.quill-content h2,
+.quill-content h3 {
+  line-height: 1.25;
+}
+
+.quill-content blockquote {
+  margin: 12px 0;
+  padding: 4px 0 4px 16px;
+  border-left: 3px solid var(--border);
+  color: var(--muted);
+}
+
+.quill-content pre {
+  overflow-x: auto;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+.quill-content code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: #f1f5f9;
+  font-size: 0.92em;
+}
+
+.quill-content pre code {
+  padding: 0;
+  background: transparent;
+}
+
+.quill-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+}
+
+.quill-content td,
+.quill-content th {
+  border: 1px solid var(--border);
+  padding: 6px 8px;
+  vertical-align: top;
+}
+
+.quill-content th {
+  background: #f8fafc;
+  text-align: left;
+}
+
+.quill-content img {
+  max-width: 100%;
+  height: auto;
+}
+
+.quill-popover,
+.quill-menu,
+.quill-dialog {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 16px 40px rgb(15 23 42 / 18%);
+}
+
+.quill-dialog {
+  width: min(440px, calc(100vw - 32px));
+}
+
+.quill-dialog h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(7, 26px);
+  gap: 4px;
+}
+
+.swatch {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.popover-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.popover-actions button,
+.popover-action,
+.quill-menu-item {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.popover-actions button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.popover-action {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.quill-menu {
+  min-width: 200px;
+  padding: 6px;
+}
+
+.quill-menu-item {
+  display: block;
+  width: 100%;
+  border-color: transparent;
+}
+
+.quill-menu-item[data-highlighted],
+.quill-menu-item:hover {
+  background: #eff6ff;
+}
+
+.quill-menu-item[data-disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.field input {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  color: #18181b;
+}
+
+.status {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.inspector {
+  margin-top: 32px;
+}
+
+.inspector h2 {
+  font-size: 18px;
+}
+
+.inspector h3 {
+  margin: 16px 0 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.inspector pre {
+  max-height: 280px;
+  overflow: auto;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+
+@media (width <= 640px) {
+  .quill-toolbar {
+    position: static;
+  }
+}
