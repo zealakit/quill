@@ -151,6 +151,29 @@ test("inverses hold for a nested blockquote and a heading", () => {
   assertInverse(withItems, { kind: "join", nodeIdA: "a", nodeIdB: "b" });
 });
 
+test("lift uses the wrapper position, not the child position", () => {
+  const doc = createNode("doc", {
+    id: "root",
+    content: [
+      block("paragraph", "before", "keep"),
+      createNode("blockquote", {
+        id: "quote",
+        content: [block("paragraph", "a", "one"), block("paragraph", "b", "two")],
+      }),
+    ],
+  });
+  const applied = applyStep(doc, { kind: "lift", from: at(doc, "a", 0), to: at(doc, "a", 0) }, context);
+  assert.equal(applied.ok, true);
+  if (!applied.ok) {
+    return;
+  }
+  assert.deepEqual(
+    applied.doc.content.map((child) => child.id),
+    ["before", "a", "b"],
+    "the sibling before the wrapper survives and the wrapper's children come after it",
+  );
+});
+
 test("[QL2xxx] a schema violation rolls the whole transaction back", () => {
   const doc = sampleDoc();
   const state = createInitialState(schema, doc);

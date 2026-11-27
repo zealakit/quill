@@ -862,9 +862,11 @@ export function applyStep(
             error: new QuillError(QUILL_ERROR.invalidStep, "Nothing to lift"),
           };
         }
+        // `grandparent.index` is the wrapper's position inside the grandparent;
+        // `parent.index` is the lifted block's position inside the wrapper.
         const lifted = replaceNodeContent(
           grandparent.node,
-          parent.index,
+          grandparent.index,
           1,
           parent.node.content,
         );
