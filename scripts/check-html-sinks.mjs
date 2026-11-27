@@ -31,6 +31,12 @@ const ALLOW_LIST = [
     reason:
       "NS8 inert DOMParser on a detached document; the result is HtmlNode[], never an element",
   },
+  {
+    file: "packages/quill/src/sanitize/html-sanitizer.ts",
+    rule: "srcdoc",
+    reason:
+      "NS9 blocklist literal: the sanitizer has to name the attribute it removes",
+  },
 ];
 
 const RULES = [

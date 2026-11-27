@@ -96,3 +96,24 @@ export type {
   HtmlTextNode,
   SanitizeContribution,
 } from "./sanitize/types.js";
+export type {
+  SanitizePolicy,
+  SanitizePolicyOptions,
+  SanitizeResult,
+} from "./sanitize/types.js";
+export { isSafeUrl, sanitizeUrl } from "./sanitize/url.js";
+export type { SanitizeUrlOptions, SanitizeUrlResult } from "./sanitize/url.js";
+export {
+  createSanitizePolicy,
+  FORBIDDEN_ATTR_PREFIX,
+  FORBIDDEN_TAGS,
+  sanitizeHtmlTree,
+} from "./sanitize/html-sanitizer.js";
+export {
+  DEFAULT_JSON_LIMITS,
+  validateDocumentJSON,
+} from "./sanitize/json-validator.js";
+export type {
+  JsonLimits,
+  ValidateDocumentOptions,
+} from "./sanitize/json-validator.js";
