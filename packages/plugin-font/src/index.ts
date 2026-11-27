@@ -311,12 +311,25 @@ function createSetCommand(
       if (state.selection.kind !== "text" && state.selection.kind !== "all") {
         return false;
       }
+      // A toolbar button asks without args: it can run as long as a selection
+      // exists, even when no colour is preselected.
+      if (args === undefined) {
+        return true;
+      }
       const value = resolveColorArg(args, type);
       return value !== null && isAllowed(value, palette, allowCustom);
     },
-    isActive(state): boolean {
+    isActive(state, args): boolean {
       const schema = schemaOf();
-      return schema !== null && activeMarkValue(state, schema, type) !== null;
+      if (schema === null) {
+        return false;
+      }
+      const active = activeMarkValue(state, schema, type);
+      if (args === undefined) {
+        return active !== null;
+      }
+      const requested = resolveColorArg(args, type);
+      return requested !== null && active === requested;
     },
     value(state): string | null {
       const schema = schemaOf();

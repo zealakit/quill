@@ -21,31 +21,99 @@ const EMPTY: CommandStateSnapshot = {
   value: null,
 };
 
-function selectionKey(state: EditorState): string {
-  const selection = state.selection;
-  switch (selection.kind) {
-    case "text":
-      return `t:${selection.anchor.blockId}:${selection.anchor.offset}:${selection.focus.blockId}:${selection.focus.offset}`;
-    case "node":
-      return `n:${selection.nodeId}`;
-    case "cell":
-      return `c:${selection.tableId}:${selection.anchorCellId}:${selection.focusCellId}`;
-    case "all":
-      return "all";
+/**
+ * Deterministic key for command arguments: an inline `{ level: 2 }` object is the
+ * same key on every render, so subscriptions and snapshots cannot thrash.
+ */
+export function stableArgsKey(args: unknown): string {
+  if (args === undefined) {
+    return "";
   }
+  const visit = (value: unknown): string => {
+    if (value === null) {
+      return "null";
+    }
+    const type = typeof value;
+    if (type === "symbol" || type === "function") {
+      return type;
+    }
+    if (type !== "object") {
+      return JSON.stringify(value) ?? String(value);
+    }
+    if (Array.isArray(value)) {
+      return `[${value.map((entry) => visit(entry)).join(",")}]`;
+    }
+    const record = value as Record<string, unknown>;
+    return `{${Object.keys(record)
+      .sort()
+      .map((key) => `${key}:${visit(record[key])}`)
+      .join(",")}}`;
+  };
+  return visit(args);
+}
+
+type SubscriptionBucket = {
+  readonly name: string;
+  readonly args: unknown;
+  readonly listeners: Set<() => void>;
+  last: CommandStateSnapshot;
+};
+
+function sameSnapshot(
+  a: CommandStateSnapshot,
+  b: CommandStateSnapshot,
+): boolean {
+  return (
+    a.active === b.active &&
+    a.disabled === b.disabled &&
+    Object.is(a.value, b.value)
+  );
 }
 
 /**
- * `Spec §6` command bus. Snapshot state is cached per `(version, selection)` so 40
- * toolbar buttons never recompute when nothing changed, and `subscribeState` fires
- * only for the command whose `{ active, disabled, value }` actually changed.
+ * `Spec §6` command bus, now argument-aware. Snapshot state is cached per
+ * `(name, args)` and invalidated as soon as the store publishes a **new state
+ * object** — which covers `version`, `storedMarks`, `readOnly` and selection
+ * changes alike — and `subscribeState(name, listener, args)` is keyed by the same
+ * `(name, args)` pair so H1 and H2 never share a snapshot.
  */
-export function createCommandBus(
-  options: CommandBusOptions,
-): CommandBus & { refresh: () => void } {
+export function createCommandBus(options: CommandBusOptions): CommandBus & {
+  refresh: () => void;
+} {
   const cache = new Map<string, CommandStateSnapshot>();
-  const listeners = new Map<string, Set<() => void>>();
-  const last = new Map<string, CommandStateSnapshot>();
+  let cachedState: EditorState | null = null;
+  const subscriptions = new Map<string, SubscriptionBucket>();
+
+  const keyOf = (name: string, args: unknown): string =>
+    `${name}::${stableArgsKey(args)}`;
+
+  const snapshotOf = (name: string, args: unknown): CommandStateSnapshot => {
+    const state = options.getState();
+    if (state !== cachedState) {
+      // A new state object covers version/storedMarks/readOnly/selection; the
+      // previous cache is worthless and would otherwise grow forever.
+      cache.clear();
+      cachedState = state;
+    }
+    const key = keyOf(name, args);
+    const cached = cache.get(key);
+    if (cached !== undefined) {
+      return cached;
+    }
+    const spec = options.commands.get(name);
+    const snapshot: CommandStateSnapshot =
+      spec === undefined
+        ? EMPTY
+        : {
+            active:
+              spec.isActive === undefined ? false : spec.isActive(state, args),
+            disabled:
+              spec.canRun === undefined ? false : !spec.canRun(state, args),
+            value: spec.value === undefined ? null : spec.value(state, args),
+          };
+    cache.set(key, snapshot);
+    return snapshot;
+  };
 
   const bus: CommandBus & { refresh: () => void } = {
     run(name, args) {
@@ -95,7 +163,6 @@ export function createCommandBus(
         },
         dispatch() {
           const captured: Transaction[] = [];
-          let selector: Transaction | undefined;
           for (const entry of queue) {
             const spec = options.commands.get(entry.name);
             if (spec === undefined) {
@@ -120,13 +187,11 @@ export function createCommandBus(
             );
             if (result instanceof Promise) {
               result.catch(() => undefined);
-              selector = captured[captured.length - 1];
               continue;
             }
             if (!result) {
               return false;
             }
-            selector = captured[captured.length - 1];
           }
           if (captured.length === 0) {
             return true;
@@ -143,59 +208,43 @@ export function createCommandBus(
               : { selection: lastSelection }),
             meta: { origin: "command" },
           };
-          void selector;
           return options.dispatch(merged);
         },
       };
       return chain;
     },
-    getState(name) {
-      const state = options.getState();
-      const key = `${name}|${state.version}|${selectionKey(state)}`;
-      const cached = cache.get(key);
-      if (cached !== undefined) {
-        return cached;
-      }
-      const spec = options.commands.get(name);
-      if (spec === undefined) {
-        return EMPTY;
-      }
-      const snapshot: CommandStateSnapshot = {
-        active: spec.isActive === undefined ? false : spec.isActive(state),
-        disabled: spec.canRun === undefined ? false : !spec.canRun(state),
-        value: spec.value === undefined ? null : spec.value(state),
-      };
-      cache.set(key, snapshot);
-      return snapshot;
+    getState(name, args) {
+      return snapshotOf(name, args);
     },
-    subscribeState(name, listener) {
-      const set = listeners.get(name) ?? new Set<() => void>();
-      set.add(listener);
-      listeners.set(name, set);
-      if (!last.has(name)) {
-        last.set(name, bus.getState(name));
-      }
+    subscribeState(name, listener, args) {
+      const key = keyOf(name, args);
+      const existing = subscriptions.get(key);
+      const bucket: SubscriptionBucket = existing ?? {
+        name,
+        args,
+        listeners: new Set<() => void>(),
+        last: snapshotOf(name, args),
+      };
+      bucket.listeners.add(listener);
+      subscriptions.set(key, bucket);
       return () => {
-        set.delete(listener);
+        bucket.listeners.delete(listener);
+        if (bucket.listeners.size === 0) {
+          subscriptions.delete(key);
+        }
       };
     },
     refresh() {
-      for (const [name, set] of listeners) {
-        if (set.size === 0) {
+      for (const bucket of Array.from(subscriptions.values())) {
+        if (bucket.listeners.size === 0) {
           continue;
         }
-        const snapshot = bus.getState(name);
-        const previous = last.get(name);
-        if (
-          previous !== undefined &&
-          previous.active === snapshot.active &&
-          previous.disabled === snapshot.disabled &&
-          Object.is(previous.value, snapshot.value)
-        ) {
+        const snapshot = snapshotOf(bucket.name, bucket.args);
+        if (sameSnapshot(bucket.last, snapshot)) {
           continue;
         }
-        last.set(name, snapshot);
-        for (const listener of Array.from(set)) {
+        bucket.last = snapshot;
+        for (const listener of Array.from(bucket.listeners)) {
           listener();
         }
       }

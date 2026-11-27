@@ -51,7 +51,11 @@ test("indent.increase and indent.decrease step the indent attribute", () => {
   assert.equal(firstBlock(editor).attrs["indent"], 1);
   assert.equal(editor.getHTML(), '<p data-indent="1">x</p>');
   assert.equal(editor.commands.getState("indent.increase").value, 1);
-  assert.equal(editor.commands.getState("indent.increase").active, true);
+  assert.equal(
+    editor.commands.getState("indent.increase").active,
+    false,
+    "indent is an action, never an active mode",
+  );
 
   assert.equal(editor.commands.run("indent.increase"), true);
   assert.equal(firstBlock(editor).attrs["indent"], 2);

@@ -11,7 +11,11 @@ import {
   useRef,
   useState,
 } from "react";
-import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
+import type {
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
+  ReactNode,
+} from "react";
 import { getTopLayer } from "@zealakit/ui-engine";
 import { createRovingFocus } from "@zealakit/ui-engine/keyboard";
 import type { RovingFocusHandle } from "@zealakit/ui-engine/keyboard";
@@ -230,10 +234,11 @@ export function QuillToolbarButton(props: QuillToolbarButtonProps) {
     style,
     onClick,
     onPointerDown,
+    onMouseDown,
     ...rest
   } = props;
   const { editor } = useQuillContext("QuillToolbarButton");
-  const state = useQuillCommand(editor, command);
+  const state = useQuillCommand(editor, command, args);
   const mergedRef = useMergedRef<HTMLElement>(props.ref);
 
   const handlePointerDown = mergeEventHandlers<ReactPointerEvent<HTMLElement>>(
@@ -241,6 +246,16 @@ export function QuillToolbarButton(props: QuillToolbarButtonProps) {
     (event) => {
       // Keep focus (and the editor selection) where it is.
       event.preventDefault();
+    },
+  );
+
+  const handleMouseDown = mergeEventHandlers<ReactMouseEvent<HTMLElement>>(
+    onMouseDown,
+    (event) => {
+      // Mouse users focus on mousedown; preventing it keeps the selection alive.
+      if (event.button === 0) {
+        event.preventDefault();
+      }
     },
   );
 
@@ -274,6 +289,7 @@ export function QuillToolbarButton(props: QuillToolbarButtonProps) {
     ...(handlePointerDown === undefined
       ? {}
       : { onPointerDown: handlePointerDown }),
+    ...(handleMouseDown === undefined ? {} : { onMouseDown: handleMouseDown }),
     ...(handleClick === undefined ? {} : { onClick: handleClick }),
   };
   // A toolbar item is a native button unless the caller supplies another element;

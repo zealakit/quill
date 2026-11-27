@@ -1,5 +1,11 @@
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
-import { createEditor } from "@zealakit/quill";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { createEditor, stableArgsKey } from "@zealakit/quill";
 import type {
   CreateEditorOptions,
   Editor,
@@ -96,20 +102,39 @@ export type QuillCommandHandle = {
 export function useQuillCommand(
   editor: Editor,
   name: string,
+  args?: unknown,
 ): QuillCommandHandle {
+  // `args={{ level: 2 }}` is a new object on every render; key it structurally so
+  // the subscription and snapshot stay stable across renders.
+  const argsKey = stableArgsKey(args);
+  // Adjusting state during render is the supported React pattern for derived
+  // state, and it keeps an inline `args={{ level: 2 }}` structurally stable
+  // without reading or writing a ref during render.
+  const [stable, setStable] = useState<{
+    readonly key: string;
+    readonly args: unknown;
+  }>(() => ({ key: argsKey, args }));
+  if (stable.key !== argsKey) {
+    setStable({ key: argsKey, args });
+  }
+  const memoArgs = stable.key === argsKey ? stable.args : args;
   const subscribe = useCallback(
     (onStoreChange: () => void) =>
-      editor.commands.subscribeState(name, onStoreChange),
-    [editor, name],
+      editor.commands.subscribeState(name, onStoreChange, memoArgs),
+    [editor, name, memoArgs],
   );
   const getSnapshot = useCallback(
-    () => editor.commands.getState(name),
-    [editor, name],
+    () => editor.commands.getState(name, memoArgs),
+    [editor, name, memoArgs],
   );
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   const run = useCallback(
-    (args?: unknown) => editor.commands.run(name, args),
-    [editor, name],
+    (overrideArgs?: unknown) =>
+      editor.commands.run(
+        name,
+        overrideArgs === undefined ? memoArgs : overrideArgs,
+      ),
+    [editor, name, memoArgs],
   );
   return {
     run,

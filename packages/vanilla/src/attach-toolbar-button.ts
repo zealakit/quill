@@ -53,7 +53,7 @@ export function attachQuillToolbarButton(
 
   let destroyed = false;
   const sync = (): void => {
-    const state = editor.commands.getState(command);
+    const state = editor.commands.getState(command, args);
     button.setAttribute("aria-pressed", state.active ? "true" : "false");
     // The state is mirrored explicitly (never the native `disabled` attribute) so
     // roving focus can still reach a disabled item and assistive tech announces it.
@@ -61,20 +61,27 @@ export function attachQuillToolbarButton(
     setDataFlag(button, "data-active", state.active);
     setDataFlag(button, "data-disabled", state.disabled);
   };
-  const unsubscribe = editor.commands.subscribeState(command, sync);
+  const unsubscribe = editor.commands.subscribeState(command, sync, args);
   sync();
 
   const onPointerDown = (event: PointerEvent): void => {
     // Keep focus (and the editor selection) where it is.
     event.preventDefault();
   };
+  const onMouseDown = (event: MouseEvent): void => {
+    // Mouse users focus on mousedown; preventing it keeps the selection alive.
+    if (event.button === 0) {
+      event.preventDefault();
+    }
+  };
   const onClick = (): void => {
-    if (destroyed || editor.commands.getState(command).disabled) {
+    if (destroyed || editor.commands.getState(command, args).disabled) {
       return;
     }
     editor.commands.run(command, args);
   };
   button.addEventListener("pointerdown", onPointerDown);
+  button.addEventListener("mousedown", onMouseDown);
   button.addEventListener("click", onClick);
   refreshToolbar(editor);
 
@@ -85,6 +92,7 @@ export function attachQuillToolbarButton(
     destroyed = true;
     unsubscribe();
     button.removeEventListener("pointerdown", onPointerDown);
+    button.removeEventListener("mousedown", onMouseDown);
     button.removeEventListener("click", onClick);
     restoreAttributes();
   };

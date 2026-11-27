@@ -265,9 +265,20 @@ export const alignment = definePlugin<AlignmentConfig>((config) => {
           }
           return apply(context, align);
         },
-        isActive: (state) => {
-          const align = currentAlign(state);
-          return align !== null && align !== "left";
+        isActive: (state, args) => {
+          const current = currentAlign(state) ?? "left";
+          if (args === undefined) {
+            return current !== "left";
+          }
+          const requested =
+            typeof args === "object" && args !== null
+              ? (args as { readonly align?: unknown }).align
+              : undefined;
+          return (
+            isAlignment(requested) &&
+            allowed.has(requested) &&
+            current === requested
+          );
         },
         value: (state) => currentAlign(state),
       },
@@ -275,9 +286,9 @@ export const alignment = definePlugin<AlignmentConfig>((config) => {
         run(context) {
           return apply(context, "left");
         },
-        isActive: (state) => {
-          const align = currentAlign(state);
-          return align !== null && align !== "left";
+        isActive: () => false,
+        canRun(state) {
+          return (currentAlign(state) ?? "left") !== "left";
         },
         value: (state) => currentAlign(state),
       },

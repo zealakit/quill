@@ -9,11 +9,13 @@
  */
 
 import {
+  activeMarksAtPoint,
   collectBlockPositions,
   createTransaction,
   definePlugin,
   nodeSize,
   pointToPos,
+  posToPoint,
 } from "@zealakit/quill";
 import type {
   CommandSpec,
@@ -236,24 +238,18 @@ function inlineRuns(state: EditorState, schema: Schema): readonly InlineRun[] {
   return runs;
 }
 
-/** `Spec §6`: the marks a collapsed caret would carry into typed text. */
+/**
+ * `Spec §6`: the marks a collapsed caret would carry into typed text. Delegates
+ * to the shared `activeMarksAtPoint`, so the toolbar and `insertText` agree
+ * exactly — including dropping a non-inclusive link at its trailing edge.
+ */
 export function caretMarks(
   state: EditorState,
   schema: Schema,
   caret: number,
 ): readonly Mark[] {
-  const runs = inlineRuns(state, schema);
-  const containing = runs.find((run) => run.start <= caret && caret < run.end);
-  if (containing !== undefined) {
-    return containing.marks;
-  }
-  for (let index = runs.length - 1; index >= 0; index -= 1) {
-    const run = runs[index];
-    if (run !== undefined && run.end <= caret) {
-      return run.marks;
-    }
-  }
-  return runs[0]?.marks ?? [];
+  const point = posToPoint(state.doc, caret, schema);
+  return activeMarksAtPoint(state.doc, point, schema);
 }
 
 function hasMark(marks: readonly Mark[], type: string): boolean {

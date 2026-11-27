@@ -17,8 +17,8 @@ export type CommandSpec = {
     args?: unknown,
   ) => boolean | Promise<boolean>;
   readonly canRun?: (state: EditorState, args?: unknown) => boolean;
-  readonly isActive?: (state: EditorState) => boolean;
-  readonly value?: (state: EditorState) => unknown;
+  readonly isActive?: (state: EditorState, args?: unknown) => boolean;
+  readonly value?: (state: EditorState, args?: unknown) => unknown;
 };
 
 export type CommandStateSnapshot = {
@@ -32,8 +32,12 @@ export type CommandBus = {
   readonly run: (name: string, args?: unknown) => boolean;
   readonly can: (name: string, args?: unknown) => boolean;
   readonly chain: () => CommandChain;
-  readonly getState: (name: string) => CommandStateSnapshot;
-  readonly subscribeState: (name: string, listener: () => void) => () => void;
+  readonly getState: (name: string, args?: unknown) => CommandStateSnapshot;
+  readonly subscribeState: (
+    name: string,
+    listener: () => void,
+    args?: unknown,
+  ) => () => void;
 };
 
 /** A chain runs several commands as one transaction and one history step. */

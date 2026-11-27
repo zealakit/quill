@@ -246,14 +246,23 @@ export const indent = definePlugin<IndentConfig>((config) => {
         run(context) {
           return step(context, 1);
         },
-        isActive: (state) => (valueOf(state) ?? 0) > 0,
+        canRun(state) {
+          const value = valueOf(state);
+          return value !== null && value < maxIndent;
+        },
+        // Indent is an action, never a mode: it must not highlight as active.
+        isActive: () => false,
         value: valueOf,
       },
       "indent.decrease": {
         run(context) {
           return step(context, -1);
         },
-        isActive: (state) => (valueOf(state) ?? 0) > 0,
+        canRun(state) {
+          const value = valueOf(state);
+          return value !== null && value > 0;
+        },
+        isActive: () => false,
         value: valueOf,
       },
     },

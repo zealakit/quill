@@ -187,8 +187,16 @@ export const heading = definePlugin<HeadingConfig>((config) => {
           const level = resolveLevel(args);
           return level !== null && isAllowed(level);
         },
-        isActive(state) {
-          return selectedBlockOfState(state)?.type === "heading";
+        isActive(state, args) {
+          const block = selectedBlockOfState(state);
+          if (block?.type !== "heading") {
+            return false;
+          }
+          if (args === undefined) {
+            return true;
+          }
+          const target = resolveLevel(args);
+          return target !== null && Number(block.attrs["level"]) === target;
         },
         value(state) {
           const block = selectedBlockOfState(state);
@@ -232,8 +240,16 @@ export const heading = definePlugin<HeadingConfig>((config) => {
           const level = resolveLevel(args);
           return level !== null && isAllowed(level);
         },
-        isActive(state) {
-          return selectedBlockOfState(state)?.type === "heading";
+        isActive(state, args) {
+          const block = selectedBlockOfState(state);
+          if (block?.type !== "heading") {
+            return false;
+          }
+          if (args === undefined) {
+            return true;
+          }
+          const target = resolveLevel(args);
+          return target !== null && Number(block.attrs["level"]) === target;
         },
         value(state) {
           const block = selectedBlockOfState(state);

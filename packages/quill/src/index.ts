@@ -62,7 +62,7 @@ export type {
   StateListener,
   StoreOptions,
 } from "./model/store.js";
-export { createCommandBus } from "./commands/command-bus.js";
+export { createCommandBus, stableArgsKey } from "./commands/command-bus.js";
 export type { CommandBusOptions } from "./commands/command-bus.js";
 export type {
   CommandBus,
