@@ -117,3 +117,18 @@ export type {
   JsonLimits,
   ValidateDocumentOptions,
 } from "./sanitize/json-validator.js";
+export {
+  parseHtmlNodes,
+  decodeHtmlEntities,
+} from "./convert/node-html-parser.js";
+export { repairDocument, upcastHtml, upcastInline } from "./convert/upcast.js";
+export type { UpcastOptions } from "./convert/upcast.js";
+export {
+  downcastDoc,
+  escapeAttr,
+  escapeHtml,
+  serializeJSON,
+} from "./convert/downcast.js";
+export { createEditor } from "./editor.js";
+export type { CreateEditorOptions, Editor } from "./editor.js";
+export type { MarkDowncastRule } from "./plugins/types.js";

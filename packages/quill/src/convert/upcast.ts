@@ -1,0 +1,508 @@
+/**
+ * HTML → model upcast (`Spec §7.1`–`7.2`, `FR-8.5`).
+ *
+ * The pipeline is: sanitize the parsed tree with the plugin-contributed policy →
+ * match the registry's `upcast` rules by priority → unwrap anything unmatched →
+ * attach marks and paste rules to text → normalize text → schema-repair the result.
+ *
+ * Pure and DOM-free: it consumes `HtmlNode[]`, so the same code runs in Node, in a
+ * browser, and during SSR (`AC-10`). A mark is a model concept, not an HTML one, so
+ * `pasteRules` are applied while text is converted rather than to the tree.
+ */
+
+import { createNodeIdGenerator } from "../model/id-gen.js";
+import { createNode, createTextNode, marksEqual } from "../model/node.js";
+import type { Schema } from "../model/schema.js";
+import type { Mark, NodeId, QuillNode } from "../model/types.js";
+import type { PluginRegistry } from "../plugins/registry.js";
+import type { PasteRule, UpcastRule } from "../plugins/types.js";
+import {
+  createSanitizePolicy,
+  sanitizeHtmlTree,
+} from "../sanitize/html-sanitizer.js";
+import type {
+  HtmlElementNode,
+  HtmlNode,
+  SanitizeContribution,
+} from "../sanitize/types.js";
+
+export type UpcastOptions = {
+  /** Lets `img[src]` accept a raster `data:` URL (`[NS9]`). Default `false`. */
+  readonly allowDataImage?: boolean;
+  /** Id source for every block, inline atom and the doc node. */
+  readonly nextId?: () => NodeId;
+};
+
+type UpcastContext = {
+  readonly schema: Schema;
+  readonly nextId: () => NodeId;
+  /** First rule per tag wins; the registry already sorted them by priority. */
+  readonly rules: ReadonlyMap<string, UpcastRule>;
+  /** Sticky, per-rule copies so matching never mutates a plugin regex. */
+  readonly pasteRules: readonly {
+    readonly rule: PasteRule;
+    readonly pattern: RegExp;
+  }[];
+};
+
+function stickyCopy(pattern: RegExp): RegExp {
+  const flags = pattern.flags.replace(/[gy]/g, "");
+  return new RegExp(pattern.source, `${flags}y`);
+}
+
+function createContext(
+  registry: PluginRegistry,
+  options: UpcastOptions,
+): UpcastContext {
+  const rules = new Map<string, UpcastRule>();
+  for (const rule of registry.upcast) {
+    const tag = rule.tag.toLowerCase();
+    if (!rules.has(tag)) {
+      rules.set(tag, rule);
+    }
+  }
+  return {
+    schema: registry.schema,
+    nextId: options.nextId ?? createNodeIdGenerator(),
+    rules,
+    pasteRules: registry.pasteRules.map((rule) => ({
+      rule,
+      pattern: stickyCopy(rule.pattern),
+    })),
+  };
+}
+
+function sanitizeContributions(
+  registry: PluginRegistry,
+): readonly SanitizeContribution[] {
+  const contributions: SanitizeContribution[] = [];
+  for (const plugin of registry.plugins) {
+    const contribution = plugin.definition.sanitize;
+    if (contribution !== undefined) {
+      contributions.push(contribution);
+    }
+  }
+  return contributions;
+}
+
+function sanitize(
+  nodes: readonly HtmlNode[],
+  registry: PluginRegistry,
+  options: UpcastOptions,
+): readonly HtmlNode[] {
+  const policy = createSanitizePolicy(sanitizeContributions(registry), {
+    allowDataImage: options.allowDataImage === true,
+  });
+  return sanitizeHtmlTree(nodes, policy).nodes;
+}
+
+/** Drops marks the schema does not declare, so a stale plugin cannot inject one. */
+function declaredMarks(
+  marks: readonly Mark[] | undefined,
+  schema: Schema,
+): readonly Mark[] {
+  if (marks === undefined || marks.length === 0) {
+    return [];
+  }
+  return marks.filter((mark) => schema.marks[mark.type] !== undefined);
+}
+
+/** `marks[0]` is the innermost mark, matching the downcast wrap order. */
+function prependMark(marks: readonly Mark[], mark: Mark): readonly Mark[] {
+  if (marks.some((existing) => existing.type === mark.type)) {
+    return marks;
+  }
+  return [mark, ...marks];
+}
+
+/** Drops empty text and merges adjacent text that carries equal marks. */
+function normalizeInline(nodes: readonly QuillNode[]): QuillNode[] {
+  const output: QuillNode[] = [];
+  for (const node of nodes) {
+    if (node.type !== "text") {
+      output.push(node);
+      continue;
+    }
+    const text = node.text ?? "";
+    if (text === "") {
+      continue;
+    }
+    const previous = output[output.length - 1];
+    if (
+      previous !== undefined &&
+      previous.type === "text" &&
+      marksEqual(previous.marks, node.marks)
+    ) {
+      output[output.length - 1] = createTextNode(
+        `${previous.text ?? ""}${text}`,
+        previous.marks,
+      );
+      continue;
+    }
+    output.push(node);
+  }
+  return output;
+}
+
+/** @returns true for a node whose schema group is `"block"`. */
+function isBlockNode(node: QuillNode, schema: Schema): boolean {
+  return schema.nodes[node.type]?.group === "block";
+}
+
+/** @returns true for a schema type in the `"block"` group. */
+function isBlockType(type: string, schema: Schema): boolean {
+  return schema.nodes[type]?.group === "block";
+}
+
+/**
+ * @returns true when the node's content expression accepts block children, either
+ * through the `"block"` group or through a named block node.
+ */
+function acceptsBlocks(type: string, schema: Schema): boolean {
+  const expression = schema.nodes[type]?.content ?? "";
+  if (expression.trim() === "") {
+    return false;
+  }
+  if (/\bblock\b/.test(expression)) {
+    return true;
+  }
+  for (const match of expression.matchAll(/[A-Za-z_][A-Za-z0-9_-]*/g)) {
+    if (schema.nodes[match[0]]?.group === "block") {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Flattens block children into their inline content, losing no text. */
+function inlineContentOf(
+  nodes: readonly QuillNode[],
+  context: UpcastContext,
+): QuillNode[] {
+  const output: QuillNode[] = [];
+  for (const node of nodes) {
+    if (isBlockNode(node, context.schema)) {
+      output.push(...inlineContentOf(node.content, context));
+      continue;
+    }
+    output.push(node);
+  }
+  return normalizeInline(output);
+}
+
+/**
+ * Wraps each maximal run of inline children in a default block, keeps block
+ * children in place, then lets the schema finish the shape. Only ever called for a
+ * type whose content expression holds blocks (`doc`, containers).
+ */
+function groupIntoBlocks(
+  type: string,
+  nodes: readonly QuillNode[],
+  context: UpcastContext,
+): readonly QuillNode[] {
+  const grouped: QuillNode[] = [];
+  let run: QuillNode[] = [];
+  const flush = (): void => {
+    if (run.length === 0) {
+      return;
+    }
+    const content = normalizeInline(run);
+    run = [];
+    if (content.length > 0) {
+      grouped.push(context.schema.defaultBlock(context.nextId, content));
+    }
+  };
+  for (const node of nodes) {
+    if (isBlockNode(node, context.schema)) {
+      flush();
+      grouped.push(node);
+      continue;
+    }
+    run.push(node);
+  }
+  flush();
+  return context.schema.contentMatch(type).fillMatch(grouped, {
+    schema: context.schema,
+    nextId: context.nextId,
+  });
+}
+
+/** @returns the text nodes for one chunk of text, honouring the paste rules. */
+function textNodes(
+  text: string,
+  marks: readonly Mark[],
+  context: UpcastContext,
+): QuillNode[] {
+  const valid = declaredMarks(marks, context.schema);
+  if (context.pasteRules.length === 0) {
+    return [createTextNode(text, valid)];
+  }
+  const output: QuillNode[] = [];
+  let cursor = 0;
+  let plainStart = 0;
+  while (cursor < text.length) {
+    let matched = false;
+    for (const { rule, pattern } of context.pasteRules) {
+      pattern.lastIndex = cursor;
+      const found = pattern.exec(text);
+      if (found === null || found[0] === "") {
+        continue;
+      }
+      if (plainStart < cursor) {
+        output.push(createTextNode(text.slice(plainStart, cursor), valid));
+      }
+      const attrs = rule.attrs?.(found) ?? {};
+      output.push(
+        createTextNode(
+          found[0],
+          declaredMarks(
+            prependMark(valid, { type: rule.mark, attrs }),
+            context.schema,
+          ),
+        ),
+      );
+      cursor += found[0].length;
+      plainStart = cursor;
+      matched = true;
+      break;
+    }
+    if (!matched) {
+      cursor += 1;
+    }
+  }
+  if (plainStart < text.length) {
+    output.push(createTextNode(text.slice(plainStart), valid));
+  }
+  return output;
+}
+
+/** Converts a node-rule element whose type is inline (text-ish or an atom). */
+function convertInlineNode(
+  element: HtmlElementNode,
+  rule: UpcastRule,
+  type: string,
+  context: UpcastContext,
+): QuillNode {
+  const attrs = rule.attrs?.(element) ?? {};
+  const spec = context.schema.nodes[type];
+  if (spec === undefined) {
+    return createNode(type, { id: context.nextId(), attrs });
+  }
+  if (spec.atom === true || (spec.content ?? "").trim() === "") {
+    return createNode(type, { id: context.nextId(), attrs });
+  }
+  return createNode(type, {
+    id: context.nextId(),
+    attrs,
+    content: inlineContentOf(
+      convertMixed(element.children, context, []),
+      context,
+    ),
+  });
+}
+
+/** Wraps every inline run in `type`, lifting block children as siblings. */
+function liftInlineRuns(
+  type: string,
+  attrs: Readonly<Record<string, unknown>>,
+  mixed: readonly QuillNode[],
+  context: UpcastContext,
+): QuillNode[] {
+  const output: QuillNode[] = [];
+  let run: QuillNode[] = [];
+  const flush = (): void => {
+    if (run.length === 0) {
+      return;
+    }
+    const content = normalizeInline(run);
+    run = [];
+    if (content.length > 0) {
+      output.push(createNode(type, { id: context.nextId(), attrs, content }));
+    }
+  };
+  for (const child of mixed) {
+    if (isBlockNode(child, context.schema)) {
+      flush();
+      output.push(child);
+      continue;
+    }
+    run.push(child);
+  }
+  flush();
+  return output;
+}
+
+function convertBlock(
+  element: HtmlElementNode,
+  rule: UpcastRule,
+  type: string,
+  context: UpcastContext,
+): QuillNode[] {
+  const attrs = rule.attrs?.(element) ?? {};
+  const mixed = convertMixed(element.children, context, []);
+  const spec = context.schema.nodes[type];
+  if (spec !== undefined && (spec.content ?? "").trim() === "") {
+    return [createNode(type, { id: context.nextId(), attrs })];
+  }
+  if (acceptsBlocks(type, context.schema)) {
+    return [
+      createNode(type, {
+        id: context.nextId(),
+        attrs,
+        content: groupIntoBlocks(type, mixed, context),
+      }),
+    ];
+  }
+  if (!mixed.some((child) => isBlockNode(child, context.schema))) {
+    return [
+      createNode(type, {
+        id: context.nextId(),
+        attrs,
+        content: inlineContentOf(mixed, context),
+      }),
+    ];
+  }
+  // A block that cannot hold blocks (for example a paragraph around a div): keep
+  // the nested blocks as siblings and wrap each inline run in this type.
+  return liftInlineRuns(type, attrs, mixed, context);
+}
+
+/** Converts sanitized HTML nodes into a mixture of block and inline model nodes. */
+function convertMixed(
+  nodes: readonly HtmlNode[],
+  context: UpcastContext,
+  marks: readonly Mark[],
+): QuillNode[] {
+  const output: QuillNode[] = [];
+  for (const node of nodes) {
+    if (node.kind === "text") {
+      if (node.text !== "") {
+        output.push(...textNodes(node.text, marks, context));
+      }
+      continue;
+    }
+    const rule = context.rules.get(node.tag);
+    if (rule?.mark !== undefined) {
+      const mark: Mark = {
+        type: rule.mark,
+        attrs: rule.attrs?.(node) ?? {},
+      };
+      output.push(
+        ...convertMixed(node.children, context, prependMark(marks, mark)),
+      );
+      continue;
+    }
+    const type = rule?.node;
+    if (
+      rule !== undefined &&
+      type !== undefined &&
+      context.schema.nodes[type] !== undefined
+    ) {
+      if (isBlockType(type, context.schema)) {
+        output.push(...convertBlock(node, rule, type, context));
+      } else {
+        output.push(convertInlineNode(node, rule, type, context));
+      }
+      continue;
+    }
+    // Unmatched tag (or a rule naming an unknown node): unwrap, keep children.
+    output.push(...convertMixed(node.children, context, marks));
+  }
+  return output;
+}
+
+/**
+ * Upcasts an `HtmlNode[]` forest into a valid `doc` node.
+ *
+ * Sanitization runs before any rule, so no rule ever sees a handler attribute,
+ * a script, or an unsafe URL. Attributes reach the model only through
+ * `rule.attrs`, which is what "drop unmatched attributes" means here. The doc is
+ * always schema-repaired, so a hostile or partial tree still yields a valid doc.
+ */
+export function upcastHtml(
+  nodes: readonly HtmlNode[],
+  registry: PluginRegistry,
+  options: UpcastOptions = {},
+): QuillNode {
+  const context = createContext(registry, options);
+  const sanitized = sanitize(nodes, registry, options);
+  const mixed = convertMixed(sanitized, context, []);
+  const content = groupIntoBlocks("doc", mixed, context);
+  return createNode("doc", { id: context.nextId(), content });
+}
+
+/** Converts a forest to inline content only (paste and inline insertion). */
+export function upcastInline(
+  nodes: readonly HtmlNode[],
+  registry: PluginRegistry,
+  options: UpcastOptions = {},
+): QuillNode[] {
+  const context = createContext(registry, options);
+  const sanitized = sanitize(nodes, registry, options);
+  return inlineContentOf(convertMixed(sanitized, context, []), context);
+}
+
+/** Rebuilds one node against the current schema, unwrapping what it cannot keep. */
+function repairNode(
+  node: QuillNode,
+  context: UpcastContext,
+): readonly QuillNode[] {
+  if (node.type === "text") {
+    const text = node.text ?? "";
+    return text === ""
+      ? []
+      : [createTextNode(text, declaredMarks(node.marks, context.schema))];
+  }
+  const spec = context.schema.nodes[node.type];
+  if (spec === undefined) {
+    // Unknown node type (for example a plugin that was removed): unwrap it.
+    const unwrapped: QuillNode[] = [];
+    for (const child of node.content) {
+      unwrapped.push(...repairNode(child, context));
+    }
+    return unwrapped;
+  }
+  const attrs = context.schema.normalizeAttrs(node.type, node.attrs);
+  const id = node.id ?? context.nextId();
+  if (spec.atom === true || (spec.content ?? "").trim() === "") {
+    return [createNode(node.type, { id, attrs })];
+  }
+  const repaired: QuillNode[] = [];
+  for (const child of node.content) {
+    repaired.push(...repairNode(child, context));
+  }
+  const content = acceptsBlocks(node.type, context.schema)
+    ? groupIntoBlocks(node.type, repaired, context)
+    : inlineContentOf(repaired, context);
+  return [createNode(node.type, { id, attrs, content })];
+}
+
+/**
+ * Schema-repairs an untrusted or outdated document tree (`Spec §7.4`): unknown
+ * node types unwrap, undeclared attributes drop, inline runs take a block, missing
+ * ids are assigned and the root becomes a valid `doc`.
+ *
+ * Never throws for a structurally odd tree and never drops text it can keep, so a
+ * `DocumentJSON.schema` fingerprint mismatch degrades to a repair instead of a
+ * crash.
+ */
+export function repairDocument(
+  doc: QuillNode,
+  schema: Schema,
+  nextId: () => NodeId = createNodeIdGenerator(),
+): QuillNode {
+  const context: UpcastContext = {
+    schema,
+    nextId,
+    rules: new Map<string, UpcastRule>(),
+    pasteRules: [],
+  };
+  const source = doc.type === "doc" ? doc.content : [doc];
+  const repaired: QuillNode[] = [];
+  for (const child of source) {
+    repaired.push(...repairNode(child, context));
+  }
+  const content = groupIntoBlocks("doc", repaired, context);
+  const id = doc.type === "doc" && doc.id !== undefined ? doc.id : nextId();
+  return createNode("doc", { id, content });
+}

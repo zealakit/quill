@@ -40,7 +40,14 @@ const PUBLIC_SUBPATHS = new Set([
 ]);
 
 /** @type {ReadonlyArray<{ file: string; rule: string; reason: string }>} */
-const ALLOW_LIST = [];
+const ALLOW_LIST = [
+  {
+    file: "packages/quill/src/dom/html-parse.ts",
+    rule: "DOMParser",
+    reason:
+      "NS8 inert DOMParser on a detached document; the result is HtmlNode[], never an element (the same single exception check-html-sinks allow-lists)",
+  },
+];
 
 const SOURCE_BANS = [
   {
@@ -57,6 +64,7 @@ const SOURCE_BANS = [
     pattern:
       /insertAdjacentHTML|createContextualFragment|new DOMParser|\.srcdoc\s*=/g,
     code: "NS3",
+    rule: "DOMParser",
     what: "HTML parsing sink",
   },
   {
@@ -160,7 +168,10 @@ for (const { dir, manifest, name } of readPackages(rootDir)) {
     }
 
     for (const ban of SOURCE_BANS) {
-      if (ban.pattern.test(source)) {
+      if (
+        ban.pattern.test(source) &&
+        !allowed(relative, ban.rule ?? ban.code)
+      ) {
         failures.push(`[${ban.code}] ${relative}: ${ban.what}`);
       }
       ban.pattern.lastIndex = 0;

@@ -4,6 +4,7 @@ import type { EditorState } from "../model/state.js";
 import type { Transaction } from "../model/transaction.js";
 import type {
   ExtendNodeSpec,
+  Mark,
   MarkSpec,
   NodeSpec,
   QuillNode,
@@ -55,6 +56,19 @@ export type DowncastRule = (
   node: QuillNode,
   children: readonly HtmlNode[],
 ) => HtmlNode | null;
+
+/**
+ * `Spec §7.3`: a mark becomes a wrapping element around its text (no DOM).
+ * Returning `null` emits no element, so an empty or unsafe attribute set can drop
+ * the wrapper while the text survives.
+ */
+export type MarkDowncastRule = (
+  text: string,
+  mark: Mark,
+) => {
+  readonly tag: string;
+  readonly attrs?: Readonly<Record<string, string>>;
+} | null;
 
 export type NodeViewContext = {
   readonly readOnly: boolean;
@@ -116,6 +130,8 @@ export type PluginDefinition = {
   readonly pasteRules?: readonly PasteRule[];
   readonly upcast?: readonly UpcastRule[];
   readonly downcast?: Readonly<Record<string, DowncastRule>>;
+  /** Mark name → inline wrapper; merged across plugins into the registry. */
+  readonly downcastMarks?: Readonly<Record<string, MarkDowncastRule>>;
   readonly nodeViews?: Readonly<Record<string, NodeViewFactory>>;
   readonly sanitize?: SanitizeContribution;
   readonly toolbar?: readonly ToolbarItemSpec[];

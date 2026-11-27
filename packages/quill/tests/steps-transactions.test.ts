@@ -117,6 +117,13 @@ test("[Spec §3.4] every step kind has an exact inverse", () => {
   for (const step of cases) {
     assertInverse(doc, step);
   }
+  assertInverse(doc, {
+    kind: "replaceDoc",
+    doc: createNode("doc", {
+      id: "root",
+      content: [block("paragraph", "p3", "fresh")],
+    }),
+  });
 });
 
 test("inverses hold for a nested blockquote and a heading", () => {

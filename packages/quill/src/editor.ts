@@ -1,0 +1,216 @@
+/**
+ * `createEditor()` — the DOM-free editor facade (`Spec §7`, `FR-8.5`, `FR-8.9`).
+ *
+ * The editor owns a plugin registry, the immutable document store and the command
+ * bus. It reads no browser global at import time and only `setContent(string)`
+ * asks `isDomParserAvailable()`: in Node the DOM-free tokenizer is used instead, so
+ * the same code runs during SSR (`AC-10`).
+ *
+ * Errors never escape a `dispatch` or `setContent` call: they go to `onError` and
+ * the call reports failure (`false`/no-op), which keeps a plugin hook failure such
+ * as `QL1010` from crashing the host application.
+ */
+
+import { createCommandBus } from "./commands/command-bus.js";
+import type { CommandBus, CommandBusHandle } from "./commands/types.js";
+import { downcastDoc, serializeJSON } from "./convert/downcast.js";
+import { parseHtmlNodes } from "./convert/node-html-parser.js";
+import { repairDocument, upcastHtml } from "./convert/upcast.js";
+import { isDomParserAvailable, parseHtmlToNodes } from "./dom/html-parse.js";
+import { QUILL_ERROR, QuillError } from "./model/errors.js";
+import { createNodeIdGenerator } from "./model/id-gen.js";
+import type { Schema } from "./model/schema.js";
+import type { EditorState } from "./model/state.js";
+import { createEditorStore } from "./model/store.js";
+import { createTransaction } from "./model/transaction.js";
+import type { Transaction } from "./model/transaction.js";
+import type { DocumentJSON, NodeId, QuillNode } from "./model/types.js";
+import { createPluginRegistry } from "./plugins/registry.js";
+import type { QuillPlugin } from "./plugins/types.js";
+import { validateDocumentJSON } from "./sanitize/json-validator.js";
+
+export type CreateEditorOptions = {
+  readonly plugins?: readonly QuillPlugin[];
+  /** Initial HTML; ignored when `json` is given. */
+  readonly content?: string;
+  /** Initial document; wins over `content`. */
+  readonly json?: DocumentJSON;
+  readonly readOnly?: boolean;
+  readonly nextId?: () => NodeId;
+  /** Every editor-level error, including a schema fingerprint mismatch. */
+  readonly onError?: (error: unknown) => void;
+};
+
+export type Editor = {
+  readonly schema: Schema;
+  readonly commands: CommandBus;
+  getState(): EditorState;
+  subscribe(
+    listener: (state: EditorState, previous: EditorState) => void,
+  ): () => void;
+  subscribeSelector<T>(
+    selector: (state: EditorState) => T,
+    listener: (value: T) => void,
+    equals?: (a: T, b: T) => boolean,
+  ): () => void;
+  dispatch(transaction: Transaction): boolean;
+  getHTML(): string;
+  getJSON(): DocumentJSON;
+  setContent(content: string | DocumentJSON): void;
+  isDirty(): boolean;
+  markSaved(): void;
+  setReadOnly(readOnly: boolean): void;
+  isReadOnly(): boolean;
+  destroy(): void;
+};
+
+/**
+ * Builds an editor from a plugin list and optional initial content.
+ *
+ * @throws {QuillError} only for an invalid plugin set (missing dependency,
+ * duplicate name, dependency cycle); content errors go to `onError`.
+ */
+export function createEditor(options: CreateEditorOptions = {}): Editor {
+  const nextId = options.nextId ?? createNodeIdGenerator();
+  const report = (error: unknown): void => {
+    options.onError?.(error);
+  };
+  const registry = createPluginRegistry(options.plugins ?? []);
+  const schema = registry.schema;
+
+  /** HTML or JSON → a valid doc, or `undefined` when there is no initial content. */
+  function initialDoc(): QuillNode | undefined {
+    try {
+      if (options.json !== undefined) {
+        return docFromJSON(options.json);
+      }
+      if (options.content !== undefined) {
+        return docFromHTML(options.content);
+      }
+      return undefined;
+    } catch (error) {
+      report(error);
+      return undefined;
+    }
+  }
+
+  /** Parses HTML with the inert browser parser when one exists, else DOM-free. */
+  function docFromHTML(html: string): QuillNode {
+    const nodes = isDomParserAvailable()
+      ? parseHtmlToNodes(html)
+      : parseHtmlNodes(html);
+    return upcastHtml(nodes, registry, { nextId });
+  }
+
+  /**
+   * Validates untrusted JSON, warns once about a stale schema fingerprint, then
+   * repairs the tree against the current schema. Never throws for a bad document.
+   */
+  function docFromJSON(json: DocumentJSON): QuillNode {
+    const validated = validateDocumentJSON(json, { schema });
+    if (validated.schema !== schema.fingerprint) {
+      report(
+        new QuillError(
+          QUILL_ERROR.invalidDocument,
+          `Document schema "${validated.schema}" does not match "${schema.fingerprint}"; repairing it`,
+          { expected: schema.fingerprint, actual: validated.schema },
+        ),
+      );
+    }
+    return repairDocument(validated.doc, schema, nextId);
+  }
+
+  const start = initialDoc();
+  const store = createEditorStore({
+    schema,
+    nextId,
+    readOnly: options.readOnly === true,
+    onTransaction: (transaction, state) =>
+      registry.runTransaction(transaction, state),
+    onListenerError: report,
+    ...(start === undefined ? {} : { doc: start }),
+  });
+  let savedVersion = store.getState().version;
+  let destroyed = false;
+
+  /** Applies one transaction; a thrown hook or a rejected step is reported. */
+  function dispatch(transaction: Transaction): boolean {
+    try {
+      const result = store.dispatch(transaction);
+      if (!result.ok) {
+        report(result.error);
+        return false;
+      }
+      return true;
+    } catch (error) {
+      report(error);
+      return false;
+    }
+  }
+
+  const commands: CommandBusHandle = createCommandBus({
+    getState: () => store.getState(),
+    getSchema: () => schema,
+    dispatch: (transaction) => dispatch(transaction),
+    commands: registry.commands,
+  });
+  const unsubscribe = store.subscribe(() => {
+    commands.refresh();
+  });
+
+  /** Replaces the whole document in one "api" transaction that never enters history. */
+  function replaceDocument(doc: QuillNode): void {
+    dispatch(
+      createTransaction()
+        .replaceDoc(doc)
+        .setMeta({ origin: "api", addToHistory: false })
+        .build(),
+    );
+  }
+
+  return {
+    schema,
+    commands,
+    getState: () => store.getState(),
+    subscribe: (listener) => store.subscribe(listener),
+    subscribeSelector: (selector, listener, equals) =>
+      store.subscribeSelector(selector, listener, equals),
+    dispatch,
+    getHTML: () => downcastDoc(store.getState().doc, registry),
+    getJSON: () => serializeJSON(store.getState().doc, schema.fingerprint),
+    setContent(content) {
+      if (destroyed) {
+        return;
+      }
+      try {
+        const doc =
+          typeof content === "string"
+            ? docFromHTML(content)
+            : docFromJSON(content);
+        replaceDocument(doc);
+      } catch (error) {
+        report(error);
+      }
+    },
+    isDirty: () => store.getState().version !== savedVersion,
+    markSaved() {
+      savedVersion = store.getState().version;
+    },
+    setReadOnly(readOnly) {
+      if (destroyed) {
+        return;
+      }
+      dispatch({ steps: [], readOnly });
+    },
+    isReadOnly: () => store.getState().readOnly,
+    destroy() {
+      if (destroyed) {
+        return;
+      }
+      destroyed = true;
+      unsubscribe();
+      registry.destroy();
+      store.destroy();
+    },
+  };
+}

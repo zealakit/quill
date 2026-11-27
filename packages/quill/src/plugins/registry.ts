@@ -10,6 +10,7 @@ import type {
   DowncastRule,
   InputRule,
   KeyBinding,
+  MarkDowncastRule,
   PasteRule,
   PluginContext,
   PluginDefinition,
@@ -28,6 +29,7 @@ export type PluginRegistry = {
   readonly pasteRules: readonly PasteRule[];
   readonly upcast: readonly UpcastRule[];
   readonly downcast: Readonly<Record<string, DowncastRule>>;
+  readonly downcastMarks: Readonly<Record<string, MarkDowncastRule>>;
   readonly toolbar: readonly ToolbarItemSpec[];
   readonly transactionHooks: readonly PluginTransactionHooks[];
   /** Runs the plugin `filter` hooks, then settles the `append` hooks. */
@@ -224,6 +226,7 @@ export function createPluginRegistry(
     resolved.flatMap((plugin) => plugin.definition.upcast ?? []),
   );
   const downcast: Record<string, DowncastRule> = {};
+  const downcastMarks: Record<string, MarkDowncastRule> = {};
   const toolbar: ToolbarItemSpec[] = [];
   for (const plugin of resolved) {
     for (const [node, rule] of Object.entries(
@@ -237,6 +240,18 @@ export function createPluginRegistry(
         );
       }
       downcast[node] = rule;
+    }
+    for (const [mark, rule] of Object.entries(
+      plugin.definition.downcastMarks ?? {},
+    )) {
+      if (downcastMarks[mark] !== undefined) {
+        throw new QuillError(
+          QUILL_ERROR.duplicateName,
+          `Mark downcast for "${mark}" is defined by two plugins`,
+          { plugin: plugin.definition.name, mark },
+        );
+      }
+      downcastMarks[mark] = rule;
     }
     toolbar.push(...(plugin.definition.toolbar ?? []));
   }
@@ -276,6 +291,7 @@ export function createPluginRegistry(
     pasteRules,
     upcast,
     downcast,
+    downcastMarks,
     toolbar,
     transactionHooks,
     runTransaction(transaction, state) {

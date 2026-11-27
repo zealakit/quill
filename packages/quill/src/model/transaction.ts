@@ -33,6 +33,7 @@ export type TransactionBuilder = {
     to: number,
     slice: readonly QuillNode[],
   ): TransactionBuilder;
+  replaceDoc(doc: QuillNode): TransactionBuilder;
   addMark(from: number, to: number, mark: Mark): TransactionBuilder;
   removeMark(from: number, to: number, mark: Mark): TransactionBuilder;
   setNodeAttrs(
@@ -89,6 +90,11 @@ class Builder implements TransactionBuilder {
 
   replace(from: number, to: number, slice: readonly QuillNode[]): this {
     this.#steps.push({ kind: "replace", from, to, slice });
+    return this;
+  }
+
+  replaceDoc(doc: QuillNode): this {
+    this.#steps.push({ kind: "replaceDoc", doc });
     return this;
   }
 

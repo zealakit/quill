@@ -17,6 +17,11 @@ import type { Mark, NodeId, QuillNode } from "./types.js";
 /** The ten step kinds (`Spec §3.4`). */
 export type Step =
   | {
+      /** Replaces the whole document. Used by `setContent` and imports. */
+      readonly kind: "replaceDoc";
+      readonly doc: QuillNode;
+    }
+  | {
       readonly kind: "replace";
       readonly from: number;
       readonly to: number;
@@ -546,6 +551,12 @@ export function applyStep(
   const { schema, nextId } = context;
   try {
     switch (step.kind) {
+      case "replaceDoc":
+        return {
+          ok: true,
+          doc: step.doc,
+          map: { fromOffset: 0, toOffset: 0, insertedLength: 0 },
+        };
       case "replace": {
         if (step.to < step.from || step.from < 0) {
           return {
@@ -914,6 +925,8 @@ export function invertStep(
   context: ApplyContext,
 ): Step {
   switch (step.kind) {
+    case "replaceDoc":
+      return { kind: "replaceDoc", doc: prevDoc };
     case "replace": {
       const previous = extractSlice(prevDoc, step.from, step.to, context);
       const insertedSize = step.slice.reduce(

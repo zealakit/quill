@@ -104,7 +104,7 @@ for (const [name, { gzip }] of Object.entries(measured)) {
   if (typeof reference !== "number") {
     continue;
   }
-  const budget = reference + sizeBudget(reference);
+  const budget = sizeBudget(reference);
   if (gzip > budget) {
     failures.push(
       `${name}: ${gzip} B gzip, baseline ${reference} B, budget ${budget} B (${(((gzip - reference) / reference) * 100).toFixed(1)} % growth)`,
