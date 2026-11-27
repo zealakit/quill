@@ -7,7 +7,6 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const scriptsDir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const repoRoot = path.dirname(scriptsDir);
 
 /** @param {Record<string, string | object>} files */
 function fixture(files) {

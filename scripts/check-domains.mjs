@@ -38,6 +38,14 @@ const importPattern =
   /\b(?:import|export)\s+(?:type\s+)?(?:[^;"']*?\bfrom\s+)?["']([^"']+)["']/g;
 const dynamicPattern = /\bimport\(\s*["']([^"']+)["']\s*\)/g;
 
+/** Removes string literals so a message may mention a browser global without a false hit. */
+function stripStrings(source) {
+  return source.replace(
+    /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`/g,
+    '""',
+  );
+}
+
 function importsOf(source) {
   const comments = stripComments(source);
   const specifiers = [];
@@ -64,7 +72,7 @@ if (corePackage !== undefined) {
     const specifiers = importsOf(source);
 
     if (DOM_FREE.has(folder)) {
-      if (BROWSER_GLOBALS.test(stripComments(source))) {
+      if (BROWSER_GLOBALS.test(stripStrings(stripComments(source)))) {
         failures.push(
           `${path.relative(rootDir, file)}: ${folder}/ is DOM-free but reads a browser global`,
         );
