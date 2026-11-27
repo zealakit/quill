@@ -1,0 +1,24 @@
+---
+description: D35 contract for packages/quill/src/dom/ — private DOM candidates, never a published surface
+alwaysApply: true
+---
+
+# D35 — private `dom/` contract
+
+`packages/quill/src/dom/` holds small, stateless DOM helpers that may later move into the
+engine. The folder is **private**:
+
+1. **Never in `exports`.** `packages/quill/package.json` has no subpath that reaches `dom/`,
+   directly or by a `files` glob. `check:dom-private` fails the build otherwise.
+2. **Never re-exported.** No public entry (`index.ts`, an adapter, or a plugin) may export a
+   symbol or type from `dom/`. Adapters that need the behavior call the core through a public
+   function instead.
+3. **Zero dependencies.** A `dom/` module imports only `node:`-free, browser built-ins and
+   other `dom/` or `view/` modules. Never `@zealakit/ui-engine` from here.
+4. **No DOM access at import time.** Attach listeners only inside an explicit function call;
+   reading `window`/`document` at module scope breaks SSR.
+5. **CSP- and Trusted-Types-safe.** No HTML string sink. `html-parse.ts` is the single
+   allow-listed exception (`NS8`): inert `DOMParser` on a document that is never attached to
+   the live DOM, and its result is a plain `HtmlNode[]`, never an element.
+6. **Stateless.** Helpers take what they need as arguments and return values or `Cleanup`
+   functions. They keep no module-global mutable state, so two editors never share state.

@@ -1,0 +1,96 @@
+# Agent instructions (Zealakit Quill)
+
+Zealakit Quill is a **pnpm monorepo** of a headless rich text editor: one public,
+framework-agnostic core (`@zealakit/quill`) plus one package per plugin, and React and
+Vanilla adapters that build their floating UI directly on `@zealakit/ui-engine`.
+
+This file is the root agent guidance. `.agents/` is the single source of truth for
+repository-specific AI instructions: `AGENTS.md`, `CLAUDE.md`, and `.cursor/` are symlinks
+into it — never duplicate instruction content outside `.agents/`.
+
+## Always follow
+
+- **Skills:** [quill-core](skills/quill-core/SKILL.md) (document model, steps, conversion),
+  [quill-plugin](skills/quill-plugin/SKILL.md) (plugin contract, registry),
+  [quill-adapter](skills/quill-adapter/SKILL.md) (React/Vanilla, engine layers),
+  [testing](skills/testing/SKILL.md), [readme-system](skills/readme-system/SKILL.md) before any README.
+- **Rules:** [rules/](rules/).
+- **Engine API:** only symbols listed in the plan reference `00-ui-engine-ref.md` exist.
+  `/drag`, `/clipboard`, `createActiveDescendant`, `@zealakit/overlay`, and
+  `@zealakit/omniselect` do **not** — never import or name them (`X36`, `Q-B7`).
+
+## Quick map
+
+| Area | Path | Package |
+| --- | --- | --- |
+| Public core (DOM-free model + view) | `packages/quill/` | `@zealakit/quill` |
+| One plugin per package | `packages/plugin-*/` | `@zealakit/quill-plugin-*` |
+| React adapter (Base Components) | `packages/react/` | `@zealakit/quill-react` |
+| Vanilla adapter (`attachQuill*`) | `packages/vanilla/` | `@zealakit/quill-vanilla` |
+| Shared conformance suite (private) | `packages/conformance/` | `@zealakit/quill-conformance` |
+| Runnable examples | `examples/{vanilla,react}/` | private |
+| Agent skills | `.agents/skills/*/SKILL.md` | — |
+| User-facing integration skills | `skills/quill-{react,vanilla}.md` | — |
+| Guard scripts | `scripts/check-*.mjs` | — |
+| Specs (source of truth documents) | `specs/` | — |
+
+## Commands
+
+```bash
+pnpm install --offline
+pnpm build              # core first, then plugins, react, vanilla
+pnpm typecheck
+pnpm test               # Node test runner; DOM-free model tests + happy-dom view tests
+pnpm test:step-1b       # SSR/hydration import check
+pnpm lint               # oxlint
+pnpm format:check       # oxfmt --check
+pnpm check:domains      # DOM-free folders + package import direction
+pnpm check:deps         # zero runtime deps, peer ranges, engine peer exactness
+pnpm check:engine-usage # reserved engine APIs, /internal peer rule
+pnpm check:dom-private  # src/dom/ never reaches a public surface (D35)
+pnpm check:html-sinks   # zero HTML sinks outside the inert parser (NS8)
+pnpm check:internal-leak
+pnpm check:file-names
+pnpm check:size-regression
+pnpm size:baseline
+pnpm check:isolation    # never names another component (X36)
+pnpm pack:packages      # tarballs in artifacts/ (no publish)
+pnpm readme:check
+pnpm check              # all of the above, in order
+```
+
+## Hard boundaries
+
+- **`Q-B1`:** `@zealakit/quill` is **public** (`"private": false`) and a `peerDependency`
+  (`"^1.0.0-beta.1"`) of every plugin and adapter. `@zealakit/ui-engine` is a peer:
+  `"^1.0.0-beta.1"`, or the exact `"1.0.0-beta.1"` in a package that imports
+  `@zealakit/ui-engine/internal` (`X23`).
+- **`Q-B7`:** popovers, dialogs, and menus build directly on `@zealakit/ui-engine`
+  (`createLayer`, `createFocusScope`, `createScrollLock`, `/position`, `/keyboard`, `/pointer`).
+- **Domain boundaries (`check:domains`):** inside `packages/quill/src/`, `model/`,
+  `commands/`, `plugins/`, `convert/`, `sanitize/`, and `history/` have **zero DOM access**
+  (no `window`, `document`, `navigator`) and never import `view/` or `dom/`. Package graph is
+  acyclic and one-way: adapter → plugin → `@zealakit/quill` → `@zealakit/ui-engine`.
+- **Zero runtime `dependencies`** in every published package.
+- **Security (`P7`, `NS8`, `NS9`, `NS10`):** never assign untrusted HTML or HTML strings to
+  `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `dangerouslySetInnerHTML`,
+  `document.write`, `eval`, `new Function`, or `style.cssText`. Build DOM with
+  `createElement`, `textContent`, and CSSOM `style.setProperty`. Only
+  `packages/quill/src/dom/html-parse.ts` may call `DOMParser.parseFromString(..., "text/html")`,
+  on an inert document (`NS8`), and it is never exported.
+- **SSR safety:** no `window`/`document`/`navigator`/`matchMedia` access at module top level
+  or during a React render. `createEditor()` is DOM-free; `editor.mount(el)` attaches the view.
+- **TypeScript (`NQ5`, `X30`):** `type` aliases only (never `interface`), `import type`,
+  explicit `.js` relative ESM specifiers, `kebab-case` file names, zero `any`, zero `as any`,
+  zero `as never`, zero `!` non-null assertions in `src/**`. Untrusted maps are
+  `Object.create(null)` or `Map`.
+- **Tests:** changes need focused tests in the owning package. Node test runner only; no second
+  framework. No `test.skip`, `test.todo`, `test.only`, or weakened assertions.
+- **Subscriptions:** the store notifies once per transaction and only when `doc` changes;
+  consumers use `subscribeSelector` so a selection-only update never re-renders a toolbar.
+
+## Definition of done
+
+`pnpm check` exits 0 with every step run separately, examples build, and `pnpm pack:packages`
+produces tarballs whose manifests contain no `link:`, `workspace:`, `file:`, or
+`devDependencies`. Update this file and the matching skill when boundaries or commands change.
