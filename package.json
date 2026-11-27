@@ -29,10 +29,12 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "pnpm build:core && pnpm build:plugins && pnpm build:react && pnpm build:vanilla && pnpm -r --filter './packages/*' --filter '!@zealakit/quill' --filter '!@zealakit/quill-react' --filter '!@zealakit/quill-vanilla' run build",
+    "build": "pnpm build:core && pnpm build:plugins && pnpm build:react && pnpm build:vue && pnpm build:svelte && pnpm build:vanilla && pnpm -r --filter './packages/*' --filter '!@zealakit/quill' --filter '!@zealakit/quill-react' --filter '!@zealakit/quill-vue' --filter '!@zealakit/quill-svelte' --filter '!@zealakit/quill-vanilla' run build",
     "build:core": "pnpm --filter @zealakit/quill run build",
     "build:plugins": "pnpm --filter './packages/plugin-*' run build",
     "build:react": "pnpm --filter @zealakit/quill-react run build",
+    "build:vue": "pnpm --filter @zealakit/quill-vue run build",
+    "build:svelte": "pnpm --filter @zealakit/quill-svelte run build",
     "build:vanilla": "pnpm --filter @zealakit/quill-vanilla run build",
     "typecheck": "pnpm -r --filter './packages/*' run typecheck",
     "test": "pnpm -r --filter './packages/*' run test",
@@ -57,6 +59,9 @@
     "clean": "pnpm -r exec rm -rf dist && rm -rf artifacts",
     "dev:vanilla": "pnpm --filter @zealakit/quill-vanilla-example run dev",
     "dev:react": "pnpm --filter @zealakit/quill-react-example run dev",
+    "dev:vue": "pnpm --filter @zealakit/quill-vue-example run dev",
+    "dev:svelte": "pnpm --filter @zealakit/quill-svelte-example run dev",
+    "dev:nextjs": "pnpm --filter @zealakit/quill-nextjs-example run dev",
     "pack:packages": "node scripts/pack-packages.mjs",
     "readme:check": "node scripts/check-readmes.mjs",
     "release:check": "pnpm check:local-engine && pnpm check && pnpm pack:packages",
@@ -66,7 +71,9 @@
     "@types/node": "^24.19.0",
     "@zealakit/quill": "workspace:^",
     "@zealakit/quill-react": "workspace:^",
+    "@zealakit/quill-svelte": "workspace:^",
     "@zealakit/quill-vanilla": "workspace:^",
+    "@zealakit/quill-vue": "workspace:^",
     "oxfmt": "0.79.0",
     "oxlint": "1.94.0",
     "typescript": "^6.0.3"

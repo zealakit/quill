@@ -1,0 +1,73 @@
+{
+  "name": "@zealakit/quill-svelte",
+  "version": "1.0.0-beta.1",
+  "license": "MIT",
+  "author": "nqhed - Huy Ed. Nguyen",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zealakit/quill.git",
+    "directory": "packages/svelte"
+  },
+  "homepage": "https://github.com/zealakit/quill#readme",
+  "bugs": {
+    "url": "https://github.com/zealakit/quill/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": [
+    "**/*.svelte"
+  ],
+  "private": false,
+  "description": "Headless, accessible rich text editor for Svelte 5.",
+  "keywords": [
+    "editor",
+    "rich-text",
+    "headless",
+    "accessibility",
+    "zealakit",
+    "svelte",
+    "svelte5"
+  ],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "svelte": "./dist/index.js",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "rm -rf dist && svelte-package -i src -o dist",
+    "typecheck": "svelte-check --tsconfig ./tsconfig.json && tsc -p tests/tsconfig.json --noEmit",
+    "test": "pnpm build && node --conditions=browser --import ./tests/setup.ts --test \"tests/**/*.test.ts\"",
+    "clean": "rm -rf dist",
+    "prepack": "pnpm run build"
+  },
+  "peerDependencies": {
+    "@zealakit/quill": "^1.0.0-beta.1",
+    "@zealakit/ui-engine": "1.0.0-beta.1",
+    "svelte": "^5.20.0"
+  },
+  "devDependencies": {
+    "@sveltejs/package": "^3.0.2",
+    "@zealakit/quill": "workspace:^",
+    "@zealakit/ui-engine": "link:../../../ui-engine",
+    "happy-dom": "^21.0.4",
+    "svelte": "^5.57.3",
+    "svelte-check": "^4.7.8"
+  }
+}

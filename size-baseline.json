@@ -66,6 +66,12 @@
     },
     "@zealakit/quill-plugin-table": {
       "gzip": 11492
+    },
+    "@zealakit/quill-svelte": {
+      "gzip": 1502
+    },
+    "@zealakit/quill-vue": {
+      "gzip": 11053
     }
   }
 }

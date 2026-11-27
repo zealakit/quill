@@ -35,7 +35,10 @@ const byName = new Map(packages.map((entry) => [entry.manifest.name, entry]));
 
 const isPlugin = (name) => name.startsWith("@zealakit/quill-plugin-");
 const isAdapter = (name) =>
-  name === "@zealakit/quill-react" || name === "@zealakit/quill-vanilla";
+  name === "@zealakit/quill-react" ||
+  name === "@zealakit/quill-vue" ||
+  name === "@zealakit/quill-svelte" ||
+  name === "@zealakit/quill-vanilla";
 
 for (const { dir, manifest, name } of packages) {
   const label = manifest.name ?? name;

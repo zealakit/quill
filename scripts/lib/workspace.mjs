@@ -36,7 +36,7 @@ export function readPackages(root) {
   return packages;
 }
 
-const CODE = /\.(ts|tsx|js|mjs|cjs)$/;
+const CODE = /\.(ts|tsx|js|mjs|cjs|svelte)$/;
 const SKIP_DIRS = new Set([
   "node_modules",
   "dist",

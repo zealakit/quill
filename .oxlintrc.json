@@ -185,7 +185,14 @@
   },
   "overrides": [
     {
-      "files": ["packages/vanilla/**", "examples/vanilla/**"],
+      "files": [
+        "packages/vanilla/**",
+        "examples/vanilla/**",
+        "packages/vue/**",
+        "examples/vue/**",
+        "packages/svelte/**",
+        "examples/svelte/**"
+      ],
       "rules": {
         "react/rules-of-hooks": "off",
         "react/exhaustive-deps": "off"

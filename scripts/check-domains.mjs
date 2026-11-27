@@ -112,14 +112,24 @@ const adapterOf = (specifier) =>
   specifier === "@zealakit/quill-react" ||
   specifier.startsWith("@zealakit/quill-react/")
     ? "react"
-    : specifier === "@zealakit/quill-vanilla" ||
-        specifier.startsWith("@zealakit/quill-vanilla/")
-      ? "vanilla"
-      : null;
+    : specifier === "@zealakit/quill-vue" ||
+        specifier.startsWith("@zealakit/quill-vue/")
+      ? "vue"
+      : specifier === "@zealakit/quill-svelte" ||
+          specifier.startsWith("@zealakit/quill-svelte/")
+        ? "svelte"
+        : specifier === "@zealakit/quill-vanilla" ||
+            specifier.startsWith("@zealakit/quill-vanilla/")
+          ? "vanilla"
+          : null;
 
 for (const { dir, manifest, name } of packages) {
   const isPlugin = name.startsWith("plugin-");
-  const isAdapter = name === "react" || name === "vanilla";
+  const isAdapter =
+    name === "react" ||
+    name === "vue" ||
+    name === "svelte" ||
+    name === "vanilla";
   const targets = new Set();
 
   for (const file of walkSources(path.join(dir, "src"))) {

@@ -1,0 +1,55 @@
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  margin: 0;
+  padding: 2rem;
+  background: #fafafa;
+  color: #18181b;
+}
+
+.quill-shell {
+  max-width: 720px;
+  margin: 0 auto;
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 10px;
+  padding: 1rem;
+}
+
+.quill-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #e4e4e7;
+  margin-bottom: 0.75rem;
+}
+
+.quill-toolbar-button {
+  border: 1px solid #d4d4d8;
+  background: #fff;
+  border-radius: 6px;
+  padding: 0.3rem 0.6rem;
+  cursor: pointer;
+}
+
+.quill-toolbar-button[data-active] {
+  background: #18181b;
+  color: #fff;
+  border-color: #18181b;
+}
+
+.quill-content {
+  min-height: 180px;
+  outline: none;
+  line-height: 1.6;
+}
+
+.quill-bubble,
+.quill-popover,
+.quill-dialog {
+  background: #fff;
+  border: 1px solid #d4d4d8;
+  border-radius: 8px;
+  padding: 0.45rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
