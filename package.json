@@ -61,6 +61,9 @@
   },
   "devDependencies": {
     "@types/node": "^24.19.0",
+    "@zealakit/quill": "workspace:^",
+    "@zealakit/quill-react": "workspace:^",
+    "@zealakit/quill-vanilla": "workspace:^",
     "oxfmt": "0.79.0",
     "oxlint": "1.94.0",
     "typescript": "^6.0.3"
