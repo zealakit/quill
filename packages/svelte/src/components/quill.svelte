@@ -9,6 +9,7 @@
   type Props = {
     readonly instance: Editor;
     readonly as?: string;
+    readonly label?: string;
     readonly class?: string;
     readonly children?: Snippet;
     readonly [key: string]: unknown;
@@ -17,6 +18,7 @@
   let {
     instance,
     as = "div",
+    label = "Quill editor",
     class: className,
     children,
     ...rest
@@ -62,7 +64,7 @@
     }
     const region = createRegion({
       element: () => rootEl,
-      label: "Quill editor",
+      label,
     });
     regionId = region.id;
 

@@ -5,6 +5,8 @@ import { isSafeUrlScheme } from "@zealakit/ui-engine/clipboard";
 export type SanitizeUrlOptions = {
   /** Default `false`: `data:image/*` payloads are refused unless a caller opts in. */
   readonly allowDataImage?: boolean;
+  /** Default `true` per `[NS9]`; set `false` to reject `//host/...` protocol-relative URLs. */
+  readonly allowProtocolRelative?: boolean;
 };
 
 export type SanitizeUrlResult =
@@ -103,6 +105,14 @@ export function sanitizeUrl(
     return { safe: false, reason: "URL is empty" };
   }
   const checked = decodeForCheck(cleaned);
+  if (
+    cleaned.startsWith("\\\\") ||
+    checked.startsWith("\\\\") ||
+    (options.allowProtocolRelative === false &&
+      (cleaned.startsWith("//") || checked.startsWith("//")))
+  ) {
+    return { safe: false, reason: "Protocol-relative URLs are not allowed" };
+  }
   const match = SCHEME.exec(checked);
   if (match === null) {
     return { safe: true, url: cleaned };

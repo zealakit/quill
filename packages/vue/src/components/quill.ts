@@ -37,6 +37,10 @@ export const Quill = defineComponent({
       type: [String, Object] as PropType<QuillAsProp>,
       default: undefined,
     },
+    label: {
+      type: String,
+      default: "Quill editor",
+    },
   },
   setup(props, { attrs, slots }) {
     const root = shallowRef<HTMLElement | null>(null);
@@ -86,7 +90,7 @@ export const Quill = defineComponent({
       }
       const region = createRegion({
         element: () => root.value,
-        label: "Quill editor",
+        label: props.label,
       });
       regionId.value = region.id;
       releaseRegion = () => {

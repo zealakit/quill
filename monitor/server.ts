@@ -128,10 +128,18 @@ function sendText(
   res.end(body);
 }
 
+const MAX_JSON_BODY_BYTES = 1024 * 1024;
+
 async function readJsonBody(req: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
+  let totalBytes = 0;
   for await (const chunk of req) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    totalBytes += buf.byteLength;
+    if (totalBytes > MAX_JSON_BODY_BYTES) {
+      throw new Error("Request body exceeds 1 MiB limit");
+    }
+    chunks.push(buf);
   }
   const raw = Buffer.concat(chunks).toString("utf8").trim();
   if (!raw) return {};
@@ -141,6 +149,33 @@ async function readJsonBody(req: IncomingMessage): Promise<unknown> {
 function isLocalHost(req: IncomingMessage): boolean {
   const host = (req.headers.host ?? "").split(":")[0]?.toLowerCase();
   return host === "127.0.0.1" || host === "localhost";
+}
+
+function isAllowedMutationRequest(req: IncomingMessage): boolean {
+  const fetchSite = req.headers["sec-fetch-site"];
+  if (
+    typeof fetchSite === "string" &&
+    fetchSite !== "same-origin" &&
+    fetchSite !== "none"
+  ) {
+    return false;
+  }
+  const origin = req.headers.origin;
+  if (typeof origin === "string") {
+    try {
+      const parsed = new URL(origin);
+      if (parsed.hostname !== "127.0.0.1" && parsed.hostname !== "localhost") {
+        return false;
+      }
+    } catch {
+      return false;
+    }
+  }
+  const contentType = req.headers["content-type"];
+  return (
+    typeof contentType === "string" &&
+    contentType.toLowerCase().includes("application/json")
+  );
 }
 
 function discoverManifests(): ManifestInfo[] {
@@ -742,10 +777,12 @@ async function handleApi(
       sendJson(res, 400, { error: "name query param is required" });
       return;
     }
-    const sample =
-      listDeclarations().find((item) => item.dependency === name)?.declared ??
-      "0.0.0";
-    const info = await fetchRegistry(name, sample);
+    const match = listDeclarations().find((item) => item.dependency === name);
+    if (!match) {
+      sendJson(res, 404, { error: "Unknown dependency" });
+      return;
+    }
+    const info = await fetchRegistry(name, match.declared);
     sendJson(res, 200, { dependency: name, ...info });
     return;
   }
@@ -817,6 +854,17 @@ async function requestListener(
   try {
     if (!isLocalHost(req)) {
       sendJson(res, 403, { error: "Host not allowed" });
+      return;
+    }
+
+    if (
+      (req.method ?? "GET") !== "GET" &&
+      (req.method ?? "GET") !== "HEAD" &&
+      !isAllowedMutationRequest(req)
+    ) {
+      sendJson(res, 403, {
+        error: "Cross-origin or non-JSON mutation rejected",
+      });
       return;
     }
 

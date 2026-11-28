@@ -104,6 +104,7 @@ test("[NS9] sanitizeUrl rejects javascript, vbscript, data:text/html and obfusca
     "data:text/html,<script>alert(1)</script>",
     `java\tscript:alert(1)`,
     `${JAVASCRIPT_SCHEME}:alert(1)`,
+    "\\\\evil.example/a.png",
   ];
   for (const url of rejected) {
     assert.equal(isSafeUrl(url), false, url);
@@ -114,6 +115,10 @@ test("[NS9] sanitizeUrl rejects javascript, vbscript, data:text/html and obfusca
       assert.ok(result.reason.length > 0, url);
     }
   }
+  assert.equal(
+    isSafeUrl("//cdn.example.com/a.png", { allowProtocolRelative: false }),
+    false,
+  );
 });
 
 test("[NS9] data:image URLs are accepted only when the option enables them", () => {
