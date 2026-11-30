@@ -46,7 +46,7 @@
     "@zealakit/quill-plugin-basic-styles": "workspace:^",
     "@zealakit/quill-plugin-history": "workspace:^",
     "@zealakit/quill-plugin-paragraph": "workspace:^",
-    "@zealakit/ui-engine": "link:../../../ui-engine",
+    "@zealakit/ui-engine": "^1.0.0-beta.1",
     "happy-dom": "^21.0.4"
   }
 }
