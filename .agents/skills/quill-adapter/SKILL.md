@@ -14,9 +14,10 @@ in `@zealakit/quill`, and all floating UI is built **directly on `@zealakit/ui-e
 
 ## Package rules
 
-- `packages/react` and `packages/vanilla` are public, have zero `dependencies`, and peer
-  `@zealakit/quill` (`^1.0.0-beta.1`) plus `@zealakit/ui-engine` — exact `"1.0.0-beta.1"`
-  because both import `/internal` `createRegion` (`X23`).
+- `packages/react`, `packages/vue`, `packages/svelte`, and `packages/vanilla` are public, have zero
+  `dependencies`, and peer `@zealakit/quill` (`^1.0.0-beta.1`) plus `@zealakit/ui-engine` — exact
+  `"1.0.0-beta.1"` because menu components import `acquireInteractionLock` from `/internal` (`X23`).
+  (`createRegion` and `getOwningRegion` come from the root `@zealakit/ui-engine` entry.)
 - Never expose `RegionHandle`, `RegionOptions`, or `@zealakit/ui-engine/internal` in a public
   `.d.ts`. Wrap the region (see the embed design note) and re-export Quill's own types
   (`check:internal-leak`, `G6`).

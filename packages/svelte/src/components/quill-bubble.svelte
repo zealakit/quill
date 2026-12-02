@@ -30,10 +30,16 @@
   }: Props = $props();
 
   function selectionKey(selection: Selection): string {
-    if (selection.kind !== "text") {
-      return selection.kind;
+    if (selection.kind === "text") {
+      return `t:${selection.anchor.blockId}:${selection.anchor.offset}:${selection.focus.blockId}:${selection.focus.offset}`;
     }
-    return `t:${selection.anchor.blockId}:${selection.anchor.offset}:${selection.focus.blockId}:${selection.focus.offset}`;
+    if (selection.kind === "node") {
+      return `n:${selection.nodeId}`;
+    }
+    if (selection.kind === "cell") {
+      return `c:${selection.tableId}:${selection.anchorCellId}:${selection.focusCellId}`;
+    }
+    return "all";
   }
 
   function sameSelection(a: Selection, b: Selection): boolean {
@@ -61,16 +67,24 @@
   }
 
   const { editor, getReadOnly, getRoot } = useQuillContext("QuillBubble");
-  const selection = quillState(
+  const snapshot = quillState(
     editor,
-    (state) => state.selection,
-    sameSelection,
+    (state) => ({
+      selection: state.selection,
+      version: shouldShow === undefined ? 0 : state.version,
+      storedMarks: shouldShow === undefined ? null : state.storedMarks,
+    }),
+    (a, b) =>
+      sameSelection(a.selection, b.selection) &&
+      a.version === b.version &&
+      a.storedMarks === b.storedMarks,
   );
+  const selection = $derived(snapshot.current.selection);
   let dismissedKey = $state<string | null>(null);
   let panelEl = $state<HTMLElement | null>(null);
   let updatePositionFn: (() => void) | null = null;
 
-  const key = $derived(selectionKey(selection.current));
+  const key = $derived(selectionKey(selection));
   const visible = $derived.by(() => {
     const contentElement = getRoot();
     const composing =
@@ -82,7 +96,7 @@
       !composing &&
       dismissedKey !== key &&
       (shouldShow === undefined
-        ? isRange(selection.current)
+        ? isRange(selection)
         : shouldShow(editor.getState()))
     );
   });

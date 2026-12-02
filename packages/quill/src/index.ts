@@ -73,6 +73,13 @@ export type {
   CommandStateSnapshot,
 } from "./commands/types.js";
 export { definePlugin } from "./plugins/define-plugin.js";
+export { defineEmbed } from "./plugins/define-embed.js";
+export type {
+  EmbedContext,
+  EmbedDefinition,
+  EmbedRegion,
+  EmbedSnapshot,
+} from "./plugins/define-embed.js";
 export { createPluginRegistry } from "./plugins/registry.js";
 export type { PluginRegistry } from "./plugins/registry.js";
 export type {

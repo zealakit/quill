@@ -105,11 +105,16 @@ export function sanitizeUrl(
     return { safe: false, reason: "URL is empty" };
   }
   const checked = decodeForCheck(cleaned);
+  const isMixedSlash = (value: string): boolean =>
+    value.startsWith("//") ||
+    value.startsWith("\\\\") ||
+    value.startsWith("/\\") ||
+    value.startsWith("\\/");
   if (
     cleaned.startsWith("\\\\") ||
     checked.startsWith("\\\\") ||
     (options.allowProtocolRelative === false &&
-      (cleaned.startsWith("//") || checked.startsWith("//")))
+      (isMixedSlash(cleaned) || isMixedSlash(checked)))
   ) {
     return { safe: false, reason: "Protocol-relative URLs are not allowed" };
   }

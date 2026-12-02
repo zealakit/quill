@@ -8,6 +8,7 @@ import type { CommandSpec } from "../commands/types.js";
 import type {
   Cleanup,
   DowncastRule,
+  EmbedRuntimeMeta,
   NodeAttrDowncastRule,
   NodeViewFactory,
   InputRule,
@@ -36,6 +37,7 @@ export type PluginRegistry = {
     Record<string, readonly NodeAttrDowncastRule[]>
   >;
   readonly nodeViews: Readonly<Record<string, NodeViewFactory>>;
+  readonly embeds: ReadonlyMap<string, EmbedRuntimeMeta>;
   readonly toolbar: readonly ToolbarItemSpec[];
   readonly transactionHooks: readonly PluginTransactionHooks[];
   /** The per-instance storage object `setup` saw (`Spec §5.2`). */
@@ -273,6 +275,12 @@ export function createPluginRegistry(
   const downcastMarks: Record<string, MarkDowncastRule> = {};
   const downcastAttrs: Record<string, NodeAttrDowncastRule[]> = {};
   const nodeViews: Record<string, NodeViewFactory> = {};
+  const embeds = new Map<string, EmbedRuntimeMeta>();
+  for (const plugin of resolved) {
+    if (plugin.definition.embed !== undefined) {
+      embeds.set(plugin.definition.embed.kind, plugin.definition.embed);
+    }
+  }
   const toolbar: ToolbarItemSpec[] = [];
   for (const plugin of resolved) {
     for (const [node, rule] of Object.entries(
@@ -352,6 +360,7 @@ export function createPluginRegistry(
     downcastMarks,
     downcastAttrs,
     nodeViews,
+    embeds,
     toolbar,
     transactionHooks,
     storageFor,

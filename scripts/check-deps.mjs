@@ -28,6 +28,13 @@ const VERSION = "1.0.0-beta.1";
 const QUILL = "@zealakit/quill";
 const QUILL_RANGE = "^1.0.0-beta.1";
 const ENGINE = "@zealakit/ui-engine";
+const EXTERNAL_HEADLESS_CORES = new Map([
+  ["@zealakit/quill-plugin-datagrid", new Set(["@zealakit/datagrid"])],
+  ["@zealakit/quill-plugin-pdf", new Set(["@zealakit/pdf"])],
+  ["@zealakit/quill-plugin-image", new Set(["@zealakit/media-image"])],
+  ["@zealakit/quill-plugin-video", new Set(["@zealakit/media-video"])],
+  ["@zealakit/quill-plugin-audio", new Set(["@zealakit/media-audio"])],
+]);
 const failures = [];
 
 const packages = readPackages(rootDir);
@@ -127,7 +134,14 @@ for (const { dir, manifest, name } of packages) {
           `${label}: devDependencies.${dependency} must use workspace:^`,
         );
       }
-      if (target === undefined && dependency !== ENGINE && !externalLink) {
+      const allowedExternal =
+        EXTERNAL_HEADLESS_CORES.get(label)?.has(dependency) === true;
+      if (
+        target === undefined &&
+        dependency !== ENGINE &&
+        !externalLink &&
+        !allowedExternal
+      ) {
         failures.push(
           `${label}: devDependencies.${dependency} is not resolvable in the workspace`,
         );

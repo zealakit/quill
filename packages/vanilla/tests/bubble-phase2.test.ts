@@ -65,3 +65,48 @@ test("[Phase2-04] vanilla bubble opens for a range, closes on Escape and read-on
     editor.destroy();
   }
 });
+
+test("[Plan01-02] vanilla bubble reopens on a different node selection after Escape", () => {
+  const editor = createEditor({
+    plugins: [paragraph()],
+    content: "<p>first</p><p>second</p>",
+  });
+  const firstId = editor.getState().doc.content[0]?.id ?? "";
+  const secondId = editor.getState().doc.content[1]?.id ?? "";
+  const element = document.createElement("div");
+  document.body.append(element);
+  const cleanup = attachQuillBubble(element, editor, {
+    shouldShow: (state) => state.selection.kind === "node",
+  });
+  try {
+    editor.dispatch(
+      createTransaction()
+        .setSelection({ kind: "node", nodeId: firstId })
+        .build(),
+    );
+    assert.equal(element.dataset.open, "");
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    assert.equal(element.dataset.open, undefined);
+
+    editor.dispatch(
+      createTransaction()
+        .setSelection({ kind: "node", nodeId: secondId })
+        .build(),
+    );
+    assert.equal(
+      element.dataset.open,
+      "",
+      "selecting a different node must reopen the bubble",
+    );
+  } finally {
+    cleanup();
+    element.remove();
+    editor.destroy();
+  }
+});

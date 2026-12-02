@@ -44,3 +44,13 @@ onScopeDispose(() => editor.destroy());
 - `useQuillCommand(editor, name, args?)`: returns `{ run, active, disabled, value }`.
 - `useQuillEditable(editor, enabled?)`: callback ref used internally by `QuillContent`.
 - Base Components: `Quill`, `QuillContent`, `QuillToolbar`, `QuillToolbarGroup`, `QuillToolbarButton`, `QuillToolbarSeparator`, `QuillPopover`, `QuillBubble`, `QuillDialog`, `QuillMenu`, `QuillMenuItem`.
+
+## Domain Embed Plugins (Datagrid, PDF, Media)
+
+Quill bridges domain engines through `defineEmbed()` while keeping `@zealakit/quill` decoupled from third-party UI libraries (`X36`):
+
+- **Structured Data Grids (`@zealakit/quill-plugin-datagrid` + `@zealakit/datagrid`):** Embedded `datagrid` blocks with Document-Unified Undo and `Escape`/`F6` focus isolation.
+- **PDF Import/Export & Preview (`@zealakit/quill-plugin-pdf` + `@zealakit/pdf`):** `importFromPdf()`, `exportToPdf()`, and `pdf()` `pdf_embed` blocks.
+- **Media (`@zealakit/quill-plugin-image`, `plugin-video`, `plugin-audio`):** Bridge directly to `@zealakit/media-image`, `@zealakit/media-video`, and `@zealakit/media-audio`.
+
+> **Isolation warning:** Never import sibling UI adapter packages (`@zealakit/datagrid-vue`, `@zealakit/pdf-vue`, `@zealakit/overlay`, `@zealakit/omniselect`) inside Quill packages or plugins; always connect only to the headless core packages.

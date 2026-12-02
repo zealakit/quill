@@ -1,4 +1,4 @@
-import type { UploadAdapter } from "@zealakit/quill-plugin-image-upload";
+import type { UploadAdapter } from "@zealakit/quill-plugin-image/upload";
 
 /** A 1×1 transparent PNG; the mock adapter returns it as the uploaded image. */
 export const MOCK_IMAGE_SRC =

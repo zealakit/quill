@@ -15,10 +15,16 @@ import {
 import type { QuillAsProp } from "../element-props.js";
 
 function selectionKey(selection: Selection): string {
-  if (selection.kind !== "text") {
-    return selection.kind;
+  if (selection.kind === "text") {
+    return `t:${selection.anchor.blockId}:${selection.anchor.offset}:${selection.focus.blockId}:${selection.focus.offset}`;
   }
-  return `t:${selection.anchor.blockId}:${selection.anchor.offset}:${selection.focus.blockId}:${selection.focus.offset}`;
+  if (selection.kind === "node") {
+    return `n:${selection.nodeId}`;
+  }
+  if (selection.kind === "cell") {
+    return `c:${selection.tableId}:${selection.anchorCellId}:${selection.focusCellId}`;
+  }
+  return "all";
 }
 
 function sameSelection(a: Selection, b: Selection): boolean {
@@ -75,11 +81,19 @@ export const QuillBubble = defineComponent({
   },
   setup(props, { attrs, slots }) {
     const { editor, readOnly, root } = useQuillContext("QuillBubble");
-    const selection = useQuillState(
+    const snapshot = useQuillState(
       editor,
-      (state) => state.selection,
-      sameSelection,
+      (state) => ({
+        selection: state.selection,
+        version: props.shouldShow === undefined ? 0 : state.version,
+        storedMarks: props.shouldShow === undefined ? null : state.storedMarks,
+      }),
+      (a, b) =>
+        sameSelection(a.selection, b.selection) &&
+        a.version === b.version &&
+        a.storedMarks === b.storedMarks,
     );
+    const selection = computed(() => snapshot.value.selection);
     const dismissedKey = shallowRef<string | null>(null);
     const panel = shallowRef<HTMLElement | null>(null);
     let updatePositionFn: (() => void) | null = null;

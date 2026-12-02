@@ -182,8 +182,7 @@ import { list } from "@zealakit/quill-plugin-list";
 import { table } from "@zealakit/quill-plugin-table";
 import { link } from "@zealakit/quill-plugin-link";
 import { autolink } from "@zealakit/quill-plugin-autolink";
-import { image } from "@zealakit/quill-plugin-image";
-import { imageUpload } from "@zealakit/quill-plugin-image-upload";
+import { image, imageUpload } from "@zealakit/quill-plugin-image";
 import { clipboard } from "@zealakit/quill-plugin-clipboard";
 
 const editor = createQuillEditor({
@@ -314,6 +313,16 @@ system without losing the managed ARIA attributes.
   portal.
 - Do not expect the adapter to generate a toolbar from plugin metadata; compose the buttons you
   want.
+
+## Domain Embed Plugins (Datagrid, PDF, Media)
+
+Quill bridges domain engines through `defineEmbed()` while keeping `@zealakit/quill` decoupled from third-party UI libraries (`X36`):
+
+- **Structured Data Grids (`@zealakit/quill-plugin-datagrid`):** Pass `datagrid()` (and `createStore` from `@zealakit/datagrid` on the client) to mount interactive `role="grid"` blocks with Document-Unified Undo (`Mod-z` undoes committed cell edits) and `Escape`/`F6` focus isolation.
+- **PDF Import/Export & Preview (`@zealakit/quill-plugin-pdf`):** Use `importFromPdf()` / `exportToPdf()` with `@zealakit/pdf`, or register `pdf()` for embedded `pdf_embed` preview/page-navigation blocks.
+- **Media (`@zealakit/quill-plugin-image`, `plugin-video`, `plugin-audio`):** `image()` / `imageUpload()` / `wrapUploadAdapter()` (`@zealakit/media-image`), `video()` (`@zealakit/media-video`), and `audio()` (`@zealakit/media-audio`).
+
+> **Isolation warning:** Never import sibling UI adapter packages (`@zealakit/datagrid-react`, `@zealakit/pdf-react`, `@zealakit/overlay`, `@zealakit/omniselect`) inside Quill packages or plugins; always connect only to the headless core packages.
 
 ## Related
 

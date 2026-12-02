@@ -31,11 +31,14 @@ export type UpcastOptions = {
   readonly allowDataImage?: boolean;
   /** Id source for every block, inline atom and the doc node. */
   readonly nextId?: () => NodeId;
+  /** Optional error callback for failed embed/rule upcasts. */
+  readonly onError?: (error: unknown) => void;
 };
 
 type UpcastContext = {
   readonly schema: Schema;
   readonly nextId: () => NodeId;
+  readonly onError: ((error: unknown) => void) | undefined;
   /**
    * Every rule per tag, highest priority first. A tag may carry several rules when
    * `when` distinguishes their elements (for example one `<span>` per style).
@@ -70,6 +73,7 @@ function createContext(
   return {
     schema: registry.schema,
     nextId: options.nextId ?? createNodeIdGenerator(),
+    onError: options.onError,
     rules,
     pasteRules: registry.pasteRules.map((rule) => ({
       rule,
@@ -393,7 +397,18 @@ function convertBlock(
   type: string,
   context: UpcastContext,
 ): QuillNode[] {
-  const attrs = rule.attrs?.(element) ?? {};
+  let attrs: Readonly<Record<string, unknown>> | null = {};
+  if (rule.attrs !== undefined) {
+    try {
+      attrs = rule.attrs(element);
+    } catch (error) {
+      context.onError?.(error);
+      attrs = null;
+    }
+  }
+  if (attrs === null) {
+    return convertMixed(element.children, context, [], undefined);
+  }
   const spec = context.schema.nodes[type];
   if (spec !== undefined && (spec.content ?? "").trim() === "") {
     return [createNode(type, { id: context.nextId(), attrs })];
@@ -547,6 +562,16 @@ function repairNode(
     }
     return unwrapped;
   }
+  if (spec.validateAttrs !== undefined) {
+    const validated = spec.validateAttrs(node.attrs);
+    if (validated === null) {
+      const unwrapped: QuillNode[] = [];
+      for (const child of node.content) {
+        unwrapped.push(...repairNode(child, context, target));
+      }
+      return unwrapped;
+    }
+  }
   const attrs = context.schema.normalizeAttrs(node.type, node.attrs);
   const id = node.id ?? context.nextId();
   if (spec.atom === true || (spec.content ?? "").trim() === "") {
@@ -582,6 +607,7 @@ export function repairDocument(
   const context: UpcastContext = {
     schema,
     nextId,
+    onError: undefined,
     rules: new Map<string, readonly UpcastRule[]>(),
     pasteRules: [],
   };

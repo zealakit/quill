@@ -419,6 +419,7 @@ function fingerprintOf(
     content: spec.content ?? "",
     marks: spec.marks ?? "_",
     attrs: Object.keys(spec.attrs ?? {}).sort(),
+    validateAttrs: spec.validateAttrs !== undefined,
     atom: spec.atom === true,
     isolating: spec.isolating === true,
     defining: spec.defining === true,
@@ -612,6 +613,19 @@ export function createSchema(spec: SchemaSpec): Schema {
     },
     normalizeAttrs(nodeName, attrs) {
       const nodeSpec = nodes[nodeName];
+      if (nodeSpec?.validateAttrs !== undefined) {
+        const validated = nodeSpec.validateAttrs(attrs);
+        if (validated === null) {
+          return Object.create(null) as Record<string, unknown>;
+        }
+        const clean = Object.create(null) as Record<string, unknown>;
+        for (const [k, v] of Object.entries(validated)) {
+          if (k !== "__proto__" && k !== "constructor" && k !== "prototype") {
+            clean[k] = v;
+          }
+        }
+        return Object.freeze(clean);
+      }
       const declared = nodeSpec?.attrs ?? {};
       const result: Record<string, unknown> = {};
       for (const [key, attrSpec] of Object.entries(declared)) {

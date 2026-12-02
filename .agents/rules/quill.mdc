@@ -6,7 +6,7 @@ alwaysApply: true
 # Zealakit Quill conventions
 
 - **Protected branches:** never edit or commit on `main`, `develop`, `staging`, or a detached
-  `HEAD`. Work on `feat/quill-mvp`; never merge, rebase, push, tag, or check out the protected
+  `HEAD`. Work on the active feature branch (e.g. `feat/quill-phase-2`); never merge, rebase, push, tag, or check out the protected
   branches.
 - **Engine grounding:** before writing `import ... from "@zealakit/ui-engine..."`, verify the
   symbol and signature in `_plans-quill-02/00-ui-engine-ref.md`. Phase 2 exposes `/drag`,

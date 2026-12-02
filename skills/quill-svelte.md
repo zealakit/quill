@@ -55,3 +55,13 @@ Create the editor with `createQuillEditor()` and destroy it in `onDestroy(() => 
 
 - `quillState(editor, selector, equals?)`, `quillSelection(editor)`, `quillCommand(editor, name, args?)`, `quillEditable`.
 - Overlays use Svelte 5 snippets for triggers (`{#snippet trigger(triggerProps)}...{/snippet}`) and `bind:open`: `QuillPopover`, `QuillBubble`, `QuillDialog`, `QuillMenu`, `QuillMenuItem`.
+
+## Domain Embed Plugins (Datagrid, PDF, Media)
+
+Quill bridges domain engines through `defineEmbed()` while keeping `@zealakit/quill` decoupled from third-party UI libraries (`X36`):
+
+- **Structured Data Grids (`@zealakit/quill-plugin-datagrid` + `@zealakit/datagrid`):** Embedded `datagrid` blocks with Document-Unified Undo and `Escape`/`F6` focus isolation.
+- **PDF Import/Export & Preview (`@zealakit/quill-plugin-pdf` + `@zealakit/pdf`):** `importFromPdf()`, `exportToPdf()`, and `pdf()` `pdf_embed` blocks.
+- **Media (`@zealakit/quill-plugin-image`, `plugin-video`, `plugin-audio`):** Bridge directly to `@zealakit/media-image`, `@zealakit/media-video`, and `@zealakit/media-audio`.
+
+> **Isolation warning:** Never import sibling UI adapter packages (`@zealakit/datagrid-svelte`, `@zealakit/pdf-svelte`, `@zealakit/overlay`, `@zealakit/omniselect`) inside Quill packages or plugins; always connect only to the headless core packages.

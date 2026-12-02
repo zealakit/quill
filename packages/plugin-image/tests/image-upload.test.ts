@@ -2,17 +2,17 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createEditor, createTransaction, definePlugin } from "@zealakit/quill";
 import type { Editor, QuillNode, Transaction } from "@zealakit/quill";
-import image from "@zealakit/quill-plugin-image";
+import image from "../dist/image.js";
 import imageUpload, {
   DEFAULT_MAX_BYTES,
   DEFAULT_IMAGE_UPLOAD_ACCEPT,
-} from "../dist/index.js";
+} from "../dist/upload.js";
 import type {
   ImageUploadConfig,
   ImageUploadError,
   UploadAdapter,
   UploadResult,
-} from "../dist/index.js";
+} from "../dist/upload.js";
 
 const paragraph = definePlugin(() => ({
   name: "paragraph",

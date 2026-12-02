@@ -1,12 +1,23 @@
 import { isTextBlock } from "../model/position.js";
 import type { Schema } from "../model/schema.js";
 import type { Mark, QuillNode } from "../model/types.js";
-import type { NodeViewFactory } from "../plugins/types.js";
+import type { EmbedRuntimeMeta, NodeViewFactory } from "../plugins/types.js";
+
+export type EmbedHostHandle = {
+  readonly update: (node: QuillNode, readOnly: boolean) => void;
+  readonly destroy: () => void;
+};
 
 export type ReconcilerOptions = {
   readonly root: HTMLElement;
   readonly schema: Schema;
   readonly nodeViews?: Readonly<Record<string, NodeViewFactory>>;
+  readonly embeds?: ReadonlyMap<string, EmbedRuntimeMeta>;
+  readonly mountEmbed?: (
+    meta: EmbedRuntimeMeta,
+    host: HTMLElement,
+    node: QuillNode,
+  ) => EmbedHostHandle;
   readonly readOnly?: boolean;
 };
 
@@ -21,6 +32,8 @@ export type Reconciler = {
 type Rendered = {
   readonly element: HTMLElement;
   node: QuillNode;
+  embedHandle?: EmbedHostHandle;
+  embedReadOnly?: boolean;
 };
 
 const BLOCK_TAGS: Readonly<Record<string, string>> = {
@@ -314,6 +327,45 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
         return element;
       }
     }
+    const embedMeta = options.embeds?.get(node.type);
+    if (embedMeta !== undefined && options.mountEmbed !== undefined) {
+      const existingEmbed = id === "" ? undefined : rendered.get(id);
+      if (
+        existingEmbed !== undefined &&
+        existingEmbed.embedHandle !== undefined &&
+        existingEmbed.node.type === node.type
+      ) {
+        if (
+          existingEmbed.node !== node ||
+          existingEmbed.embedReadOnly !== readOnly
+        ) {
+          existingEmbed.node = node;
+          existingEmbed.embedReadOnly = readOnly;
+          existingEmbed.embedHandle.update(node, readOnly);
+        }
+        return existingEmbed.element;
+      }
+      if (existingEmbed?.embedHandle !== undefined) {
+        existingEmbed.embedHandle.destroy();
+      }
+      const host = doc.createElement("div");
+      host.dataset.quillId = id;
+      host.dataset.quillType = node.type;
+      host.dataset.quillEmbed = node.type;
+      host.setAttribute("contenteditable", "false");
+      host.setAttribute("role", "group");
+      host.setAttribute("aria-label", embedMeta.label);
+      const embedHandle = options.mountEmbed(embedMeta, host, node);
+      if (id !== "") {
+        rendered.set(id, {
+          element: host,
+          node,
+          embedHandle,
+          embedReadOnly: readOnly,
+        });
+      }
+      return host;
+    }
     const existing = id === "" ? undefined : rendered.get(id);
     if (existing !== undefined && existing.node === node) {
       return existing.element;
@@ -360,8 +412,9 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
       }
     };
     collect(document_);
-    for (const id of Array.from(rendered.keys())) {
+    for (const [id, entry] of Array.from(rendered.entries())) {
       if (!live.has(id)) {
+        entry.embedHandle?.destroy();
         rendered.delete(id);
       }
     }
@@ -376,6 +429,9 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
       return rendered.get(blockId)?.element ?? null;
     },
     destroy() {
+      for (const entry of rendered.values()) {
+        entry.embedHandle?.destroy();
+      }
       rendered.clear();
       options.root.replaceChildren();
     },

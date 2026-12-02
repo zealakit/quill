@@ -21,10 +21,10 @@ look, animations, and layout are yours. Collaborative editing, comments, embeds,
 editing, and a Word paste pipeline are not implemented.
 
 > **Note**
-> Quill is a headless rich text editor core with one package per plugin and React and Vanilla
-> adapters. It ships no styles and renders no styled markup, so you keep full control of the
-> visuals. Collaborative editing, comments, embeds, source editing, and a Word paste pipeline
-> are not implemented.
+> Quill is a headless rich text editor core with one package per plugin and React, Vue 3, Svelte 5,
+> and Vanilla adapters. It ships no styles and renders no styled markup, so you keep full control
+> of the visuals. Collaborative editing, comments, embeds, source editing, and a Word paste
+> pipeline are not implemented.
 >
 > Quill is not a replacement for a full rich text editor product. Use it when you need a
 > headless editing model with a small command surface, or when an existing editor is hard to
@@ -44,8 +44,6 @@ editing, and a Word paste pipeline are not implemented.
 | `@zealakit/quill-plugin-list` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-list/README.md) |
 | `@zealakit/quill-plugin-link` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-link/README.md) |
 | `@zealakit/quill-plugin-autolink` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-autolink/README.md) |
-| `@zealakit/quill-plugin-image` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-image/README.md) |
-| `@zealakit/quill-plugin-image-upload` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-image-upload/README.md) |
 | `@zealakit/quill-plugin-table` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-table/README.md) |
 | `@zealakit/quill-plugin-alignment` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-alignment/README.md) |
 | `@zealakit/quill-plugin-indent` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-indent/README.md) |
@@ -54,6 +52,11 @@ editing, and a Word paste pipeline are not implemented.
 | `@zealakit/quill-plugin-history` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-history/README.md) |
 | `@zealakit/quill-plugin-clipboard` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-clipboard/README.md) |
 | `@zealakit/quill-plugin-placeholder` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-placeholder/README.md) |
+| `@zealakit/quill-plugin-datagrid` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-datagrid/README.md) |
+| `@zealakit/quill-plugin-pdf` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-pdf/README.md) |
+| `@zealakit/quill-plugin-image` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-image/README.md) |
+| `@zealakit/quill-plugin-video` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-video/README.md) |
+| `@zealakit/quill-plugin-audio` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-audio/README.md) |
 | `@zealakit/quill-react` | React 18 / 19 | [README](https://github.com/zealakit/quill/blob/main/packages/react/README.md) |
 | `@zealakit/quill-vue` | Vue 3.5+ | [README](https://github.com/zealakit/quill/blob/main/packages/vue/README.md) |
 | `@zealakit/quill-svelte` | Svelte 5 | [README](https://github.com/zealakit/quill/blob/main/packages/svelte/README.md) |

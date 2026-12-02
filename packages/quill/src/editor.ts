@@ -97,7 +97,7 @@ export function createEditor(options: CreateEditorOptions = {}): Editor {
   /** Parses HTML with the inert browser parser when one exists, else DOM-free. */
   function docFromHTML(html: string): QuillNode {
     const nodes = parseHtmlToNodesWithFallback(html);
-    return upcastHtml(nodes, registry, { nextId });
+    return upcastHtml(nodes, registry, { nextId, onError: report });
   }
 
   /**
@@ -198,7 +198,8 @@ export function createEditor(options: CreateEditorOptions = {}): Editor {
     subscribeSelector: (selector, listener, equals) =>
       store.subscribeSelector(selector, listener, equals),
     dispatch,
-    getHTML: () => downcastDoc(store.getState().doc, registry),
+    getHTML: () =>
+      downcastDoc(store.getState().doc, registry, { onError: report }),
     getJSON: () => serializeJSON(store.getState().doc, schema.fingerprint),
     setContent(content) {
       if (destroyed) {
@@ -224,14 +225,24 @@ export function createEditor(options: CreateEditorOptions = {}): Editor {
           "The editor has been destroyed",
         );
       }
-      const handle = mountView(root, {
+      const raw = mountView(root, {
         registry,
         commands,
         getState: () => store.getState(),
         dispatch,
         subscribe: (listener) => store.subscribe(listener),
         nextId,
+        onError: report,
       });
+      const handle: EditorMount = {
+        element: raw.element,
+        focus: () => raw.focus(),
+        caretRect: () => raw.caretRect(),
+        destroy() {
+          mounts.delete(handle);
+          raw.destroy();
+        },
+      };
       mounts.add(handle);
       return handle;
     },

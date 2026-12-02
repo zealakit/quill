@@ -14,7 +14,7 @@ import { collectBlockPositions, posToPoint } from "./position.js";
 import type { Schema } from "./schema.js";
 import type { Mark, NodeId, QuillNode } from "./types.js";
 
-/** The ten step kinds (`Spec §3.4`). */
+/** The 11 step kinds (`replaceDoc` plus 10 editing steps, `Spec §3.4`). */
 export type Step =
   | {
       /** Replaces the whole document. Used by `setContent` and imports. */

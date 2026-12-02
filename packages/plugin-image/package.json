@@ -2,14 +2,15 @@
   "name": "@zealakit/quill-plugin-image",
   "version": "1.0.0-beta.1",
   "private": false,
-  "description": "Image blocks by URL with alt text.",
+  "description": "Image blocks, upload adapter, and Wasm image pipeline for Zealakit Quill backed by @zealakit/media-image.",
   "keywords": [
     "editor",
     "rich-text",
     "headless",
     "zealakit",
     "plugin",
-    "image"
+    "image",
+    "upload"
   ],
   "author": "nqhed - Huy Ed. Nguyen",
   "license": "MIT",
@@ -38,6 +39,16 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./upload": {
+      "types": "./dist/upload.d.ts",
+      "import": "./dist/upload.js",
+      "default": "./dist/upload.js"
+    },
+    "./pipeline": {
+      "types": "./dist/image-pipeline.d.ts",
+      "import": "./dist/image-pipeline.js",
+      "default": "./dist/image-pipeline.js"
+    },
     "./package.json": "./package.json"
   },
   "main": "./dist/index.js",
@@ -53,12 +64,20 @@
     "clean": "rm -rf dist",
     "prepack": "pnpm run build"
   },
+  "dependencies": {},
   "peerDependencies": {
     "@zealakit/quill": "^1.0.0-beta.1",
-    "@zealakit/ui-engine": "^1.0.0-beta.1"
+    "@zealakit/ui-engine": "^1.0.0-beta.1",
+    "@zealakit/media-image": "^1.0.0-beta.2"
+  },
+  "peerDependenciesMeta": {
+    "@zealakit/media-image": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@zealakit/quill": "workspace:^",
+    "@zealakit/quill-plugin-paragraph": "workspace:^",
     "@zealakit/ui-engine": "^1.0.0-beta.1",
     "happy-dom": "^21.0.4"
   }

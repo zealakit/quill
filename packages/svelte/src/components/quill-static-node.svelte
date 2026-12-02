@@ -93,6 +93,8 @@
   <img src={stringAttr(node.attrs["src"])} alt={stringAttr(node.attrs["alt"])} />
 {:else if node.type === "code_block"}
   <pre><code>{plainText(node)}</code></pre>
+{:else if node.type !== "heading" && BLOCK_TAGS[node.type] === undefined && node.content.length === 0}
+  <div data-quill-embed={node.type} role="group"></div>
 {:else}
   <svelte:element this={blockTag(node)}>
     {#each node.content as child}

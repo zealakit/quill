@@ -1,3 +1,4 @@
+import { createRegion, getOwningRegion } from "@zealakit/ui-engine";
 import {
   isImeComposing,
   matchShortcut,
@@ -51,6 +52,8 @@ export type MountEditor = {
   ): () => void;
   /** Id source shared with the store, so pasted nodes never collide. */
   readonly nextId?: () => NodeId;
+  /** Error sink for embed mount/cleanup exceptions. */
+  readonly onError?: (error: unknown) => void;
 };
 
 export type EditorMount = {
@@ -119,10 +122,143 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
   const doc = root.ownerDocument;
   const registry = editor.registry;
   const caretCache = createCaretRectCache();
+  const isForeignRegionEvent = (target: EventTarget | null): boolean => {
+    if (
+      target === null ||
+      typeof target !== "object" ||
+      !("nodeType" in target)
+    ) {
+      return false;
+    }
+    const owner = getOwningRegion(target as Node);
+    if (owner === null) {
+      return false;
+    }
+    const rootRegion = getOwningRegion(root);
+    return owner !== rootRegion;
+  };
   const reconciler: Reconciler = createReconciler({
     root,
     schema: registry.schema,
     nodeViews: registry.nodeViews,
+    embeds: registry.embeds,
+    mountEmbed(meta, host, initialNode) {
+      const parentRegion = getOwningRegion(root);
+      const regionHandle = createRegion({
+        element: host,
+        ...(parentRegion !== null ? { parent: parentRegion } : {}),
+        label: meta.label,
+      });
+      const region = {
+        id: regionHandle.id,
+        isActive: () => {
+          const active = host.ownerDocument.activeElement;
+          return active !== null && getOwningRegion(active) === regionHandle.id;
+        },
+        release: () => regionHandle.release(),
+      };
+      let currentNode = initialNode;
+      let currentReadOnly = editor.getState().readOnly;
+      const listeners = new Set<
+        (snapshot: {
+          readonly attrs: Readonly<Record<string, unknown>>;
+          readonly readOnly: boolean;
+        }) => void
+      >();
+      let embedCleanup: Cleanup | void;
+      try {
+        embedCleanup = meta.mount(host, {
+          kind: meta.kind,
+          nodeId: initialNode.id ?? "",
+          region,
+          getSnapshot: () => ({
+            attrs: currentNode.attrs,
+            readOnly: currentReadOnly,
+          }),
+          subscribe(listener) {
+            listeners.add(listener);
+            return () => {
+              listeners.delete(listener);
+            };
+          },
+          update(patch) {
+            if (currentReadOnly || currentNode.id === undefined) {
+              return false;
+            }
+            const merged = Object.create(null) as Record<string, unknown>;
+            for (const [k, v] of Object.entries(currentNode.attrs)) {
+              merged[k] = v;
+            }
+            for (const [k, v] of Object.entries(patch)) {
+              if (
+                k !== "__proto__" &&
+                k !== "constructor" &&
+                k !== "prototype"
+              ) {
+                merged[k] = v;
+              }
+            }
+            const validated = meta.validate(merged);
+            if (validated === null) {
+              return false;
+            }
+            return editor.dispatch(
+              createTransaction()
+                .setNodeAttrs(currentNode.id, validated)
+                .setMeta({ origin: "command" })
+                .build(),
+            );
+          },
+          focus() {
+            const target = host.querySelector<HTMLElement>(
+              'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+            );
+            if (target !== null) {
+              target.focus();
+              return host.ownerDocument.activeElement === target;
+            }
+            if (host.tabIndex >= 0) {
+              host.focus();
+              return host.ownerDocument.activeElement === host;
+            }
+            return false;
+          },
+          reportError(err) {
+            editor.onError?.(err);
+          },
+        });
+      } catch (err) {
+        editor.onError?.(err);
+        host.dataset.quillEmbedError = "true";
+      }
+      return {
+        update(nextNode, nextReadOnly) {
+          currentNode = nextNode;
+          currentReadOnly = nextReadOnly;
+          const snapshot = {
+            attrs: currentNode.attrs,
+            readOnly: currentReadOnly,
+          };
+          for (const listener of Array.from(listeners)) {
+            try {
+              listener(snapshot);
+            } catch (err) {
+              editor.onError?.(err);
+            }
+          }
+        },
+        destroy() {
+          listeners.clear();
+          try {
+            embedCleanup?.();
+          } catch (err) {
+            editor.onError?.(err);
+          } finally {
+            region.release();
+          }
+        },
+      };
+    },
     readOnly: editor.getState().readOnly,
   });
 
@@ -230,6 +366,8 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
       syncDomSelection(state.selection);
     }
     if (state.readOnly !== previous.readOnly) {
+      reconciler.setReadOnly(state.readOnly);
+      render();
       setAttributes();
     }
   });
@@ -312,6 +450,9 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
   };
 
   const beforeInput = (event: Event): void => {
+    if (isForeignRegionEvent(event.target)) {
+      return;
+    }
     const input = event as InputEvent;
     if (input.inputType !== "insertParagraph") {
       handledEnterInKeyDown = false;
@@ -576,6 +717,9 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
   };
 
   const keyDown = (event: KeyboardEvent): void => {
+    if (isForeignRegionEvent(event.target)) {
+      return;
+    }
     const controller = ime;
     if (
       controller === null ||

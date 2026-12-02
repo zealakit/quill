@@ -159,7 +159,7 @@ snapshots:
 lockfileVersion: '9.0'
 
 settings:
-  autoInstallPeers: true
+  autoInstallPeers: false
   excludeLinksFromLockfile: false
 
 importers:
@@ -215,8 +215,8 @@ importers:
         specifier: workspace:^
         version: link:../../packages/react
       '@zealakit/ui-engine':
-        specifier: link:../../../ui-engine
-        version: link:../../../ui-engine
+        specifier: ^1.0.0-beta.1
+        version: 1.0.0-beta.1
       next:
         specifier: ^16.4.6
         version: 16.4.6(@babel/core@7.29.13)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -278,9 +278,6 @@ importers:
       '@zealakit/quill-plugin-image':
         specifier: workspace:^
         version: link:../../packages/plugin-image
-      '@zealakit/quill-plugin-image-upload':
-        specifier: workspace:^
-        version: link:../../packages/plugin-image-upload
       '@zealakit/quill-plugin-indent':
         specifier: workspace:^
         version: link:../../packages/plugin-indent
@@ -481,8 +478,8 @@ importers:
         specifier: workspace:^
         version: link:../plugin-paragraph
       '@zealakit/ui-engine':
-        specifier: link:../../../ui-engine
-        version: link:../../../ui-engine
+        specifier: ^1.0.0-beta.1
+        version: 1.0.0-beta.1
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -492,6 +489,18 @@ importers:
       '@zealakit/quill':
         specifier: workspace:^
         version: link:../quill
+
+  packages/plugin-audio:
+    devDependencies:
+      '@zealakit/quill':
+        specifier: workspace:^
+        version: link:../quill
+      '@zealakit/quill-plugin-paragraph':
+        specifier: workspace:^
+        version: link:../plugin-paragraph
+      happy-dom:
+        specifier: ^21.0.4
+        version: 21.0.4
 
   packages/plugin-autolink:
     devDependencies:
@@ -526,6 +535,24 @@ importers:
         specifier: workspace:^
         version: link:../quill
 
+  packages/plugin-datagrid:
+    devDependencies:
+      '@zealakit/quill':
+        specifier: workspace:^
+        version: link:../quill
+      '@zealakit/quill-plugin-basic-styles':
+        specifier: workspace:^
+        version: link:../plugin-basic-styles
+      '@zealakit/quill-plugin-history':
+        specifier: workspace:^
+        version: link:../plugin-history
+      '@zealakit/quill-plugin-paragraph':
+        specifier: workspace:^
+        version: link:../plugin-paragraph
+      happy-dom:
+        specifier: ^21.0.4
+        version: 21.0.4
+
   packages/plugin-font:
     devDependencies:
       '@zealakit/quill':
@@ -555,24 +582,15 @@ importers:
       '@zealakit/quill':
         specifier: workspace:^
         version: link:../quill
+      '@zealakit/quill-plugin-paragraph':
+        specifier: workspace:^
+        version: link:../plugin-paragraph
       '@zealakit/ui-engine':
-        specifier: link:../../../ui-engine
-        version: link:../../../ui-engine
+        specifier: ^1.0.0-beta.1
+        version: 1.0.0-beta.1
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
-
-  packages/plugin-image-upload:
-    devDependencies:
-      '@zealakit/quill':
-        specifier: workspace:^
-        version: link:../quill
-      '@zealakit/quill-plugin-image':
-        specifier: workspace:^
-        version: link:../plugin-image
-      '@zealakit/ui-engine':
-        specifier: link:../../../ui-engine
-        version: link:../../../ui-engine
 
   packages/plugin-indent:
     devDependencies:
@@ -598,6 +616,21 @@ importers:
         specifier: workspace:^
         version: link:../quill
 
+  packages/plugin-pdf:
+    devDependencies:
+      '@zealakit/quill':
+        specifier: workspace:^
+        version: link:../quill
+      '@zealakit/quill-plugin-paragraph':
+        specifier: workspace:^
+        version: link:../plugin-paragraph
+      '@zealakit/ui-engine':
+        specifier: ^1.0.0-beta.1
+        version: 1.0.0-beta.1
+      happy-dom:
+        specifier: ^21.0.4
+        version: 21.0.4
+
   packages/plugin-placeholder:
     devDependencies:
       '@zealakit/quill':
@@ -619,8 +652,23 @@ importers:
         specifier: workspace:^
         version: link:../quill
       '@zealakit/ui-engine':
-        specifier: link:../../../ui-engine
-        version: link:../../../ui-engine
+        specifier: ^1.0.0-beta.1
+        version: 1.0.0-beta.1
+      happy-dom:
+        specifier: ^21.0.4
+        version: 21.0.4
+
+  packages/plugin-video:
+    devDependencies:
+      '@zealakit/quill':
+        specifier: workspace:^
+        version: link:../quill
+      '@zealakit/quill-plugin-paragraph':
+        specifier: workspace:^
+        version: link:../plugin-paragraph
+      '@zealakit/ui-engine':
+        specifier: ^1.0.0-beta.1
+        version: 1.0.0-beta.1
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -628,8 +676,8 @@ importers:
   packages/quill:
     devDependencies:
       '@zealakit/ui-engine':
-        specifier: link:../../../ui-engine
-        version: link:../../../ui-engine
+        specifier: ^1.0.0-beta.1
+        version: 1.0.0-beta.1
       fast-check:
         specifier: ^4.10.3
         version: 4.10.3
@@ -649,8 +697,8 @@ importers:
         specifier: workspace:^
         version: link:../quill
       '@zealakit/ui-engine':
-        specifier: link:../../../ui-engine
-        version: link:../../../ui-engine
+        specifier: 1.0.0-beta.1
+        version: 1.0.0-beta.1
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -670,8 +718,8 @@ importers:
         specifier: workspace:^
         version: link:../quill
       '@zealakit/ui-engine':
-        specifier: link:../../../ui-engine
-        version: link:../../../ui-engine
+        specifier: 1.0.0-beta.1
+        version: 1.0.0-beta.1
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -691,8 +739,8 @@ importers:
         specifier: workspace:^
         version: link:../conformance
       '@zealakit/ui-engine':
-        specifier: link:../../../ui-engine
-        version: link:../../../ui-engine
+        specifier: 1.0.0-beta.1
+        version: 1.0.0-beta.1
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -718,8 +766,8 @@ importers:
         specifier: workspace:^
         version: link:../plugin-paragraph
       '@zealakit/ui-engine':
-        specifier: link:../../../ui-engine
-        version: link:../../../ui-engine
+        specifier: 1.0.0-beta.1
+        version: 1.0.0-beta.1
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -1709,6 +1757,10 @@ packages:
     peerDependenciesMeta:
       '@vue/server-renderer':
         optional: true
+
+  '@zealakit/ui-engine@1.0.0-beta.1':
+    resolution: {integrity: sha512-kKLZBNOkpk6ikjDwsSP9eBTmINU/AjDZopuz0C66jlKdjWisCcVcRfL1UCrWQWK9dJ/Jup2/FiD5MUufB4f3ag==}
+    engines: {node: '>=20'}
 
   abbrev@5.0.0:
     resolution: {integrity: sha512-/XrFJgzQQQHpti1raDJC6m4ws6aNktmjBlhk8Fdlk7LwCEuDoieEJJY9OFHjfiFJFFRM2tK+Ky/IsfbbmlMu1w==}
@@ -2908,6 +2960,8 @@ snapshots:
       vue-component-type-helpers: 3.3.14
     optionalDependencies:
       '@vue/server-renderer': 3.5.46
+
+  '@zealakit/ui-engine@1.0.0-beta.1': {}
 
   abbrev@5.0.0: {}
 

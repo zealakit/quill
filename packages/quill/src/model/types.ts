@@ -55,6 +55,10 @@ export type NodeSpec = {
   /** `"_"` = all, `""` = none, otherwise space-separated mark names. */
   readonly marks?: string;
   readonly attrs?: Readonly<Record<string, AttrSpec>>;
+  /** Optional whole-node attribute normalizer/validator (used by block embeds). */
+  readonly validateAttrs?: (
+    raw: unknown,
+  ) => Readonly<Record<string, unknown>> | null;
   readonly atom?: boolean;
   readonly isolating?: boolean;
   readonly defining?: boolean;

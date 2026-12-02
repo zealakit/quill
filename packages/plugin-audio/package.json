@@ -1,22 +1,23 @@
 {
-  "name": "@zealakit/quill-plugin-image-upload",
+  "name": "@zealakit/quill-plugin-audio",
   "version": "1.0.0-beta.1",
   "private": false,
-  "description": "Upload adapter, progress, retry and abort for images.",
+  "description": "Audio embed blocks with optional waveform canvas for Zealakit Quill backed by @zealakit/media-audio.",
   "keywords": [
     "editor",
     "rich-text",
     "headless",
     "zealakit",
     "plugin",
-    "image-upload"
+    "audio",
+    "media"
   ],
   "author": "nqhed - Huy Ed. Nguyen",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/zealakit/quill.git",
-    "directory": "packages/plugin-image-upload"
+    "directory": "packages/plugin-audio"
   },
   "homepage": "https://github.com/zealakit/quill#readme",
   "bugs": {
@@ -49,18 +50,23 @@
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tests/tsconfig.json --noEmit",
-    "test": "pnpm build && node --test \"tests/**/*.test.ts\"",
+    "test": "pnpm build && node --import ./tests/setup.ts --test \"tests/**/*.test.ts\"",
     "clean": "rm -rf dist",
     "prepack": "pnpm run build"
   },
+  "dependencies": {},
   "peerDependencies": {
     "@zealakit/quill": "^1.0.0-beta.1",
-    "@zealakit/quill-plugin-image": "^1.0.0-beta.1",
-    "@zealakit/ui-engine": "^1.0.0-beta.1"
+    "@zealakit/media-audio": "^1.0.0-beta.2"
+  },
+  "peerDependenciesMeta": {
+    "@zealakit/media-audio": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@zealakit/quill": "workspace:^",
-    "@zealakit/quill-plugin-image": "workspace:^",
-    "@zealakit/ui-engine": "^1.0.0-beta.1"
+    "@zealakit/quill-plugin-paragraph": "workspace:^",
+    "happy-dom": "^21.0.4"
   }
 }

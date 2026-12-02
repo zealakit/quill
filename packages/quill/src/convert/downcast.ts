@@ -212,13 +212,18 @@ function renderText(
   return wrapped;
 }
 
+export type DowncastOptions = {
+  readonly onError?: (error: unknown) => void;
+};
+
 function renderNodes(
   nodes: readonly QuillNode[],
   registry: PluginRegistry,
+  options?: DowncastOptions,
 ): HtmlNode[] {
   const output: HtmlNode[] = [];
   for (const node of nodes) {
-    output.push(...renderNode(node, registry));
+    output.push(...renderNode(node, registry, options));
   }
   return output;
 }
@@ -228,11 +233,15 @@ function renderNodes(
  * unknown type) contributes only its children, which is what "unwrap" means for
  * data HTML.
  */
-function renderNode(node: QuillNode, registry: PluginRegistry): HtmlNode[] {
+function renderNode(
+  node: QuillNode,
+  registry: PluginRegistry,
+  options?: DowncastOptions,
+): HtmlNode[] {
   if (node.type === "text") {
     return [renderText(node, registry.downcastMarks)];
   }
-  const children = renderNodes(node.content, registry);
+  const children = renderNodes(node.content, registry, options);
   if (node.type === "doc") {
     return children;
   }
@@ -240,7 +249,20 @@ function renderNode(node: QuillNode, registry: PluginRegistry): HtmlNode[] {
   const rule = registry.downcast[node.type];
   let rendered: HtmlNode | null;
   if (rule !== undefined) {
-    rendered = rule(node, children);
+    try {
+      rendered = rule(node, children);
+    } catch (error) {
+      options?.onError?.(error);
+      const isEmbed = registry.embeds.has(node.type);
+      rendered = isEmbed
+        ? {
+            kind: "element",
+            tag: "div",
+            attrs: { "data-quill-embed": node.type },
+            children: [],
+          }
+        : null;
+    }
   } else {
     const tag = fallbackTag(node);
     rendered =
@@ -275,8 +297,12 @@ function renderNode(node: QuillNode, registry: PluginRegistry): HtmlNode[] {
  * Every text and attribute value is escaped here, so a plugin rule can never
  * produce an injection by returning raw text (`AC-10`, `NS8`).
  */
-export function downcastDoc(doc: QuillNode, registry: PluginRegistry): string {
-  return serializeNodes(renderNode(doc, registry));
+export function downcastDoc(
+  doc: QuillNode,
+  registry: PluginRegistry,
+  options?: DowncastOptions,
+): string {
+  return serializeNodes(renderNode(doc, registry, options));
 }
 
 /** @returns the serializable document envelope (`version: 1`) for the model. */

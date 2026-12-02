@@ -67,7 +67,7 @@ export type UpcastRule = {
   readonly when?: (element: HtmlElementNode) => boolean;
   readonly attrs?: (
     element: HtmlElementNode,
-  ) => Readonly<Record<string, unknown>>;
+  ) => Readonly<Record<string, unknown>> | null;
   readonly priority?: number;
 };
 
@@ -168,12 +168,45 @@ export type PluginViewContext = PluginContext & {
   ) => Cleanup;
 };
 
+export type EmbedRuntimeMeta = {
+  readonly kind: string;
+  readonly label: string;
+  readonly htmlAttrs: readonly string[];
+  readonly validate: (raw: unknown) => Readonly<Record<string, unknown>> | null;
+  readonly mount: (
+    element: HTMLElement,
+    context: {
+      readonly kind: string;
+      readonly nodeId: string;
+      readonly region: {
+        readonly id: string;
+        readonly isActive: () => boolean;
+        readonly release: () => void;
+      };
+      getSnapshot(): {
+        readonly attrs: Readonly<Record<string, unknown>>;
+        readonly readOnly: boolean;
+      };
+      subscribe(
+        listener: (snapshot: {
+          readonly attrs: Readonly<Record<string, unknown>>;
+          readonly readOnly: boolean;
+        }) => void,
+      ): Cleanup;
+      update(patch: Partial<Readonly<Record<string, unknown>>>): boolean;
+      focus(): boolean;
+      reportError(error: unknown): void;
+    },
+  ) => Cleanup;
+};
+
 /** `Spec §5` plugin contract. */
 export type PluginDefinition = {
   readonly name: string;
   readonly version?: string;
   readonly requires?: readonly string[];
   readonly optional?: readonly string[];
+  readonly embed?: EmbedRuntimeMeta;
   readonly schema?: {
     readonly nodes?: Readonly<Record<string, NodeSpec>>;
     readonly marks?: Readonly<Record<string, MarkSpec>>;

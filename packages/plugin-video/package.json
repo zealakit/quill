@@ -1,0 +1,74 @@
+{
+  "name": "@zealakit/quill-plugin-video",
+  "version": "1.0.0-beta.1",
+  "private": false,
+  "description": "Video embed blocks for Zealakit Quill backed by @zealakit/media-video.",
+  "keywords": [
+    "editor",
+    "rich-text",
+    "headless",
+    "zealakit",
+    "plugin",
+    "video",
+    "media"
+  ],
+  "author": "nqhed - Huy Ed. Nguyen",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zealakit/quill.git",
+    "directory": "packages/plugin-video"
+  },
+  "homepage": "https://github.com/zealakit/quill#readme",
+  "bugs": {
+    "url": "https://github.com/zealakit/quill/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tests/tsconfig.json --noEmit",
+    "test": "pnpm build && node --import ./tests/setup.ts --test \"tests/**/*.test.ts\"",
+    "clean": "rm -rf dist",
+    "prepack": "pnpm run build"
+  },
+  "dependencies": {},
+  "peerDependencies": {
+    "@zealakit/quill": "^1.0.0-beta.1",
+    "@zealakit/ui-engine": "^1.0.0-beta.1",
+    "@zealakit/media-video": "^1.0.0-beta.2"
+  },
+  "peerDependenciesMeta": {
+    "@zealakit/media-video": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@zealakit/quill": "workspace:^",
+    "@zealakit/quill-plugin-paragraph": "workspace:^",
+    "@zealakit/ui-engine": "^1.0.0-beta.1",
+    "happy-dom": "^21.0.4"
+  }
+}

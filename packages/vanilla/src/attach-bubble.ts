@@ -12,10 +12,16 @@ export type AttachQuillBubbleOptions = {
 };
 
 function selectionKey(selection: Selection): string {
-  if (selection.kind !== "text") {
-    return selection.kind;
+  if (selection.kind === "text") {
+    return `t:${selection.anchor.blockId}:${selection.anchor.offset}:${selection.focus.blockId}:${selection.focus.offset}`;
   }
-  return `t:${selection.anchor.blockId}:${selection.anchor.offset}:${selection.focus.blockId}:${selection.focus.offset}`;
+  if (selection.kind === "node") {
+    return `n:${selection.nodeId}`;
+  }
+  if (selection.kind === "cell") {
+    return `c:${selection.tableId}:${selection.anchorCellId}:${selection.focusCellId}`;
+  }
+  return "all";
 }
 
 function isRange(selection: Selection): boolean {

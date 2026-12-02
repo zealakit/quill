@@ -52,6 +52,59 @@ const SKIP_FILE =
 /** Documentation that legitimately names a forbidden package in order to forbid it. */
 const DOC_DIR = /(^|\/)(plans|docs|_plans|skills|\.agents)(\/|$)/;
 const DOC_FILE = /\.(md|mdc)$/;
+const HEADLESS_CORE_ALLOW = [
+  {
+    dirPrefix: "packages/plugin-datagrid/",
+    packages: new Set(["@zealakit/datagrid"]),
+  },
+  {
+    dirPrefix: "packages/plugin-pdf/",
+    packages: new Set(["@zealakit/pdf"]),
+  },
+  {
+    dirPrefix: "packages/plugin-image/",
+    packages: new Set(["@zealakit/media-image"]),
+  },
+  {
+    dirPrefix: "packages/plugin-video/",
+    packages: new Set(["@zealakit/media-video"]),
+  },
+  {
+    dirPrefix: "packages/plugin-audio/",
+    packages: new Set(["@zealakit/media-audio"]),
+  },
+  {
+    dirPrefix: "scripts/check-",
+    packages: new Set([
+      "@zealakit/datagrid",
+      "@zealakit/pdf",
+      "@zealakit/media-image",
+      "@zealakit/media-video",
+      "@zealakit/media-audio",
+    ]),
+  },
+  {
+    dirPrefix: "examples/",
+    packages: new Set([
+      "@zealakit/datagrid",
+      "@zealakit/pdf",
+      "@zealakit/media-image",
+      "@zealakit/media-video",
+      "@zealakit/media-audio",
+    ]),
+  },
+];
+const TOKEN_PATTERN = /^@zealakit\/[a-z0-9-]+/;
+
+function isAllowedHeadlessCore(relative, text, index) {
+  const token = TOKEN_PATTERN.exec(text.slice(index))?.[0];
+  if (token === undefined) {
+    return false;
+  }
+  return HEADLESS_CORE_ALLOW.some(
+    (rule) => relative.startsWith(rule.dirPrefix) && rule.packages.has(token),
+  );
+}
 
 function* walk(dir, seen = new Set()) {
   let real;
@@ -105,6 +158,7 @@ for (const { file, read } of walk(rootDir)) {
   }
   for (const match of text.matchAll(PATTERN)) {
     const index = match.index ?? 0;
+    if (isAllowedHeadlessCore(relative, text, index)) continue;
     const line = text.slice(0, index).split("\n").length;
     failures.push(`${relative}:${line}: ${match[0]}`);
   }

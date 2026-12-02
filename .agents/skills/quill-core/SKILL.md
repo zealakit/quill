@@ -36,7 +36,7 @@ consume one type surface (`Q-B1`).
   block's flattened text. `snapOffsetToGrapheme` keeps a caret out of a surrogate pair and away
   from a combining mark's base, so Vietnamese text never splits a glyph (`[QL-POS-1]`).
 - Nodes are immutable. Every edit is a `Step` applied to a previous document and returns its
-  inverse; `invertStep(step, prevDoc)` must restore the previous document for all ten kinds.
+  inverse; `invertStep(step, prevDoc)` must restore the previous document for all 11 kinds (`replaceDoc` plus 10 editing steps).
 - A `Transaction` is `{ steps, selection?, meta? }`. It is applied atomically: the first step
   that violates the schema rolls the whole transaction back and returns `QuillError` `QL2xxx`.
 - `version` increments only when `doc` changes. A selection-only transaction keeps the same

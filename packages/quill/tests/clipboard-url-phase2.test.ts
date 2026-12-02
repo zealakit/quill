@@ -67,4 +67,18 @@ test("[Phase2-04] sanitizeUrl keeps every NS9 edge case after the engine delegat
     }),
     false,
   );
+  for (const url of [
+    "//evil.com",
+    "\\\\evil.com",
+    "/\\evil.com",
+    "\\/evil.com",
+    "/%5cevil.com",
+    "%2f%5cevil.com",
+  ]) {
+    assert.equal(isSafeUrl(url, { allowProtocolRelative: false }), false, url);
+  }
+  assert.equal(
+    isSafeUrl("/docs/guide", { allowProtocolRelative: false }),
+    true,
+  );
 });

@@ -7,8 +7,8 @@ import {
   findNodeById,
 } from "@zealakit/quill";
 import type { Editor, QuillNode } from "@zealakit/quill";
-import image from "../dist/index.js";
-import type { ImageConfig } from "../dist/index.js";
+import image from "../dist/image.js";
+import type { ImageConfig } from "../dist/image.js";
 
 const DATA_IMAGE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==";
 

@@ -179,6 +179,17 @@ function renderBlock(node: QuillNode, key: string): VNode {
   if (node.type === "table") {
     return renderTable(node, key);
   }
+  if (
+    node.type !== "heading" &&
+    BLOCK_TAGS[node.type] === undefined &&
+    node.content.length === 0
+  ) {
+    return h("div", {
+      key,
+      "data-quill-embed": node.type,
+      role: "group",
+    });
+  }
   const isList = node.type === "bullet_list" || node.type === "ordered_list";
   const start = node.attrs["start"];
   const listAttributes =

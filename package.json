@@ -2,7 +2,7 @@
   "name": "quill",
   "version": "1.0.0-beta.1",
   "private": true,
-  "description": "Headless, accessible rich text editor core with plugin packages for React and Vanilla.",
+  "description": "Headless, accessible rich text editor core with plugin packages for React, Vue 3, Svelte 5, and Vanilla.",
   "keywords": [
     "editor",
     "rich-text",
@@ -14,6 +14,8 @@
     "zealakit",
     "monorepo",
     "react",
+    "vue",
+    "svelte",
     "vanilla",
     "typescript"
   ],

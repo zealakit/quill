@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createEditor, createTransaction, definePlugin } from "@zealakit/quill";
 import type { Editor, QuillNode } from "@zealakit/quill";
-import image from "../dist/index.js";
-import type { ImageConfig } from "../dist/index.js";
+import image from "../dist/image.js";
+import type { ImageConfig } from "../dist/image.js";
 
 const paragraph = definePlugin(() => ({
   name: "paragraph",

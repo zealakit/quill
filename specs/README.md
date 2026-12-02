@@ -1,3 +1,5 @@
+> **Grounded Docs:** Active repository specifications live in `docs/brd.md` and `docs/spec.md`, with execution plans in `plans/`.
+
 # Quill specifications
 
 The implementation plans (`_plans-quill/`) reference two companion documents:

@@ -341,3 +341,46 @@ test("[X31] check-size-regression writes a baseline, passes, then fails on growt
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("[Plan02] check-isolation allows approved headless cores in bridge plugins only and still bans UI adapters", () => {
+  const datagridCore = `@zealakit/data${"grid"}`;
+  const datagridReact = `@zealakit/data${"grid-react"}`;
+  const allowed = fixture({
+    "packages/quill/package.json": manifest("@zealakit/quill"),
+    "packages/quill/src/index.ts": "export {};\n",
+    "packages/plugin-datagrid/package.json": manifest(
+      "@zealakit/quill-plugin-datagrid",
+      {
+        peerDependencies: {
+          "@zealakit/quill": "^1.0.0-beta.1",
+          [datagridCore]: "^1.0.0-beta.1",
+        },
+        devDependencies: {
+          "@zealakit/quill": "workspace:^",
+          [datagridCore]: "^1.0.0-beta.1",
+        },
+      },
+    ),
+    "packages/plugin-datagrid/src/index.ts": `import { createGridStore } from "${datagridCore}";\nexport { createGridStore };\n`,
+  });
+  const forbiddenUi = fixture({
+    "packages/plugin-datagrid/package.json": manifest(
+      "@zealakit/quill-plugin-datagrid",
+    ),
+    "packages/plugin-datagrid/src/index.ts": `import { DataGrid } from "${datagridReact}";\nexport { DataGrid };\n`,
+  });
+  const forbiddenCoreInQuill = fixture({
+    "packages/quill/package.json": manifest("@zealakit/quill"),
+    "packages/quill/src/index.ts": `import { createGridStore } from "${datagridCore}";\nexport { createGridStore };\n`,
+  });
+  try {
+    assert.equal(run("check-isolation.mjs", allowed).status, 0);
+    assert.equal(run("check-isolation.mjs", forbiddenUi).status, 1);
+    assert.equal(run("check-isolation.mjs", forbiddenCoreInQuill).status, 1);
+    assert.equal(run("check-deps.mjs", allowed).status, 0);
+  } finally {
+    rmSync(allowed, { recursive: true, force: true });
+    rmSync(forbiddenUi, { recursive: true, force: true });
+    rmSync(forbiddenCoreInQuill, { recursive: true, force: true });
+  }
+});

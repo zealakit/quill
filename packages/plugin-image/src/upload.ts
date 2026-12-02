@@ -1,5 +1,5 @@
 /**
- * `@zealakit/quill-plugin-image-upload` — the `UploadAdapter` pipeline for images
+ * `@zealakit/quill-plugin-image/upload` — the `UploadAdapter` pipeline for images
  * (`FR-4.1`, `Spec §16`).
  *
  * The flow is: validate MIME type and size → refuse (and announce) when no adapter
@@ -39,7 +39,7 @@ import {
   IMAGE_PLUGIN_NAME,
   placeImageNodes,
   removeImageNode,
-} from "@zealakit/quill-plugin-image";
+} from "./image.js";
 
 /** The plugin name. */
 export const IMAGE_UPLOAD_PLUGIN_NAME = "image-upload";

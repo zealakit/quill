@@ -1,8 +1,8 @@
 # Agent instructions (Zealakit Quill)
 
 Zealakit Quill is a **pnpm monorepo** of a headless rich text editor: one public,
-framework-agnostic core (`@zealakit/quill`) plus one package per plugin, and React and
-Vanilla adapters that build their floating UI directly on `@zealakit/ui-engine`.
+framework-agnostic core (`@zealakit/quill`) plus one package per plugin, and React, Vue 3,
+Svelte 5, and Vanilla adapters that build their floating UI directly on `@zealakit/ui-engine`.
 
 This file is the root agent guidance. `.agents/` is the single source of truth for
 repository-specific AI instructions: `AGENTS.md`, `CLAUDE.md`, and `.cursor/` are symlinks
@@ -28,13 +28,16 @@ into it — never duplicate instruction content outside `.agents/`.
 | Public core (DOM-free model + view) | `packages/quill/` | `@zealakit/quill` |
 | One plugin per package | `packages/plugin-*/` | `@zealakit/quill-plugin-*` |
 | React adapter (Base Components) | `packages/react/` | `@zealakit/quill-react` |
+| Vue 3 adapter (Base Components) | `packages/vue/` | `@zealakit/quill-vue` |
+| Svelte 5 adapter (Base Components) | `packages/svelte/` | `@zealakit/quill-svelte` |
 | Vanilla adapter (`attachQuill*`) | `packages/vanilla/` | `@zealakit/quill-vanilla` |
 | Shared conformance suite (private) | `packages/conformance/` | `@zealakit/quill-conformance` |
-| Runnable examples | `examples/{vanilla,react}/` | private |
+| Runnable examples | `examples/{vanilla,react,vue,svelte,nextjs}/` | private |
 | Agent skills | `.agents/skills/*/SKILL.md` | — |
-| User-facing integration skills | `skills/quill-{react,vanilla}.md` | — |
+| User-facing integration skills | `skills/quill-{react,vue,svelte,vanilla}.md` | — |
 | Guard scripts | `scripts/check-*.mjs` | — |
-| Specs (source of truth documents) | `specs/` | — |
+| Grounded BRD & Spec | `docs/{brd,spec}.md` | — |
+| Specs (legacy pointers & embed note) | `specs/` | — |
 
 ## Commands
 
