@@ -14,6 +14,7 @@ import { image, imageUpload } from "@zealakit/quill-plugin-image";
 import { indent } from "@zealakit/quill-plugin-indent";
 import { link } from "@zealakit/quill-plugin-link";
 import { list } from "@zealakit/quill-plugin-list";
+import { mergeField } from "@zealakit/quill-plugin-merge-field";
 import { paragraph } from "@zealakit/quill-plugin-paragraph";
 import { pdf } from "@zealakit/quill-plugin-pdf";
 import { placeholder } from "@zealakit/quill-plugin-placeholder";
@@ -162,10 +163,36 @@ export const editor = createQuillEditor({
     alignment(),
     indent({ types: ["paragraph", "heading"] }),
     list(),
+    mergeField({
+      fields: [
+        { key: "guest.title", label: "Title", group: "Guest information" },
+        { key: "guest.name", label: "Name", group: "Guest information" },
+        {
+          key: "guest.lastName",
+          label: "Last name",
+          group: "Guest information",
+        },
+        {
+          key: "guest.discount",
+          label: "Guest discount",
+          group: "Guest information",
+        },
+        {
+          key: "guest.roomPhoto",
+          label: "Hotel room photo",
+          group: "Guest information",
+        },
+      ],
+    }),
     link(),
     autolink(),
     resourceStore({ manager: resourceStoreManager }),
-    image({ allowDataImage: true, resizable: true }),
+    image({
+      allowDataImage: true,
+      resizable: true,
+      resourceStore: resourceStoreManager,
+      uploadAdapter: mockUploadAdapter,
+    }),
     imageUpload({
       adapter: mockUploadAdapter,
       resourceStore: resourceStoreManager,

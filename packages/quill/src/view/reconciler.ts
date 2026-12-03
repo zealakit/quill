@@ -348,7 +348,8 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
       (child) =>
         child.type === "text" ||
         child.type === "hard_break" ||
-        child.type === "image",
+        child.type === "image" ||
+        options.schema.nodes[child.type]?.group === "inline",
     );
     if (!isInlineContent) {
       reconcileChildren(
@@ -457,7 +458,9 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
       if (existingEmbed?.embedHandle !== undefined) {
         existingEmbed.embedHandle.destroy();
       }
-      const host = doc.createElement("div");
+      const hostTag =
+        options.schema.nodes[node.type]?.group === "inline" ? "span" : "div";
+      const host = doc.createElement(hostTag);
       host.dataset.quillId = id;
       host.dataset.quillType = node.type;
       host.dataset.quillEmbed = node.type;

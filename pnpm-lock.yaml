@@ -384,6 +384,9 @@ importers:
       '@zealakit/quill-plugin-list':
         specifier: workspace:^
         version: link:../../packages/plugin-list
+      '@zealakit/quill-plugin-merge-field':
+        specifier: workspace:^
+        version: link:../../packages/plugin-merge-field
       '@zealakit/quill-plugin-paragraph':
         specifier: workspace:^
         version: link:../../packages/plugin-paragraph
@@ -748,6 +751,24 @@ importers:
       '@zealakit/quill':
         specifier: workspace:^
         version: link:../quill
+
+  packages/plugin-merge-field:
+    devDependencies:
+      '@zealakit/quill':
+        specifier: workspace:^
+        version: link:../quill
+      '@zealakit/quill-plugin-history':
+        specifier: workspace:^
+        version: link:../plugin-history
+      '@zealakit/quill-plugin-paragraph':
+        specifier: workspace:^
+        version: link:../plugin-paragraph
+      '@zealakit/ui-engine':
+        specifier: ^1.0.0-beta.1
+        version: 1.0.0-beta.1
+      happy-dom:
+        specifier: ^21.0.4
+        version: 21.0.4
 
   packages/plugin-paragraph:
     devDependencies:

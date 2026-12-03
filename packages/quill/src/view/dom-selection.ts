@@ -14,10 +14,36 @@ function isSentinelBr(node: Node): boolean {
   );
 }
 
-function isBlockElement(node: Node): node is HTMLElement {
+function isInlineAtomElement(element: HTMLElement): boolean {
+  if (
+    element.tagName === "SPAN" &&
+    element.getAttribute("contenteditable") === "false"
+  ) {
+    return true;
+  }
   return (
-    node.nodeType === 1 && (node as HTMLElement).dataset.quillId !== undefined
+    element.dataset.quillId === undefined &&
+    (element.tagName === "BR" || element.tagName === "IMG")
   );
+}
+
+function isBlockElement(node: Node): node is HTMLElement {
+  if (node.nodeType !== 1) {
+    return false;
+  }
+  const element = node as HTMLElement;
+  return element.dataset.quillId !== undefined && !isInlineAtomElement(element);
+}
+
+function firstNestedBlock(element: HTMLElement): HTMLElement | null {
+  for (const candidate of element.querySelectorAll<HTMLElement>(
+    "[data-quill-id]",
+  )) {
+    if (isBlockElement(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
 }
 
 /** Inline units inside a leaf block, skipping nested blocks, sentinels and UI. */
@@ -37,15 +63,14 @@ function inlineUnitsOf(block: HTMLElement): readonly InlineUnit[] {
         continue;
       }
       const element = child as HTMLElement;
-      if (
-        isSentinelBr(child) ||
-        element.dataset.quillUi === "true" ||
-        element.dataset.quillId !== undefined
-      ) {
+      if (isSentinelBr(child) || element.dataset.quillUi === "true") {
         continue;
       }
-      if (element.tagName === "BR" || element.tagName === "IMG") {
+      if (isInlineAtomElement(element)) {
         units.push({ node: child, kind: "atom", length: 1 });
+        continue;
+      }
+      if (element.dataset.quillId !== undefined) {
         continue;
       }
       visit(child);
@@ -58,7 +83,7 @@ function inlineUnitsOf(block: HTMLElement): readonly InlineUnit[] {
 function deepestLeafBlock(element: HTMLElement): HTMLElement | null {
   let current: HTMLElement | null = element;
   while (current !== null) {
-    const nested: HTMLElement | null = current.querySelector("[data-quill-id]");
+    const nested = firstNestedBlock(current);
     if (nested === null) {
       return current;
     }
@@ -90,10 +115,7 @@ function leafBlockOf(
 ): HTMLElement | null {
   if (node.nodeType === 1) {
     const element = node as HTMLElement;
-    if (
-      isBlockElement(element) &&
-      element.querySelector("[data-quill-id]") === null
-    ) {
+    if (isBlockElement(element) && firstNestedBlock(element) === null) {
       return element;
     }
     const children = Array.from(element.childNodes);
@@ -159,15 +181,14 @@ function offsetAtBoundary(
         continue;
       }
       const element = child as HTMLElement;
-      if (
-        isSentinelBr(child) ||
-        element.dataset.quillUi === "true" ||
-        element.dataset.quillId !== undefined
-      ) {
+      if (isSentinelBr(child) || element.dataset.quillUi === "true") {
         continue;
       }
-      if (element.tagName === "BR" || element.tagName === "IMG") {
+      if (isInlineAtomElement(element)) {
         consumed += 1;
+        continue;
+      }
+      if (element.dataset.quillId !== undefined) {
         continue;
       }
       visit(child);

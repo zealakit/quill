@@ -27,10 +27,16 @@ import type {
   NodeSpec,
   PluginViewContext,
   QuillNode,
+  ResourceStoreManager,
   Schema,
   Selection,
   UpcastRule,
 } from "@zealakit/quill";
+import {
+  mountImageToolbar,
+  type ImageEditCommitHandler,
+  type ImageEditUploadResult,
+} from "./image-toolbar.js";
 import { mountImageResize } from "./resize-overlay.js";
 
 /** The plugin name other plugins declare in `requires`. */
@@ -55,6 +61,20 @@ export type ImageConfig = {
   readonly minWidth?: number;
   /** Largest width `image.resize` and the handles allow; default `1200`. */
   readonly maxWidth?: number;
+  /** Optional resource store manager for persisting edited images. */
+  readonly resourceStore?: ResourceStoreManager;
+  /** Optional upload adapter fallback when persisting edited images. */
+  readonly uploadAdapter?: {
+    readonly upload: (
+      file: File,
+      ctx: {
+        readonly signal: AbortSignal;
+        readonly onProgress: (ratio: number) => void;
+      },
+    ) => Promise<ImageEditUploadResult>;
+  };
+  /** Custom handler invoked when the user confirms the Edit image dialog. */
+  readonly onEditImage?: ImageEditCommitHandler;
 };
 
 /** Every attribute the `image` node stores (`uploadId` is temporary). */
@@ -868,13 +888,22 @@ export const image = definePlugin<ImageConfig>((config) => {
       },
     },
     mount(context: PluginViewContext) {
-      if (!resolved.resizable) {
-        return undefined;
-      }
-      return mountImageResize(context, {
-        minWidth: resolved.minWidth,
-        maxWidth: resolved.maxWidth,
+      const stopToolbar = mountImageToolbar(context, {
+        allowDataImage: resolved.allowDataImage,
+        resourceStore: config.resourceStore,
+        uploadAdapter: config.uploadAdapter,
+        onEditImage: config.onEditImage,
       });
+      const stopResize = resolved.resizable
+        ? mountImageResize(context, {
+            minWidth: resolved.minWidth,
+            maxWidth: resolved.maxWidth,
+          })
+        : undefined;
+      return () => {
+        stopToolbar();
+        stopResize?.();
+      };
     },
     upcast: [upcast],
     toolbar: [

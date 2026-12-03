@@ -156,6 +156,10 @@ export const DEFAULT_TOOLBAR_ICONS: Readonly<
   redo: ["M21 7v6h-6", "M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"],
   "html-source": ["m18 16 4-4-4-4", "m6 8-4 4 4 4", "m14.5 4-5 16"],
   "resource-store": ["M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"],
+  "merge-field": [
+    "M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1",
+    "M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1",
+  ],
 };
 
 export type ToolbarIconName = keyof typeof DEFAULT_TOOLBAR_ICONS;

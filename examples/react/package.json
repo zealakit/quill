@@ -30,6 +30,7 @@
     "@zealakit/quill-plugin-indent": "workspace:^",
     "@zealakit/quill-plugin-link": "workspace:^",
     "@zealakit/quill-plugin-list": "workspace:^",
+    "@zealakit/quill-plugin-merge-field": "workspace:^",
     "@zealakit/quill-plugin-paragraph": "workspace:^",
     "@zealakit/quill-plugin-pdf": "workspace:^",
     "@zealakit/quill-plugin-placeholder": "workspace:^",

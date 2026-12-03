@@ -10,8 +10,8 @@ styling.
   command bus, HTML/JSON conversion, HTML source validation (`validateHtmlSource`,
   `applyHtmlSource`), sanitizer, history, `ResourceStoreManager`, and the view that `mount()`
   attaches.
-- `@zealakit/quill-plugin-*` — 21 opt-in packages, one per behavior: text styles, headings,
-  lists, links, images, video, audio, PDF import/export, Data Grids, clipboard,
+- `@zealakit/quill-plugin-*` — 22 opt-in packages, one per behavior: text styles, headings,
+  lists, links, images, video, audio, PDF import/export, Data Grids, merge fields, clipboard,
   placeholders, and more.
 - `@zealakit/quill-react` — hooks, `createReactNodeView`, and Base Components (`Quill`,
   `QuillContent`, `QuillToolbar`, `QuillPluginToolbar`, `QuillBubble`, `QuillPopover`,
@@ -53,6 +53,7 @@ packages your app needs in `createEditor({ plugins: [...] })`, and every package
 | `@zealakit/quill-plugin-clipboard` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-clipboard/README.md) |
 | `@zealakit/quill-plugin-placeholder` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-placeholder/README.md) |
 | `@zealakit/quill-plugin-datagrid` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-datagrid/README.md) |
+| `@zealakit/quill-plugin-merge-field` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-merge-field/README.md) |
 | `@zealakit/quill-plugin-pdf` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-pdf/README.md) |
 | `@zealakit/quill-plugin-image` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-image/README.md) |
 | `@zealakit/quill-plugin-video` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-video/README.md) |

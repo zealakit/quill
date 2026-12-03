@@ -588,6 +588,41 @@ body {
   color: #ffffff;
 }
 
+.quill-image-toolbar .quill-toolbar-button:hover,
+.quill-image-toolbar .quill-toolbar-button[data-active="true"] {
+  background: #eff6ff;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.quill-image-edit-dialog button,
+.quill-image-edit-dialog select {
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font-size: 12px;
+  cursor: pointer;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.quill-image-edit-dialog button[aria-pressed="true"] {
+  background: #eff6ff;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.quill-image-edit-dialog button[data-image-edit-action="apply"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.quill-merge-field-picker [data-merge-field-key]:hover {
+  background: #f1f5f9;
+  color: var(--ink);
+}
+
 .quill-content [data-quill-embed="video"],
 .quill-content [data-quill-embed="audio"] {
   width: fit-content;

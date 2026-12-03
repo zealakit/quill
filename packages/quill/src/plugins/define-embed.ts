@@ -40,6 +40,8 @@ export type EmbedDefinition<A extends Readonly<Record<string, unknown>>> = {
   readonly kind: string;
   /** Accessible name used for the host's `aria-label`. */
   readonly label: string;
+  /** Schema group (`"block"` or `"inline"`); defaults to `"block"`. */
+  readonly group?: "block" | "inline";
   /**
    * Explicit `data-*` HTML attributes permitted on `<div data-quill-embed="<kind>">`
    * during HTML sanitization.
@@ -108,9 +110,12 @@ export function defineEmbed<A extends Readonly<Record<string, unknown>>>(
     }
   }
 
+  const group = definition.group ?? "block";
+  const hostTag = group === "inline" ? "span" : "div";
+
   const sanitize = {
-    tags: ["div"],
-    attrs: { div: htmlAttrs },
+    tags: [hostTag],
+    attrs: { [hostTag]: htmlAttrs },
   };
   const embedPolicy = createSanitizePolicy([sanitize]);
 
@@ -133,7 +138,7 @@ export function defineEmbed<A extends Readonly<Record<string, unknown>>>(
     schema: {
       nodes: {
         [definition.kind]: {
-          group: "block",
+          group,
           atom: true,
           selectable: true,
           isolating: true,
@@ -144,7 +149,7 @@ export function defineEmbed<A extends Readonly<Record<string, unknown>>>(
     sanitize,
     upcast: [
       {
-        tag: "div",
+        tag: hostTag,
         node: definition.kind,
         when: (element) =>
           element.attrs["data-quill-embed"] === definition.kind,
@@ -162,7 +167,7 @@ export function defineEmbed<A extends Readonly<Record<string, unknown>>>(
         const validated = safeValidate(definition.validate, node.attrs);
         const fallback: HtmlElementNode = {
           kind: "element",
-          tag: "div",
+          tag: hostTag,
           attrs: { "data-quill-embed": definition.kind },
           children: [],
         };

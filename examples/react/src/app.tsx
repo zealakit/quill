@@ -1294,10 +1294,7 @@ function MediaLayoutGroup(): ReactElement | null {
       return null;
     }
     const node = findNodeById(state.doc, state.selection.nodeId);
-    if (
-      node === null ||
-      (node.type !== "image" && node.type !== "video" && node.type !== "audio")
-    ) {
+    if (node === null || (node.type !== "video" && node.type !== "audio")) {
       return null;
     }
     const layout =
@@ -1325,11 +1322,9 @@ function MediaLayoutGroup(): ReactElement | null {
   }
 
   const command =
-    selectedMedia.type === "image"
-      ? "image.setLayout"
-      : selectedMedia.type === "video"
-        ? "media.setVideoLayout"
-        : "media.setAudioLayout";
+    selectedMedia.type === "video"
+      ? "media.setVideoLayout"
+      : "media.setAudioLayout";
 
   return (
     <>
@@ -1746,6 +1741,11 @@ function Toolbar({ viewMode, onToggleViewMode }: ToolbarProps): ReactElement {
         <ExportPdfControl />
         <ResourceStoreControl />
         <DatagridControl />
+        <QuillToolbarButton
+          command="mergeField.openPicker"
+          label="Insert field"
+          icon="merge-field"
+        />
       </QuillToolbarGroup>
       <QuillToolbarSeparator />
       <QuillToolbarGroup aria-label="History">
