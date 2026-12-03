@@ -27,6 +27,7 @@ export { default as QuillPluginToolbar } from "./components/quill-plugin-toolbar
 export { default as QuillToolbar } from "./components/quill-toolbar.svelte";
 export { default as QuillToolbarGroup } from "./components/quill-toolbar-group.svelte";
 export { default as QuillToolbarButton } from "./components/quill-toolbar-button.svelte";
+export { default as QuillToolbarIcon } from "./components/quill-toolbar-icon.svelte";
 export { default as QuillToolbarSeparator } from "./components/quill-toolbar-separator.svelte";
 export { default as QuillPopover } from "./components/quill-popover.svelte";
 export { default as QuillBubble } from "./components/quill-bubble.svelte";

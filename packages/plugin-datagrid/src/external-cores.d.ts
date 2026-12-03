@@ -9,10 +9,12 @@ declare module "@zealakit/datagrid" {
     readonly getValue?: (row: TRow) => unknown;
   };
   export type EditingState<TRowId, TColumnId> =
+    | null
     | { readonly status: "idle" }
     | {
         readonly status: "editing" | "invalid" | "committing";
-        readonly sessionId: string;
+        readonly id?: string;
+        readonly sessionId?: string;
         readonly cell: CellAddress<TRowId, TColumnId>;
         readonly draftValue: unknown;
       };
@@ -63,6 +65,7 @@ declare module "@zealakit/datagrid" {
       width: number,
     ): { readonly status: string };
     selectCell(cell: CellAddress<TRowId, TColumnId> | null): void;
+    clearSelection?: () => void;
     beginEdit(cell: CellAddress<TRowId, TColumnId>): {
       readonly status: string;
     };

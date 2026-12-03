@@ -2,16 +2,16 @@
   "note": "gzip bytes of each published entry (X31). Regenerate with size:baseline.",
   "packages": {
     "@zealakit/quill": {
-      "gzip": 56487
+      "gzip": 70255
     },
     "@zealakit/quill-react": {
-      "gzip": 13353
+      "gzip": 14884
     },
     "@zealakit/quill-vanilla": {
-      "gzip": 8971
+      "gzip": 10102
     },
     "@zealakit/quill-plugin-alignment": {
-      "gzip": 2277
+      "gzip": 2338
     },
     "@zealakit/quill-plugin-autolink": {
       "gzip": 1461
@@ -20,43 +20,43 @@
       "gzip": 2836
     },
     "@zealakit/quill-plugin-block-quote": {
-      "gzip": 1170
+      "gzip": 1211
     },
     "@zealakit/quill-plugin-clipboard": {
-      "gzip": 3589
+      "gzip": 6147
     },
     "@zealakit/quill-plugin-code-block": {
-      "gzip": 2689
+      "gzip": 5921
     },
     "@zealakit/quill-plugin-font": {
       "gzip": 4652
     },
     "@zealakit/quill-plugin-heading": {
-      "gzip": 1900
+      "gzip": 1946
     },
     "@zealakit/quill-plugin-history": {
-      "gzip": 1213
+      "gzip": 1278
     },
     "@zealakit/quill-plugin-horizontal-line": {
-      "gzip": 1708
+      "gzip": 1756
     },
     "@zealakit/quill-plugin-image": {
-      "gzip": 13165
+      "gzip": 13932
     },
     "@zealakit/quill-plugin-image-upload": {
       "gzip": 4802
     },
     "@zealakit/quill-plugin-indent": {
-      "gzip": 2044
+      "gzip": 2108
     },
     "@zealakit/quill-plugin-link": {
-      "gzip": 4143
+      "gzip": 4203
     },
     "@zealakit/quill-plugin-list": {
-      "gzip": 7568
+      "gzip": 7656
     },
     "@zealakit/quill-plugin-paragraph": {
-      "gzip": 2249
+      "gzip": 2711
     },
     "@zealakit/quill-plugin-placeholder": {
       "gzip": 837
@@ -68,25 +68,25 @@
       "gzip": 11891
     },
     "@zealakit/quill-svelte": {
-      "gzip": 1499
+      "gzip": 2167
     },
     "@zealakit/quill-vue": {
-      "gzip": 11232
+      "gzip": 12884
     },
     "@zealakit/quill-plugin-datagrid": {
-      "gzip": 4603
+      "gzip": 15177
     },
     "@zealakit/quill-plugin-media": {
       "gzip": 16652
     },
     "@zealakit/quill-plugin-pdf": {
-      "gzip": 3438
+      "gzip": 10960
     },
     "@zealakit/quill-plugin-audio": {
-      "gzip": 2167
+      "gzip": 4746
     },
     "@zealakit/quill-plugin-video": {
-      "gzip": 2618
+      "gzip": 4518
     }
   }
 }

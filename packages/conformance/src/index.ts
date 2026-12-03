@@ -46,9 +46,11 @@ import {
   assertSafeResourceStoreConfig,
   createEditor,
   createResourceStoreManager,
+  createToolbarIconElement,
   createTransaction,
   definePlugin,
   getBlockText,
+  renderToolbarIconSvg,
   validateHtmlSource,
 } from "@zealakit/quill";
 import type {
@@ -69,6 +71,7 @@ import { basicStyles } from "@zealakit/quill-plugin-basic-styles";
 import { blockQuote } from "@zealakit/quill-plugin-block-quote";
 import { codeBlock } from "@zealakit/quill-plugin-code-block";
 import { datagrid } from "@zealakit/quill-plugin-datagrid";
+import type { DatagridPluginConfig } from "@zealakit/quill-plugin-datagrid";
 import { history } from "@zealakit/quill-plugin-history";
 import { image, imageUpload } from "@zealakit/quill-plugin-image";
 import { paragraph } from "@zealakit/quill-plugin-paragraph";
@@ -83,7 +86,6 @@ import type {
   PdfPageOrientation,
   PdfRuntimeAdapter,
 } from "@zealakit/quill-plugin-pdf";
-import { table } from "@zealakit/quill-plugin-table";
 import {
   createLocalVideoSource,
   MIN_VIDEO_HEIGHT,
@@ -835,7 +837,6 @@ export function runQuillConformanceSuite(driver: QuillConformanceDriver): void {
         basicStyles(),
         history(),
         unavailable(),
-        table(),
         datagrid(),
         image({ allowDataImage: true }),
         video(),
@@ -860,26 +861,19 @@ export function runQuillConformanceSuite(driver: QuillConformanceDriver): void {
         );
       };
 
-      // Insert table and verify trailing paragraph exists while caret stays inside table
+      // Insert datagrid and verify trailing paragraph exists while selection stays on datagrid
       await harness.settle(() => {
-        assert.equal(
-          editor.commands.run("table.insert", {
-            rows: 2,
-            cols: 2,
-            headerRow: true,
-          }),
-          true,
-        );
+        assert.equal(editor.commands.run("datagrid.insert"), true);
       });
-      assertTrailingParagraph("table.insert");
-      const selAfterTable = editor.getState().selection;
-      const lastAfterTable =
+      assertTrailingParagraph("datagrid.insert");
+      const selAfterGrid = editor.getState().selection;
+      const lastAfterGrid =
         editor.getState().doc.content[editor.getState().doc.content.length - 1];
-      if (selAfterTable.kind === "text") {
+      if (selAfterGrid.kind === "text") {
         assert.notEqual(
-          selAfterTable.anchor.blockId,
-          lastAfterTable?.id,
-          "caret stays inside table instead of jumping to trailing paragraph",
+          selAfterGrid.anchor.blockId,
+          lastAfterGrid?.id,
+          "caret does not jump to trailing paragraph",
         );
       }
 
@@ -1185,6 +1179,219 @@ export function runQuillConformanceSuite(driver: QuillConformanceDriver): void {
       assert.match(snapshotHtml, /data-pdf-static-embed="video"/);
       assert.match(snapshotHtml, /data-pdf-static-embed="audio"/);
       assert.match(snapshotHtml, /data-pdf-static-embed="pdf"/);
+    } finally {
+      await harness.destroy();
+    }
+  });
+
+  test(`[QL-CONF-11] codeBlock inline language <select> isolation, language sync, and undo (${label})`, async () => {
+    const editor = createEditor({
+      plugins: [paragraph(), basicStyles(), history(), codeBlock()],
+      content: "<pre><code>const x = 1;</code></pre><p></p>",
+    });
+    const harness = await driver.mount(editor);
+    try {
+      await harness.settle();
+      const blockEl =
+        harness.content.querySelector<HTMLElement>(".quill-code-block");
+      assert.ok(blockEl !== null, "code_block element is mounted");
+      const select = blockEl.querySelector<HTMLSelectElement>(
+        "select[data-code-language-select]",
+      );
+      assert.ok(select !== null, "inline language <select> is mounted");
+
+      const pointerDown = new Event("pointerdown", {
+        bubbles: true,
+        cancelable: true,
+      });
+      select.dispatchEvent(pointerDown);
+      assert.equal(
+        pointerDown.defaultPrevented,
+        false,
+        "pointerdown on <select> is not prevented so native dropdown can open",
+      );
+
+      await harness.settle(() => {
+        select.value = "typescript";
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      const firstBlock = editor.getState().doc.content[0];
+      assert.equal(firstBlock?.type, "code_block");
+      assert.equal(firstBlock?.attrs["language"], "typescript");
+      assert.equal(select.value, "typescript");
+
+      await harness.settle(() => {
+        editor.commands.run("history.undo");
+      });
+      const undoneBlock = editor.getState().doc.content[0];
+      assert.equal(undoneBlock?.attrs["language"], "");
+    } finally {
+      await harness.destroy();
+    }
+  });
+
+  test(`[QL-CONF-12] datagrid contextual toolbar, properties popover, Escape layering, and teardown (${label})`, async () => {
+    const createStore: NonNullable<DatagridPluginConfig["createStore"]> = (
+      options,
+    ) => {
+      const rows = [...options.rows];
+      const columns = [...options.columns];
+      let activeCell: { rowId: unknown; columnId: unknown } | null = null;
+      const listeners = new Set<() => void>();
+      const widths = new Map<unknown, number>();
+      return {
+        getState: () => ({
+          editing: { status: "idle" } as never,
+          activeCell: activeCell as never,
+          selectedCell: activeCell as never,
+        }),
+        subscribe: (l: () => void) => {
+          listeners.add(l);
+          return () => listeners.delete(l);
+        },
+        updateView: () => ({ status: "ok" }),
+        setCapabilities: () => ({ status: "ok" }),
+        getCapabilities: () => ({ editable: true }),
+        selectCell: (cell: { rowId: unknown; columnId: unknown } | null) => {
+          activeCell = cell;
+          for (const l of listeners) l();
+        },
+        beginEdit: () => ({ status: "ok" }),
+        updateDraft: () => ({ status: "ok" }),
+        commitEdit: async () => ({ status: "ok" }),
+        cancelEdit: () => ({ status: "ok" }),
+        getCellValue: ({
+          rowId,
+          columnId,
+        }: {
+          rowId: unknown;
+          columnId: unknown;
+        }) => {
+          const row = rows.find((r, i) => options.getRowId(r, i) === rowId);
+          const col = columns.find((c) => c.id === columnId);
+          return row && col ? (col.getValue?.(row) ?? "") : "";
+        },
+        getColumnWidth: (colId: unknown) => widths.get(colId) ?? null,
+        setColumnWidth: (colId: unknown, width: number) => {
+          widths.set(colId, width);
+          return { status: "ok" };
+        },
+        copySelection: () => ({ status: "noop" }),
+        planPaste: () => ({ status: "noop" }) as never,
+        applyPaste: async () => ({ status: "ok" }),
+        dispose: () => {
+          listeners.clear();
+        },
+      };
+    };
+
+    const editor = createEditor({
+      plugins: [
+        paragraph(),
+        basicStyles(),
+        history(),
+        datagrid({ createStore }),
+      ],
+      content: "<p>Grid intro</p>",
+    });
+    const harness = await driver.mount(editor);
+    try {
+      await harness.settle();
+      await harness.settle(() => {
+        selectConformanceRange(editor, 1, 1);
+        assert.equal(
+          editor.commands.run("datagrid.insert"),
+          true,
+          "datagrid.insert succeeds",
+        );
+      });
+
+      const embed = harness.content.querySelector<HTMLElement>(
+        '[data-quill-embed="datagrid"]',
+      );
+      assert.ok(embed !== null, "datagrid embed is mounted");
+
+      const cell = embed.querySelector<HTMLElement>('[role="gridcell"]');
+      assert.ok(cell !== null, "datagrid cell is rendered");
+
+      await harness.settle(() => {
+        cell.click();
+      });
+
+      const gridToolbar = document.body.querySelector<HTMLElement>(
+        "[data-datagrid-toolbar]",
+      );
+      assert.ok(
+        gridToolbar !== null,
+        "contextual datagrid toolbar opens on cell click",
+      );
+
+      const propsBtn = gridToolbar.querySelector<HTMLButtonElement>(
+        '[data-datagrid-action="table-properties"]',
+      );
+      assert.ok(propsBtn !== null, "table properties trigger is present");
+      await harness.settle(() => {
+        propsBtn.click();
+      });
+
+      const popover = document.body.querySelector<HTMLElement>(
+        '[data-datagrid-properties-popover="table"]',
+      );
+      assert.ok(popover !== null, "table properties popover opens");
+
+      await harness.settle(() => {
+        pressEscape();
+      });
+      assert.equal(
+        document.body.querySelector(
+          '[data-datagrid-properties-popover="table"]',
+        ),
+        null,
+        "Escape closes the datagrid properties popover",
+      );
+    } finally {
+      await harness.destroy();
+    }
+    assert.equal(
+      document.body.querySelector("[data-datagrid-toolbar]"),
+      null,
+      "destroy removes contextual datagrid toolbar",
+    );
+    assert.equal(
+      document.body.querySelector("[data-datagrid-properties-popover]"),
+      null,
+      "destroy removes any open datagrid popover",
+    );
+    assert.equal(getTopLayer(), null, "zero ui-engine layers remain");
+  });
+
+  test(`[QL-CONF-13] toolbar icon registry resolves SVG icons for built-in plugins (${label})`, async () => {
+    const editor = createEditor({
+      plugins: [
+        paragraph(),
+        basicStyles(),
+        blockQuote(),
+        codeBlock(),
+        datagrid(),
+        history(),
+      ],
+      content: "<p>Icons</p>",
+    });
+    const harness = await driver.mount(editor);
+    try {
+      await harness.settle();
+      assert.ok(editor.toolbar.length > 0);
+      for (const item of editor.toolbar) {
+        assert.ok(
+          typeof item.icon === "string" && item.icon.length > 0,
+          `toolbar item ${item.command} declares an icon key`,
+        );
+        const svgString = renderToolbarIconSvg(item.icon);
+        assert.ok(svgString !== null, `SVG exists for icon "${item.icon}"`);
+        const svgEl = createToolbarIconElement(document, item.icon);
+        assert.ok(svgEl !== null, `DOM SVG element created for "${item.icon}"`);
+        assert.equal(svgEl.getAttribute("data-quill-toolbar-icon"), item.icon);
+      }
     } finally {
       await harness.destroy();
     }

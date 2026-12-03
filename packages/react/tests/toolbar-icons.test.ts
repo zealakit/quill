@@ -22,7 +22,6 @@ import horizontalLine from "../../plugin-horizontal-line/dist/index.js";
 import alignment from "../../plugin-alignment/dist/index.js";
 import indent from "../../plugin-indent/dist/index.js";
 import { list } from "../../plugin-list/dist/index.js";
-import table from "../../plugin-table/dist/index.js";
 import { datagrid } from "../../plugin-datagrid/dist/index.js";
 import image from "../../plugin-image/dist/index.js";
 import video from "../../plugin-video/dist/index.js";
@@ -108,7 +107,6 @@ test("[REACT-ICONS] every built-in plugin toolbar item maps to a valid default S
       alignment(),
       indent(),
       list(),
-      table(),
       datagrid(),
       image(),
       video(),

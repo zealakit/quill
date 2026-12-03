@@ -14,19 +14,31 @@ import {
   validateDatagridAttrs,
 } from "./schema.js";
 import type {
+  DatagridAlign,
+  DatagridBorderStyle,
+  DatagridCellStyle,
   DatagridCellValue,
   DatagridColumnSpec,
   DatagridEmbedAttrs,
   DatagridLimits,
   DatagridRowSpec,
+  DatagridTableStyle,
+  DatagridTextAlign,
+  DatagridVerticalAlign,
 } from "./schema.js";
 
 export type {
+  DatagridAlign,
+  DatagridBorderStyle,
+  DatagridCellStyle,
   DatagridCellValue,
   DatagridColumnSpec,
   DatagridEmbedAttrs,
   DatagridLimits,
   DatagridRowSpec,
+  DatagridTableStyle,
+  DatagridTextAlign,
+  DatagridVerticalAlign,
 };
 export { DEFAULT_DATAGRID_LIMITS, validateDatagridAttrs };
 
@@ -74,7 +86,13 @@ export const datagrid: QuillPluginFactory<DatagridPluginConfig> =
           removeGridFn?.(nodeId);
         };
         if (config.createStore !== undefined) {
-          return mountDatagridView(host, context, config.createStore, onRemove);
+          return mountDatagridView(
+            host,
+            context,
+            config.createStore,
+            onRemove,
+            limits,
+          );
         }
         let innerCleanup: Cleanup | null = null;
         let cancelled = false;
@@ -86,6 +104,7 @@ export const datagrid: QuillPluginFactory<DatagridPluginConfig> =
                 context,
                 mod.createGridStore,
                 onRemove,
+                limits,
               );
             }
           })

@@ -34,7 +34,6 @@
     "@zealakit/quill-plugin-pdf": "workspace:^",
     "@zealakit/quill-plugin-placeholder": "workspace:^",
     "@zealakit/quill-plugin-remove-format": "workspace:^",
-    "@zealakit/quill-plugin-table": "workspace:^",
     "@zealakit/quill-plugin-video": "workspace:^",
     "@zealakit/quill-react": "workspace:^",
     "shiki": "^4.6.0"

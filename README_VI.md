@@ -5,7 +5,7 @@
 Trình soạn thảo rich text headless, hỗ trợ khả năng truy cập cho TypeScript, React, Vue 3, Svelte 5 và JavaScript thuần. Quill quản lý mô hình tài liệu, lệnh, plugin và bề mặt soạn thảo; bạn toàn quyền quyết định phần giao diện.
 
 - `@zealakit/quill` — lõi không phụ thuộc framework: tài liệu bất biến, schema, transaction, command bus, chuyển đổi HTML/JSON, kiểm tra nguồn HTML (`validateHtmlSource`, `applyHtmlSource`), bộ lọc an toàn, lịch sử, `ResourceStoreManager`, `defineEmbed` và view mà `mount()` gắn vào.
-- `@zealakit/quill-plugin-*` — 22 package độc lập theo cơ chế opt-in: định dạng chữ, tiêu đề, danh sách, liên kết, hình ảnh, video, audio, nhập/xuất PDF, Data Grid, bảng, clipboard, placeholder và nhiều hơn nữa.
+- `@zealakit/quill-plugin-*` — 21 package độc lập theo cơ chế opt-in: định dạng chữ, tiêu đề, danh sách, liên kết, hình ảnh, video, audio, nhập/xuất PDF, Data Grid, clipboard, placeholder và nhiều hơn nữa.
 - `@zealakit/quill-react` — hook, `createReactNodeView` và Base Component (`Quill`, `QuillContent`, `QuillToolbar`, `QuillPluginToolbar`, `QuillBubble`, `QuillPopover`, `QuillDialog`, `QuillMenu`) cho React 18/19 và Next.js SSR.
 - `@zealakit/quill-vue` — composable, `createVueNodeView` và Base Component cho Vue 3.
 - `@zealakit/quill-svelte` — rune reader và Base Component cho Svelte 5.
@@ -13,7 +13,7 @@ Trình soạn thảo rich text headless, hỗ trợ khả năng truy cập cho T
 
 Quill tuân thủ kiến trúc **headless, opt-in plugin**: không kèm CSS, không đóng gói sẵn preset. Ứng dụng chủ động chọn và kết hợp đúng các plugin cần thiết trong `createEditor({ plugins: [...] })`, mọi package đều khai báo `sideEffects: false` (`["**/*.svelte"]` ở Svelte) để tree-shake gọn nhẹ.
 
-> **Hướng dẫn phát triển:** Xem [docs/guide.md](./docs/guide.md) để tham khảo quickstart (React, Next.js SSR, Vue, Svelte, Vanilla), viết custom plugin & NodeView, bố cục media (`inline`/`wrap`/`break`), nhập/xuất PDF, `ResourceStoreManager` (AWS/Azure/VPS), chế độ nguồn HTML (Shiki) và bộ test conformance.
+> **Note** — **Hướng dẫn phát triển:** Xem [docs/guide.md](https://github.com/zealakit/quill/blob/main/docs/guide.md) để tham khảo quickstart (React, Next.js SSR, Vue, Svelte, Vanilla), viết custom plugin & NodeView, bố cục media (`inline`/`wrap`/`break`), nhập/xuất PDF, `ResourceStoreManager` (AWS/Azure/VPS), chế độ nguồn HTML (Shiki) và bộ test conformance.
 
 ## Packages
 
@@ -29,7 +29,6 @@ Quill tuân thủ kiến trúc **headless, opt-in plugin**: không kèm CSS, kh�
 | `@zealakit/quill-plugin-list` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-list/README.md) |
 | `@zealakit/quill-plugin-link` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-link/README.md) |
 | `@zealakit/quill-plugin-autolink` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-autolink/README.md) |
-| `@zealakit/quill-plugin-table` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-table/README.md) |
 | `@zealakit/quill-plugin-alignment` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-alignment/README.md) |
 | `@zealakit/quill-plugin-indent` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-indent/README.md) |
 | `@zealakit/quill-plugin-font` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-font/README.md) |

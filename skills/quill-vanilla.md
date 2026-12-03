@@ -253,7 +253,7 @@ Each plugin is a separate package. Pass its factory to `createQuillEditor`:
 ```ts
 import { heading } from "@zealakit/quill-plugin-heading";
 import { list } from "@zealakit/quill-plugin-list";
-import { table } from "@zealakit/quill-plugin-table";
+import { datagrid } from "@zealakit/quill-plugin-datagrid";
 import { link } from "@zealakit/quill-plugin-link";
 import { image, imageUpload } from "@zealakit/quill-plugin-image";
 
@@ -262,7 +262,7 @@ const editor = createQuillEditor({
     paragraph(),
     heading(),
     list(),
-    table(),
+    datagrid(),
     link(),
     image(),
     imageUpload({ adapter: myUploadAdapter }),

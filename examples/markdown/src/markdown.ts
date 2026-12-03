@@ -1,4 +1,9 @@
-import { createTransaction, escapeHtml, sanitizeUrl } from "@zealakit/quill";
+import {
+  createTransaction,
+  escapeAttr,
+  escapeHtml,
+  sanitizeUrl,
+} from "@zealakit/quill";
 import type { Editor, Mark, QuillNode } from "@zealakit/quill";
 
 export type MarkdownParseResult =
@@ -92,6 +97,27 @@ function serializeBlock(node: QuillNode): string {
       const src = String(node.attrs["src"] ?? "");
       const alt = String(node.attrs["alt"] ?? "");
       return `![${alt}](${src})`;
+    }
+    case "datagrid": {
+      const cols = Array.isArray(node.attrs["columns"])
+        ? (node.attrs["columns"] as readonly {
+            readonly id: string;
+            readonly header: string;
+          }[])
+        : [];
+      const rows = Array.isArray(node.attrs["rows"])
+        ? (node.attrs["rows"] as readonly {
+            readonly cells: Readonly<Record<string, unknown>>;
+          }[])
+        : [];
+      if (cols.length === 0) return "";
+      const headerLine = `| ${cols.map((c) => c.header.replace(/\|/g, "\\|")).join(" | ")} |`;
+      const sepLine = `| ${cols.map(() => "---").join(" | ")} |`;
+      const bodyLines = rows.map(
+        (row) =>
+          `| ${cols.map((c) => String(row.cells[c.id] ?? "").replace(/\|/g, "\\|")).join(" | ")} |`,
+      );
+      return [headerLine, sepLine, ...bodyLines].join("\n");
     }
     case "table": {
       const rows = node.content.filter((r) => r.type === "table_row");
@@ -290,12 +316,23 @@ export function markdownToHtml(markdown: string): MarkdownParseResult {
           bodyRows.push(splitTableRow(lines[i] ?? ""));
           i += 1;
         }
-        const thead = `<thead><tr>${headers.map((h) => `<th>${renderInlineMarkdown(h)}</th>`).join("")}</tr></thead>`;
-        const tbody =
-          bodyRows.length === 0
-            ? ""
-            : `<tbody>${bodyRows.map((row) => `<tr>${row.map((c) => `<td>${renderInlineMarkdown(c)}</td>`).join("")}</tr>`).join("")}</tbody>`;
-        blocks.push(`<table>${thead}${tbody}</table>`);
+        const columns = headers.map((header, idx) => ({
+          id: `col_${String(idx + 1)}`,
+          header,
+          width: 140,
+        }));
+        const rows = bodyRows.map((cells, rIdx) => {
+          const cellMap: Record<string, string> = {};
+          columns.forEach((col, cIdx) => {
+            cellMap[col.id] = cells[cIdx] ?? "";
+          });
+          return { id: `row_${String(rIdx + 1)}`, cells: cellMap };
+        });
+        const gridId = `md_grid_${String(blocks.length + 1)}`;
+        const payload = JSON.stringify({ gridId, columns, rows });
+        blocks.push(
+          `<div data-quill-embed="datagrid" data-grid-id="${escapeAttr(gridId)}" data-grid-payload="${escapeAttr(payload)}"></div>`,
+        );
         continue;
       }
 

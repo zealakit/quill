@@ -4,6 +4,7 @@ import { basicStyles } from "@zealakit/quill-plugin-basic-styles";
 import { blockQuote } from "@zealakit/quill-plugin-block-quote";
 import { clipboard } from "@zealakit/quill-plugin-clipboard";
 import { codeBlock } from "@zealakit/quill-plugin-code-block";
+import { datagrid } from "@zealakit/quill-plugin-datagrid";
 import { heading } from "@zealakit/quill-plugin-heading";
 import { history } from "@zealakit/quill-plugin-history";
 import { horizontalLine } from "@zealakit/quill-plugin-horizontal-line";
@@ -12,7 +13,6 @@ import { link } from "@zealakit/quill-plugin-link";
 import { list } from "@zealakit/quill-plugin-list";
 import { paragraph } from "@zealakit/quill-plugin-paragraph";
 import { placeholder } from "@zealakit/quill-plugin-placeholder";
-import { table } from "@zealakit/quill-plugin-table";
 import { createQuillEditor } from "@zealakit/quill-react";
 import { markdownToHtml } from "./markdown.js";
 
@@ -58,7 +58,7 @@ export function createMarkdownEditor(
       codeBlock(),
       horizontalLine(),
       list(),
-      table(),
+      datagrid(),
       image({ allowDataImage: true }),
       history(),
       clipboard(),

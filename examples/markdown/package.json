@@ -10,12 +10,14 @@
     "test": "tsc -p tests/tsconfig.json --noEmit && node -e \"import('esbuild').then(e => e.build({ entryPoints: ['tests/markdown.test.ts'], bundle: true, platform: 'node', format: 'esm', packages: 'external', outfile: 'dist/markdown.test.mjs' }))\" && node --test dist/markdown.test.mjs"
   },
   "dependencies": {
+    "@zealakit/datagrid": "^1.0.0-beta.2",
     "@zealakit/quill": "workspace:^",
     "@zealakit/quill-plugin-autolink": "workspace:^",
     "@zealakit/quill-plugin-basic-styles": "workspace:^",
     "@zealakit/quill-plugin-block-quote": "workspace:^",
     "@zealakit/quill-plugin-clipboard": "workspace:^",
     "@zealakit/quill-plugin-code-block": "workspace:^",
+    "@zealakit/quill-plugin-datagrid": "workspace:^",
     "@zealakit/quill-plugin-heading": "workspace:^",
     "@zealakit/quill-plugin-history": "workspace:^",
     "@zealakit/quill-plugin-horizontal-line": "workspace:^",
@@ -24,7 +26,6 @@
     "@zealakit/quill-plugin-list": "workspace:^",
     "@zealakit/quill-plugin-paragraph": "workspace:^",
     "@zealakit/quill-plugin-placeholder": "workspace:^",
-    "@zealakit/quill-plugin-table": "workspace:^",
     "@zealakit/quill-react": "workspace:^"
   },
   "devDependencies": {

@@ -14,7 +14,7 @@ test("createMarkdownEditor composes only Markdown-relevant opt-in plugins", () =
     assert.match(html, /<h1>Hello <strong>Quill<\/strong><\/h1>/);
     assert.equal(editor.commands.can("bold.toggle"), true);
     assert.equal(editor.commands.can("pdf.insertEmbed"), false);
-    assert.equal(editor.commands.can("datagrid.insert"), false);
+    assert.equal(editor.commands.can("datagrid.insert"), true);
   } finally {
     editor.destroy();
   }
@@ -60,7 +60,7 @@ test("two-way Markdown <-> editor round-trip preserves blocks, marks, lists, and
       assert.match(applied.html, /<ul>/);
       assert.match(applied.html, /<ol>/);
       assert.match(applied.html, /<pre><code/);
-      assert.match(applied.html, /<table>/);
+      assert.match(applied.html, /data-quill-embed="datagrid"/);
       assert.match(applied.html, /<hr>/);
 
       const roundTripped = docToMarkdown(editor.getState().doc);

@@ -128,10 +128,9 @@ export function App(): ReactElement {
                   icon="ordered-list"
                 />
                 <QuillToolbarButton
-                  command="table.insert"
-                  args={{ rows: 2, cols: 2, headerRow: true }}
-                  label="Insert 2x2 table"
-                  icon="table"
+                  command="datagrid.insert"
+                  label="Insert data grid"
+                  icon="datagrid"
                 />
               </QuillToolbarGroup>
               <QuillToolbarSeparator />

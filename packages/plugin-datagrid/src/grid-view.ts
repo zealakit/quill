@@ -1,7 +1,12 @@
 import type { EmbedContext } from "@zealakit/quill";
 import type { Cleanup } from "@zealakit/quill";
 import { createDatagridBridge, type GridStoreFactory } from "./grid-bridge.js";
-import type { DatagridEmbedAttrs } from "./schema.js";
+import { createDatagridToolbar } from "./grid-toolbar.js";
+import type {
+  DatagridCellStyle,
+  DatagridEmbedAttrs,
+  DatagridLimits,
+} from "./schema.js";
 
 /**
  * Zero-HTML-sink `role="grid"` DOM renderer (`NS8`).
@@ -63,11 +68,48 @@ function prevGridCell(
   return null;
 }
 
+function applyCellStyleCss(
+  cell: HTMLElement,
+  style: DatagridCellStyle | undefined,
+): void {
+  if (style === undefined) {
+    return;
+  }
+  if (style.backgroundColor !== undefined) {
+    cell.style.setProperty("background-color", style.backgroundColor);
+  }
+  if (style.borderStyle !== undefined) {
+    cell.style.setProperty("border-style", style.borderStyle);
+  }
+  if (style.borderColor !== undefined) {
+    cell.style.setProperty("border-color", style.borderColor);
+  }
+  if (style.borderWidth !== undefined) {
+    cell.style.setProperty("border-width", style.borderWidth);
+  }
+  if (style.textAlign !== undefined) {
+    cell.style.setProperty("text-align", style.textAlign);
+  }
+  if (style.verticalAlign !== undefined) {
+    cell.style.setProperty("vertical-align", style.verticalAlign);
+  }
+  if (style.padding !== undefined) {
+    cell.style.setProperty("padding", style.padding);
+  }
+  if (style.width !== undefined) {
+    cell.style.setProperty("width", style.width);
+  }
+  if (style.height !== undefined) {
+    cell.style.setProperty("height", style.height);
+  }
+}
+
 export function mountDatagridView(
   host: HTMLElement,
   context: EmbedContext<DatagridEmbedAttrs>,
   createStore: GridStoreFactory,
   onRemoveGrid?: (nodeId: string) => void,
+  limits?: DatagridLimits,
 ): Cleanup {
   const doc = host.ownerDocument;
   const gridRoot = doc.createElement("div");
@@ -79,13 +121,55 @@ export function mountDatagridView(
   let activeInput: HTMLInputElement | null = null;
   let initializedFromContainer = false;
   let activeDragCleanup: (() => void) | null = null;
+  let selectedColumnId: string | null = null;
+  let selectedRowId: string | null = null;
+  let suppressFocusOpen = false;
   const measuredWidths = new Map<string, number>();
   let render = (): void => {};
-  const bridge = createDatagridBridge(context, createStore, () => {
-    if (!destroyed) {
+  let toolbarSync = (): void => {};
+  const bridge = createDatagridBridge(
+    context,
+    createStore,
+    () => {
+      if (!destroyed) {
+        render();
+        toolbarSync();
+      }
+    },
+    limits,
+  );
+
+  const toolbar = createDatagridToolbar(doc, {
+    bridge,
+    getActiveCell: () => {
+      const state = bridge.store.getState();
+      return state.activeCell ?? state.selectedCell ?? null;
+    },
+    onSelectColumn: (columnId) => {
+      selectedColumnId = columnId;
+      selectedRowId = null;
       render();
-    }
+    },
+    onSelectRow: (rowId) => {
+      selectedRowId = rowId;
+      selectedColumnId = null;
+      render();
+    },
+    onRemoveGrid: () => {
+      onRemoveGrid?.(context.nodeId);
+    },
+    onRestoreGridFocus: () => {
+      suppressFocusOpen = true;
+      try {
+        gridRoot.focus();
+      } finally {
+        suppressFocusOpen = false;
+      }
+    },
   });
+  toolbarSync = () => {
+    toolbar.sync();
+  };
 
   const resolveWidths = (attrs: DatagridEmbedAttrs): Map<string, number> => {
     const widths = new Map<string, number>();
@@ -145,18 +229,27 @@ export function mountDatagridView(
     const attrs = bridge.getAttrs();
     const state = bridge.store.getState();
     const editingState = state.editing;
-    const isEditing =
-      editingState.status === "editing" || editingState.status === "invalid";
-    const nextEditorKey = isEditing
-      ? `${editingState.sessionId}:${editingState.cell.rowId}:${editingState.cell.columnId}`
-      : null;
+    const activeEdit =
+      editingState !== null &&
+      editingState !== undefined &&
+      (editingState.status === "editing" || editingState.status === "invalid")
+        ? {
+            sessionId: editingState.id ?? editingState.sessionId ?? "",
+            cell: editingState.cell,
+            draftValue: editingState.draftValue,
+          }
+        : null;
+    const nextEditorKey =
+      activeEdit !== null
+        ? `${activeEdit.sessionId}:${activeEdit.cell.rowId}:${activeEdit.cell.columnId}`
+        : null;
     if (
-      isEditing &&
+      activeEdit !== null &&
       nextEditorKey === activeEditorKey &&
       activeInput !== null &&
       activeInput.isConnected
     ) {
-      const nextDraft = String(editingState.draftValue ?? "");
+      const nextDraft = String(activeEdit.draftValue ?? "");
       if (activeInput.value !== nextDraft) {
         activeInput.value = nextDraft;
       }
@@ -168,11 +261,58 @@ export function mountDatagridView(
     for (const w of colWidths.values()) {
       totalWidth += w;
     }
-    gridRoot.style.setProperty("width", `${String(totalWidth)}px`);
+    const tableStyle = attrs.tableStyle;
+    gridRoot.style.setProperty(
+      "width",
+      tableStyle?.width ?? `${String(totalWidth)}px`,
+    );
     gridRoot.style.setProperty("box-sizing", "border-box");
+    if (tableStyle?.height !== undefined) {
+      gridRoot.style.setProperty("height", tableStyle.height);
+    } else {
+      gridRoot.style.removeProperty("height");
+    }
+    if (tableStyle?.backgroundColor !== undefined) {
+      gridRoot.style.setProperty(
+        "background-color",
+        tableStyle.backgroundColor,
+      );
+    } else {
+      gridRoot.style.removeProperty("background-color");
+    }
+    if (tableStyle?.borderStyle !== undefined) {
+      gridRoot.style.setProperty("border-style", tableStyle.borderStyle);
+    } else {
+      gridRoot.style.removeProperty("border-style");
+    }
+    if (tableStyle?.borderColor !== undefined) {
+      gridRoot.style.setProperty("border-color", tableStyle.borderColor);
+    } else {
+      gridRoot.style.removeProperty("border-color");
+    }
+    if (tableStyle?.borderWidth !== undefined) {
+      gridRoot.style.setProperty("border-width", tableStyle.borderWidth);
+    } else {
+      gridRoot.style.removeProperty("border-width");
+    }
+    if (tableStyle?.align === "center") {
+      gridRoot.style.setProperty("margin-left", "auto");
+      gridRoot.style.setProperty("margin-right", "auto");
+    } else if (tableStyle?.align === "right") {
+      gridRoot.style.setProperty("margin-left", "auto");
+      gridRoot.style.removeProperty("margin-right");
+    } else {
+      gridRoot.style.removeProperty("margin-left");
+      gridRoot.style.removeProperty("margin-right");
+    }
 
+    const showHeaderRow = attrs.headerRow !== false;
+    const showHeaderCol = attrs.headerColumn === true;
     gridRoot.setAttribute("aria-label", attrs.caption ?? "Data grid");
-    gridRoot.setAttribute("aria-rowcount", String(attrs.rows.length + 1));
+    gridRoot.setAttribute(
+      "aria-rowcount",
+      String(attrs.rows.length + (showHeaderRow ? 1 : 0)),
+    );
     gridRoot.setAttribute("aria-colcount", String(attrs.columns.length));
 
     const headerRow = doc.createElement("div");
@@ -268,15 +408,23 @@ export function mountDatagridView(
     }
 
     let mountedInput: HTMLInputElement | null = null;
-    const rowNodes: HTMLElement[] = [headerRow];
+    const rowNodes: HTMLElement[] = showHeaderRow ? [headerRow] : [];
     for (const row of attrs.rows) {
       const tr = doc.createElement("div");
       tr.setAttribute("role", "row");
       tr.style.setProperty("display", "flex");
       tr.dataset.rowId = row.id;
-      for (const col of attrs.columns) {
+      for (let colIndex = 0; colIndex < attrs.columns.length; colIndex += 1) {
+        const col = attrs.columns[colIndex];
+        if (col === undefined) continue;
         const td = doc.createElement("div");
-        td.setAttribute("role", "gridcell");
+        td.setAttribute(
+          "role",
+          showHeaderCol && colIndex === 0 ? "rowheader" : "gridcell",
+        );
+        if (showHeaderCol && colIndex === 0) {
+          td.dataset.headerColumn = "true";
+        }
         td.dataset.rowId = row.id;
         td.dataset.colId = col.id;
         const width = colWidths.get(col.id) ?? FALLBACK_GRID_COL_WIDTH;
@@ -284,32 +432,34 @@ export function mountDatagridView(
         td.style.setProperty("overflow", "hidden");
         td.style.setProperty("text-overflow", "ellipsis");
         td.style.setProperty("white-space", "nowrap");
+        applyCellStyleCss(td, attrs.cellStyles?.[`${row.id}:${col.id}`]);
         const isActive =
           state.activeCell?.rowId === row.id &&
           state.activeCell?.columnId === col.id;
         const isSelected =
-          state.selectedCell?.rowId === row.id &&
-          state.selectedCell?.columnId === col.id;
+          (state.selectedCell?.rowId === row.id &&
+            state.selectedCell?.columnId === col.id) ||
+          selectedColumnId === col.id ||
+          selectedRowId === row.id;
         td.setAttribute("aria-selected", isSelected ? "true" : "false");
         if (isActive) {
           td.dataset.activeCell = "true";
         }
-        const editing = state.editing;
         if (
-          (editing.status === "editing" || editing.status === "invalid") &&
-          editing.cell.rowId === row.id &&
-          editing.cell.columnId === col.id
+          activeEdit !== null &&
+          activeEdit.cell.rowId === row.id &&
+          activeEdit.cell.columnId === col.id
         ) {
           const input = doc.createElement("input");
           input.type = "text";
           input.style.setProperty("width", "100%");
           input.style.setProperty("box-sizing", "border-box");
-          input.value = String(editing.draftValue ?? "");
+          input.value = String(activeEdit.draftValue ?? "");
           input.addEventListener("input", () => {
-            bridge.store.updateDraft(editing.sessionId, input.value);
+            bridge.store.updateDraft(activeEdit.sessionId, input.value);
           });
           input.addEventListener("blur", () => {
-            void bridge.store.commitEdit(editing.sessionId);
+            void bridge.store.commitEdit(activeEdit.sessionId);
           });
           mountedInput = input;
           td.append(input);
@@ -321,9 +471,14 @@ export function mountDatagridView(
           td.textContent = val === null || val === undefined ? "" : String(val);
         }
         td.addEventListener("click", () => {
+          selectedColumnId = null;
+          selectedRowId = null;
           bridge.store.selectCell({ rowId: row.id, columnId: col.id });
-          if (!bridge.getReadOnly() && col.editable !== false) {
-            bridge.store.beginEdit({ rowId: row.id, columnId: col.id });
+          if (!bridge.getReadOnly()) {
+            toolbar.open(gridRoot);
+            if (col.editable !== false) {
+              bridge.store.beginEdit({ rowId: row.id, columnId: col.id });
+            }
           }
         });
         tr.append(td);
@@ -347,21 +502,25 @@ export function mountDatagridView(
     ) {
       return;
     }
-    const editing = bridge.store.getState().editing;
-    if (
-      event.key === "Escape" &&
-      (editing.status === "editing" || editing.status === "invalid")
-    ) {
+    const rawEditing = bridge.store.getState().editing;
+    const editing =
+      rawEditing !== null &&
+      rawEditing !== undefined &&
+      (rawEditing.status === "editing" || rawEditing.status === "invalid")
+        ? {
+            sessionId: rawEditing.id ?? rawEditing.sessionId ?? "",
+            cell: rawEditing.cell,
+            draftValue: rawEditing.draftValue,
+          }
+        : null;
+    if (event.key === "Escape" && editing !== null) {
       event.preventDefault();
       event.stopPropagation();
       bridge.store.cancelEdit(editing.sessionId);
       gridRoot.focus();
       return;
     }
-    if (
-      event.key === "Enter" &&
-      (editing.status === "editing" || editing.status === "invalid")
-    ) {
+    if (event.key === "Enter" && editing !== null) {
       event.preventDefault();
       event.stopPropagation();
       void bridge.store.commitEdit(editing.sessionId);
@@ -373,7 +532,7 @@ export function mountDatagridView(
       !bridge.getReadOnly()
     ) {
       const attrs = bridge.getAttrs();
-      if (editing.status === "editing" || editing.status === "invalid") {
+      if (editing !== null) {
         const currentValue =
           activeInput !== null
             ? activeInput.value
@@ -464,6 +623,95 @@ export function mountDatagridView(
     }
   };
 
+  const clearSelectionNow = (): void => {
+    selectedColumnId = null;
+    selectedRowId = null;
+    const state = bridge.store.getState();
+    const rawEditing = state.editing;
+    if (
+      rawEditing !== null &&
+      rawEditing !== undefined &&
+      (rawEditing.status === "editing" || rawEditing.status === "invalid")
+    ) {
+      bridge.store.cancelEdit(rawEditing.id ?? rawEditing.sessionId ?? "");
+    }
+    if (typeof bridge.store.clearSelection === "function") {
+      bridge.store.clearSelection();
+    } else {
+      bridge.store.selectCell(null);
+    }
+    if (!destroyed) {
+      render();
+    }
+  };
+
+  const clearCellSelection = (): void => {
+    const state = bridge.store.getState();
+    const rawEditing = state.editing;
+    const activeEdit =
+      rawEditing !== null &&
+      rawEditing !== undefined &&
+      (rawEditing.status === "editing" || rawEditing.status === "invalid")
+        ? { sessionId: rawEditing.id ?? rawEditing.sessionId ?? "" }
+        : null;
+
+    if (activeEdit !== null) {
+      selectedColumnId = null;
+      selectedRowId = null;
+      void Promise.resolve(
+        bridge.store.commitEdit(activeEdit.sessionId),
+      ).finally(() => {
+        if (!destroyed) {
+          clearSelectionNow();
+        }
+      });
+      return;
+    }
+
+    const hasSelection =
+      selectedColumnId !== null ||
+      selectedRowId !== null ||
+      state.activeCell !== null ||
+      state.selectedCell !== null;
+    if (!hasSelection) {
+      return;
+    }
+    clearSelectionNow();
+  };
+
+  const onFocusIn = (): void => {
+    if (!suppressFocusOpen && !bridge.getReadOnly()) {
+      toolbar.open(gridRoot);
+    }
+  };
+  const onFocusOut = (event: FocusEvent): void => {
+    const next = event.relatedTarget;
+    if (
+      next instanceof Node &&
+      (gridRoot.contains(next) || toolbar.contains(next))
+    ) {
+      return;
+    }
+    if (next !== null) {
+      clearCellSelection();
+      toolbar.close();
+    }
+  };
+  const onDocumentPointerDown = (event: Event): void => {
+    const target = event.target;
+    if (
+      target instanceof Node &&
+      (gridRoot.contains(target) || toolbar.contains(target))
+    ) {
+      return;
+    }
+    clearCellSelection();
+    toolbar.close();
+  };
+
+  doc.addEventListener("pointerdown", onDocumentPointerDown, true);
+  gridRoot.addEventListener("focusin", onFocusIn);
+  gridRoot.addEventListener("focusout", onFocusOut);
   gridRoot.addEventListener("keydown", onKeyDown);
   gridRoot.addEventListener("copy", onCopy as EventListener);
   gridRoot.addEventListener("paste", onPaste as EventListener);
@@ -489,6 +737,10 @@ export function mountDatagridView(
       view?.cancelAnimationFrame(rafId);
     }
     activeDragCleanup?.();
+    toolbar.destroy();
+    doc.removeEventListener("pointerdown", onDocumentPointerDown, true);
+    gridRoot.removeEventListener("focusin", onFocusIn);
+    gridRoot.removeEventListener("focusout", onFocusOut);
     gridRoot.removeEventListener("keydown", onKeyDown);
     gridRoot.removeEventListener("copy", onCopy as EventListener);
     gridRoot.removeEventListener("paste", onPaste as EventListener);

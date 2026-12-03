@@ -1613,7 +1613,6 @@ type ToolbarProps = {
 };
 
 function Toolbar({ viewMode, onToggleViewMode }: ToolbarProps): ReactElement {
-  const htmlMode = viewMode === "html";
   return (
     <QuillToolbar aria-label="Formatting">
       <QuillToolbarGroup aria-label="Basic styles">
@@ -1747,36 +1746,6 @@ function Toolbar({ viewMode, onToggleViewMode }: ToolbarProps): ReactElement {
         <ExportPdfControl />
         <ResourceStoreControl />
         <DatagridControl />
-        <QuillMenu
-          trigger={
-            <button
-              type="button"
-              className="quill-toolbar-trigger"
-              aria-label="Insert table"
-              title="Insert table"
-              disabled={htmlMode}
-            >
-              <QuillToolbarIcon icon="table" />
-            </button>
-          }
-          label="Insert table"
-        >
-          <QuillMenuItem
-            command="table.insert"
-            args={{ rows: 3, cols: 3, headerRow: true }}
-          >
-            Insert 3 × 3 table
-          </QuillMenuItem>
-          <QuillMenuItem
-            command="table.insert"
-            args={{ rows: 2, cols: 4, headerRow: false }}
-          >
-            Insert 2 × 4 table
-          </QuillMenuItem>
-          <QuillMenuItem command="table.toggleHeaderRow">
-            Toggle header row
-          </QuillMenuItem>
-        </QuillMenu>
       </QuillToolbarGroup>
       <QuillToolbarSeparator />
       <QuillToolbarGroup aria-label="History">
@@ -1791,27 +1760,6 @@ function Toolbar({ viewMode, onToggleViewMode }: ToolbarProps): ReactElement {
       <QuillPluginToolbar group="custom" aria-label="Custom plugins" />
       <MediaLayoutGroup />
     </QuillToolbar>
-  );
-}
-
-/** Right-click inside a table for row/column actions. */
-function TableContextMenu(): ReactElement {
-  return (
-    <QuillMenu contextMenu label="Table actions">
-      <QuillMenuItem command="table.addRowBefore">Add row above</QuillMenuItem>
-      <QuillMenuItem command="table.addRowAfter">Add row below</QuillMenuItem>
-      <QuillMenuItem command="table.deleteRow">Delete row</QuillMenuItem>
-      <QuillMenuItem command="table.addColumnBefore">
-        Add column before
-      </QuillMenuItem>
-      <QuillMenuItem command="table.addColumnAfter">
-        Add column after
-      </QuillMenuItem>
-      <QuillMenuItem command="table.deleteColumn">Delete column</QuillMenuItem>
-      <QuillMenuItem command="table.toggleHeaderRow">
-        Toggle header row
-      </QuillMenuItem>
-    </QuillMenu>
   );
 }
 
@@ -1879,7 +1827,6 @@ export function App(): ReactElement {
             viewMode={viewMode}
             onToggleViewMode={handleToggleViewMode}
           />
-          <TableContextMenu />
           {viewMode === "text" ? (
             <QuillBubble>
               <QuillToolbarButton

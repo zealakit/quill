@@ -1,4 +1,4 @@
-> **Grounded Docs:** Active repository specifications live in `docs/brd.md` and `docs/spec.md`, with execution plans in `plans/`.
+> **Grounded Docs:** Active repository specifications live in `docs/BRD.md` and `docs/SPEC.md`, with execution plans in `plans/`.
 
 # Quill specifications
 

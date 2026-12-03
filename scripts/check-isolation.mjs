@@ -93,6 +93,16 @@ const HEADLESS_CORE_ALLOW = [
       "@zealakit/media-audio",
     ]),
   },
+  {
+    dirPrefix: "pnpm-workspace.yaml",
+    packages: new Set([
+      "@zealakit/datagrid",
+      "@zealakit/pdf",
+      "@zealakit/media-image",
+      "@zealakit/media-video",
+      "@zealakit/media-audio",
+    ]),
+  },
 ];
 const TOKEN_PATTERN = /^@zealakit\/[a-z0-9-]+/;
 

@@ -112,6 +112,81 @@ body {
   padding: 6px 8px;
 }
 
+.quill-content [data-quill-embed="datagrid"] {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 12px 0;
+}
+
+.quill-content [data-quill-embed="datagrid"] [role="grid"] {
+  border: 1px solid #d4d4d8;
+  border-radius: 6px;
+  background: #ffffff;
+  overflow: hidden;
+  outline: none;
+  font-size: 14px;
+}
+
+.quill-content [data-quill-embed="datagrid"] [role="columnheader"],
+.quill-content [data-quill-embed="datagrid"] [role="rowheader"],
+.quill-content [data-quill-embed="datagrid"] [role="gridcell"] {
+  padding: 7px 10px;
+  min-height: 34px;
+  border-right: 1px solid #d4d4d8;
+  border-bottom: 1px solid #d4d4d8;
+  box-sizing: border-box;
+}
+
+.quill-content [data-quill-embed="datagrid"] [role="row"] > :last-child {
+  border-right: 0;
+}
+
+.quill-content [data-quill-embed="datagrid"] [role="row"]:last-child > * {
+  border-bottom: 0;
+}
+
+.quill-content [data-quill-embed="datagrid"] [role="columnheader"],
+.quill-content
+  [data-quill-embed="datagrid"]
+  [role="rowheader"][data-header-column="true"] {
+  background: #f8fafc;
+  font-weight: 600;
+}
+
+.quill-content
+  [data-quill-embed="datagrid"]
+  [role="gridcell"][aria-selected="true"] {
+  background: #eff6ff;
+}
+
+.quill-content [data-quill-embed="datagrid"] [data-active-cell="true"] {
+  box-shadow: inset 0 0 0 2px #2563eb;
+}
+
+.quill-content [data-quill-embed="datagrid"] [role="gridcell"] input,
+.quill-content [data-quill-embed="datagrid"] [role="rowheader"] input {
+  border: 0;
+  outline: none;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+}
+
+.quill-datagrid-properties-popover input,
+.quill-datagrid-properties-popover select,
+.quill-datagrid-properties-popover button {
+  padding: 4px 8px;
+  border: 1px solid #d4d4d8;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.quill-datagrid-properties-popover button[data-datagrid-prop-action="apply"] {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
 .md-header {
   display: flex;
   justify-content: space-between;

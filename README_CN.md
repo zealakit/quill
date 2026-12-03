@@ -5,7 +5,7 @@
 面向 TypeScript、React、Vue 3、Svelte 5 和原生 JavaScript 的无样式、可访问富文本编辑器。Quill 负责文档模型、命令、插件与编辑界面；视觉样式完全由应用掌控。
 
 - `@zealakit/quill` — 框架无关核心：不可变文档、Schema、事务、命令总线、HTML/JSON 转换、HTML 源码校验（`validateHtmlSource`、`applyHtmlSource`）、安全过滤、历史记录、`ResourceStoreManager`、`defineEmbed` 以及 `mount()` 挂载视图。
-- `@zealakit/quill-plugin-*` — 22 个按需引入的独立插件包：文本样式、标题、列表、链接、图片、视频、音频、PDF 导入导出、Data Grid、表格、剪贴板、占位符等。
+- `@zealakit/quill-plugin-*` — 21 个按需引入的独立插件包：文本样式、标题、列表、链接、图片、视频、音频、PDF 导入导出、Data Grid、剪贴板、占位符等。
 - `@zealakit/quill-react` — React 18/19 与 Next.js SSR Hooks、`createReactNodeView` 与基础组件（`Quill`、`QuillContent`、`QuillToolbar`、`QuillPluginToolbar`、`QuillBubble`、`QuillPopover`、`QuillDialog`、`QuillMenu`）。
 - `@zealakit/quill-vue` — Vue 3 组合式函数、`createVueNodeView` 与基础组件。
 - `@zealakit/quill-svelte` — Svelte 5 Rune 读取器与基础组件。
@@ -13,7 +13,7 @@
 
 Quill 采用严格的 **无样式（Headless）、按需插件（Opt-in）架构**：不内置任何 CSS，也不提供捆绑预设包。开发者在 `createEditor({ plugins: [...] })` 中显式组合所需插件，所有包均声明 `sideEffects: false`（Svelte 为 `["**/*.svelte"]`）以保证干净的 Tree-Shaking。
 
-> **开发指南：** 请参阅 [docs/guide.md](./docs/guide.md) 了解各框架快速开始（React、Next.js SSR、Vue、Svelte、Vanilla）、自定义插件与 NodeView、媒体布局（`inline`/`wrap`/`break`）、PDF 导入/导出、`ResourceStoreManager`（AWS/Azure/VPS）、HTML 源码模式（Shiki）以及跨适配器 Conformance 测试。
+> **Note** — **开发指南：** 请参阅 [docs/guide.md](https://github.com/zealakit/quill/blob/main/docs/guide.md) 了解各框架快速开始（React、Next.js SSR、Vue、Svelte、Vanilla）、自定义插件与 NodeView、媒体布局（`inline`/`wrap`/`break`）、PDF 导入/导出、`ResourceStoreManager`（AWS/Azure/VPS）、HTML 源码模式（Shiki）以及跨适配器 Conformance 测试。
 
 ## Packages
 
@@ -29,7 +29,6 @@ Quill 采用严格的 **无样式（Headless）、按需插件（Opt-in）架构
 | `@zealakit/quill-plugin-list` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-list/README.md) |
 | `@zealakit/quill-plugin-link` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-link/README.md) |
 | `@zealakit/quill-plugin-autolink` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-autolink/README.md) |
-| `@zealakit/quill-plugin-table` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-table/README.md) |
 | `@zealakit/quill-plugin-alignment` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-alignment/README.md) |
 | `@zealakit/quill-plugin-indent` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-indent/README.md) |
 | `@zealakit/quill-plugin-font` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-font/README.md) |

@@ -35,19 +35,29 @@
 {#if items.length > 0}
   <QuillToolbarGroup aria-label={ariaLabel}>
     {#each items as item (`${item.command}:${item.label}`)}
-      <QuillToolbarButton
-        command={item.command}
-        args={item.args}
-        label={item.label}
-        icon={item.icon}
-        icons={typeof icons === "function"
-          ? (iconName: string) => icons(iconName, item)
-          : icons}
-      >
-        {#if item.icon === undefined}
+      {#if item.icon === undefined}
+        <QuillToolbarButton
+          command={item.command}
+          args={item.args}
+          label={item.label}
+          icon={item.icon}
+          icons={typeof icons === "function"
+            ? (iconName: string) => icons(iconName, item)
+            : icons}
+        >
           {item.label}
-        {/if}
-      </QuillToolbarButton>
+        </QuillToolbarButton>
+      {:else}
+        <QuillToolbarButton
+          command={item.command}
+          args={item.args}
+          label={item.label}
+          icon={item.icon}
+          icons={typeof icons === "function"
+            ? (iconName: string) => icons(iconName, item)
+            : icons}
+        />
+      {/if}
     {/each}
   </QuillToolbarGroup>
 {/if}

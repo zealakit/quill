@@ -10,8 +10,8 @@ styling.
   command bus, HTML/JSON conversion, HTML source validation (`validateHtmlSource`,
   `applyHtmlSource`), sanitizer, history, `ResourceStoreManager`, and the view that `mount()`
   attaches.
-- `@zealakit/quill-plugin-*` — 22 opt-in packages, one per behavior: text styles, headings,
-  lists, links, images, video, audio, PDF import/export, Data Grids, tables, clipboard,
+- `@zealakit/quill-plugin-*` — 21 opt-in packages, one per behavior: text styles, headings,
+  lists, links, images, video, audio, PDF import/export, Data Grids, clipboard,
   placeholders, and more.
 - `@zealakit/quill-react` — hooks, `createReactNodeView`, and Base Components (`Quill`,
   `QuillContent`, `QuillToolbar`, `QuillPluginToolbar`, `QuillBubble`, `QuillPopover`,
@@ -25,10 +25,11 @@ presets, and no monolithic editor chrome. You explicitly pick and compose only t
 packages your app needs in `createEditor({ plugins: [...] })`, and every package declares
 `sideEffects: false` (`["**/*.svelte"]` in Svelte) for clean tree-shaking.
 
-> **Developer Guide:** See [docs/guide.md](./docs/guide.md) for framework quickstarts (React,
-> Next.js SSR, Vue, Svelte, Vanilla), custom plugins & NodeViews, media layouts, PDF
-> import/export, `ResourceStoreManager` (AWS/Azure/VPS), HTML Source Mode, and adapter
-> conformance testing.
+> **Note** — **Developer Guide:** See
+> [docs/guide.md](https://github.com/zealakit/quill/blob/main/docs/guide.md) for framework
+> quickstarts (React, Next.js SSR, Vue, Svelte, Vanilla), custom plugins & NodeViews, media
+> layouts, PDF import/export, `ResourceStoreManager` (AWS/Azure/VPS), HTML Source Mode, and
+> adapter conformance testing.
 
 ## Packages
 
@@ -44,7 +45,6 @@ packages your app needs in `createEditor({ plugins: [...] })`, and every package
 | `@zealakit/quill-plugin-list` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-list/README.md) |
 | `@zealakit/quill-plugin-link` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-link/README.md) |
 | `@zealakit/quill-plugin-autolink` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-autolink/README.md) |
-| `@zealakit/quill-plugin-table` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-table/README.md) |
 | `@zealakit/quill-plugin-alignment` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-alignment/README.md) |
 | `@zealakit/quill-plugin-indent` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-indent/README.md) |
 | `@zealakit/quill-plugin-font` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-font/README.md) |

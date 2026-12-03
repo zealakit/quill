@@ -18,7 +18,7 @@ Every editing feature is an independent package with `sideEffects: false` (`["**
 - **Blocks & structure**: `@zealakit/quill-plugin-block-quote`,
   `@zealakit/quill-plugin-code-block`, `@zealakit/quill-plugin-horizontal-line`,
   `@zealakit/quill-plugin-alignment`, `@zealakit/quill-plugin-indent`,
-  `@zealakit/quill-plugin-list`, `@zealakit/quill-plugin-table`
+  `@zealakit/quill-plugin-list`
 - **Media, embeds & data**: `@zealakit/quill-plugin-image`,
   `@zealakit/quill-plugin-video`, `@zealakit/quill-plugin-audio`,
   `@zealakit/quill-plugin-pdf`, `@zealakit/quill-plugin-datagrid`
