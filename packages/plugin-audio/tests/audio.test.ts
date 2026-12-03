@@ -355,3 +355,61 @@ test("[AUDIO-CARET-AND-RESIZE] inserts at mid-document caret/selection, enforces
     null,
   );
 });
+
+test("uploadAudioToStore routes to connected store, falls back when disconnected, and surfaces errors", async () => {
+  const { createResourceStoreManager } = await import("@zealakit/quill");
+  const { uploadAudioToStore } = await import("../dist/index.js");
+  const manager = createResourceStoreManager();
+  const file = new File(["audio"], "track.mp3", { type: "audio/mpeg" });
+
+  // Disconnected -> local fallback
+  const localResult = await uploadAudioToStore(file, {
+    resourceStore: manager,
+    createFallbackUrl: () => "blob:https://example.com/local-audio",
+  });
+  assert.equal(localResult.source, "local");
+  assert.equal(localResult.src, "blob:https://example.com/local-audio");
+
+  // Connected -> store upload
+  await manager.connect({
+    id: "azure-audio",
+    type: "azure",
+    label: "Azure",
+    config: {
+      id: "azure-audio",
+      type: "azure",
+      label: "Azure",
+      endpoint: "https://blob.example.com",
+    },
+    testConnection: async () => ({ ok: true, status: "connected" }),
+    upload: async (f) => ({
+      url: `https://blob.example.com/audio/${f.name}`,
+    }),
+  });
+  const remoteResult = await uploadAudioToStore(file, {
+    resourceStore: manager,
+  });
+  assert.equal(remoteResult.source, "store");
+  assert.equal(remoteResult.src, "https://blob.example.com/audio/track.mp3");
+
+  // Store failure -> surfaces error
+  await manager.connect({
+    id: "failing-audio",
+    type: "vps",
+    label: "Failing VPS",
+    config: {
+      id: "failing-audio",
+      type: "vps",
+      label: "Failing VPS",
+      endpoint: "https://vps.example.com",
+    },
+    testConnection: async () => ({ ok: true, status: "connected" }),
+    upload: async () => {
+      throw new Error("VPS audio upload failed");
+    },
+  });
+  await assert.rejects(
+    () => uploadAudioToStore(file, { resourceStore: manager }),
+    /VPS audio upload failed/,
+  );
+});

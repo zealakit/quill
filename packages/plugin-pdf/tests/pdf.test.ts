@@ -629,3 +629,66 @@ test("[PDF-EXPORT-SNAPSHOT] live video and pdf snapshots encode as opaque RGB JP
     hostVid.remove();
   }
 });
+
+test("uploadPdfToStore routes to connected store, returns null when disconnected, and surfaces errors", async () => {
+  const { createResourceStoreManager } = await import("@zealakit/quill");
+  const { uploadPdfToStore } = await import("../dist/index.js");
+  const manager = createResourceStoreManager();
+  const file = new File(["%PDF-1.4"], "spec.pdf", { type: "application/pdf" });
+
+  // Disconnected -> null (local fallback)
+  const disconnectedResult = await uploadPdfToStore(file, {
+    resourceStore: manager,
+  });
+  assert.equal(disconnectedResult, null);
+
+  // Connected -> store upload
+  await manager.connect({
+    id: "aws-pdf",
+    type: "aws",
+    label: "AWS S3",
+    config: {
+      id: "aws-pdf",
+      type: "aws",
+      label: "AWS S3",
+      endpoint: "https://s3.example.com",
+    },
+    testConnection: async () => ({ ok: true, status: "connected" }),
+    upload: async (f) => ({
+      url: `https://s3.example.com/pdfs/${f.name}`,
+      key: `pdfs/${f.name}`,
+      size: f.size,
+      mimeType: "application/pdf",
+    }),
+  });
+  const remoteResult = await uploadPdfToStore(file, {
+    resourceStore: manager,
+  });
+  assert.deepEqual(remoteResult, {
+    url: "https://s3.example.com/pdfs/spec.pdf",
+    key: "pdfs/spec.pdf",
+    size: file.size,
+    mimeType: "application/pdf",
+    title: "spec.pdf",
+  });
+
+  // Store failure -> surfaces error
+  await manager.connect({
+    id: "bad-pdf-store",
+    type: "custom",
+    label: "Custom",
+    config: {
+      id: "bad-pdf-store",
+      type: "custom",
+      label: "Custom",
+    },
+    testConnection: async () => ({ ok: true, status: "connected" }),
+    upload: async () => {
+      throw new Error("PDF store upload failed");
+    },
+  });
+  await assert.rejects(
+    () => uploadPdfToStore(file, { resourceStore: manager }),
+    /PDF store upload failed/,
+  );
+});

@@ -82,6 +82,27 @@ export type {
   EmbedRegion,
   EmbedSnapshot,
 } from "./plugins/define-embed.js";
+export {
+  assertSafeResourceStoreConfig,
+  createPresignedResourceStore,
+  createResourceStoreManager,
+  RESOURCE_STORE_PLUGIN_NAME,
+  resourceStore,
+} from "./plugins/resource-store.js";
+export type {
+  PresignedResourceStoreOptions,
+  ResourceKind,
+  ResourceStoreConfig,
+  ResourceStoreConnectionResult,
+  ResourceStoreManager,
+  ResourceStorePluginConfig,
+  ResourceStoreProvider,
+  ResourceStoreSnapshot,
+  ResourceStoreStatus,
+  ResourceStoreType,
+  ResourceStoreUploadContext,
+  ResourceStoreUploadResult,
+} from "./plugins/resource-store.js";
 export { createPluginRegistry } from "./plugins/registry.js";
 export type { PluginRegistry } from "./plugins/registry.js";
 export type {
@@ -141,6 +162,11 @@ export {
   escapeHtml,
   serializeJSON,
 } from "./convert/downcast.js";
+export { applyHtmlSource, validateHtmlSource } from "./convert/html-source.js";
+export type {
+  ApplyHtmlSourceResult,
+  HtmlSourceValidationResult,
+} from "./convert/html-source.js";
 export type { MarkDowncastRule } from "./plugins/types.js";
 export { mountView } from "./view/mount-view.js";
 export type { EditorMount, MountEditor } from "./view/mount-view.js";

@@ -1,11 +1,30 @@
 // Upload progress arrives from the adapter's subscription callbacks, not from a
 // synchronous effect body; the heuristic flags the listener's setState calls.
 // oxlint-disable react/set-state-in-effect
-import { useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { ChangeEvent, ReactElement } from "react";
-import type { QuillNode } from "@zealakit/quill";
-import { createLocalAudioSource } from "@zealakit/quill-plugin-audio";
-import { createLocalVideoSource } from "@zealakit/quill-plugin-video";
+import type { Highlighter } from "shiki";
+import {
+  applyHtmlSource,
+  assertSafeResourceStoreConfig,
+  findNodeById,
+} from "@zealakit/quill";
+import type { QuillNode, ResourceStoreType } from "@zealakit/quill";
+import {
+  createLocalAudioSource,
+  uploadAudioToStore,
+} from "@zealakit/quill-plugin-audio";
+import {
+  createLocalVideoSource,
+  uploadVideoToStore,
+} from "@zealakit/quill-plugin-video";
 import {
   Quill,
   QuillBubble,
@@ -22,8 +41,11 @@ import {
   useQuillCommand,
   useQuillState,
 } from "@zealakit/quill-react";
-import { findNodeById } from "@zealakit/quill";
-import { exportPdf, importPdfToEditor } from "@zealakit/quill-plugin-pdf";
+import {
+  exportPdf,
+  importPdfToEditor,
+  uploadPdfToStore,
+} from "@zealakit/quill-plugin-pdf";
 import type {
   PdfConversionFormat,
   PdfImportMode,
@@ -31,14 +53,22 @@ import type {
   PdfPageFormat,
   PdfPageOrientation,
 } from "@zealakit/quill-plugin-pdf";
-import { editor } from "./create-example-editor.js";
-import { HtmlPreview } from "./html-preview.js";
+import { editor, resourceStoreManager } from "./create-example-editor.js";
+import {
+  HtmlPreview,
+  formatHtmlForPreview,
+  getCachedHtmlHighlighter,
+  getHtmlHighlighter,
+  tokenizeHtmlWithShiki,
+} from "./html-preview.js";
 import {
   loadExamplePdf,
   registerLocalPdf,
   SAMPLE_PDF_URL,
 } from "./mock-pdf.js";
 import { subscribeUploadEvents } from "./mock-upload.js";
+
+const HtmlModeContext = createContext(false);
 
 const COLORS = [
   "#111111",
@@ -79,6 +109,7 @@ function ColorControl({
   const [open, setOpen] = useState(false);
   const palette = kind === "color" ? COLORS : HIGHLIGHTS;
   const setCommand = kind === "color" ? "font.setColor" : "font.setBackground";
+  const htmlMode = useContext(HtmlModeContext);
   const unsetCommand =
     kind === "color" ? "font.unsetColor" : "font.unsetBackground";
   return (
@@ -88,6 +119,7 @@ function ColorControl({
           type="button"
           className="quill-toolbar-trigger"
           aria-label={kind === "color" ? "Text color" : "Highlight"}
+          disabled={htmlMode}
         >
           {kind === "color" ? "A" : "▮"}
         </button>
@@ -136,6 +168,7 @@ function LinkControl(): ReactElement {
     }
   }, [open, link.value]);
 
+  const htmlMode = useContext(HtmlModeContext);
   return (
     <QuillPopover
       trigger={
@@ -143,6 +176,7 @@ function LinkControl(): ReactElement {
           type="button"
           className="quill-toolbar-trigger"
           aria-label="Link"
+          disabled={htmlMode}
         >
           🔗
         </button>
@@ -250,12 +284,14 @@ function ImageControl(): ReactElement {
     event.target.value = "";
   };
 
+  const htmlMode = useContext(HtmlModeContext);
   return (
     <>
       <button
         type="button"
         className="quill-toolbar-trigger"
         aria-label="Insert image"
+        disabled={htmlMode}
         onClick={() => setOpen(true)}
       >
         🖼
@@ -351,6 +387,9 @@ function LocalMediaControl(props: LocalMediaControlProps): ReactElement {
   const [src, setSrc] = useState(props.defaultSrc);
   const [title, setTitle] = useState(props.defaultTitle);
   const [error, setError] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const uploadAbortRef = useRef<AbortController | null>(null);
   const [stagedLocal, setStagedLocal] = useState<{
     readonly src: string;
     readonly title: string;
@@ -385,15 +424,66 @@ function LocalMediaControl(props: LocalMediaControlProps): ReactElement {
 
   const handleOpenChange = (nextOpen: boolean): void => {
     if (!nextOpen) {
+      uploadAbortRef.current?.abort();
+      uploadAbortRef.current = null;
+      setUploading(false);
+      setUploadProgress(0);
       discardStagedLocal();
       setError("");
     }
     setOpen(nextOpen);
   };
 
-  const onLocalFile = (event: ChangeEvent<HTMLInputElement>): void => {
+  const onLocalFile = async (
+    event: ChangeEvent<HTMLInputElement>,
+  ): Promise<void> => {
     const file = event.target.files?.[0];
     if (file === undefined) return;
+    if (resourceStoreManager.isConnected()) {
+      uploadAbortRef.current?.abort();
+      const controller = new AbortController();
+      uploadAbortRef.current = controller;
+      setUploading(true);
+      setUploadProgress(0);
+      setError("");
+      try {
+        const result =
+          props.commandName === "media.insertVideo"
+            ? await uploadVideoToStore(file, {
+                resourceStore: resourceStoreManager,
+                signal: controller.signal,
+                onProgress: (ratio) =>
+                  setUploadProgress(Math.round(ratio * 100)),
+              })
+            : await uploadAudioToStore(file, {
+                resourceStore: resourceStoreManager,
+                signal: controller.signal,
+                onProgress: (ratio) =>
+                  setUploadProgress(Math.round(ratio * 100)),
+              });
+        stagedLocal?.revoke();
+        setStagedLocal(null);
+        setSrc(result.src);
+        if (title.trim() === "" || title === autoFilledTitleRef.current) {
+          setTitle(result.title);
+          autoFilledTitleRef.current = result.title;
+        }
+      } catch (uploadError) {
+        if (!controller.signal.aborted) {
+          setError(
+            uploadError instanceof Error
+              ? uploadError.message
+              : "Failed to upload media to connected store.",
+          );
+        }
+      } finally {
+        if (uploadAbortRef.current === controller) {
+          uploadAbortRef.current = null;
+        }
+        setUploading(false);
+      }
+      return;
+    }
     const local = props.createLocalSource(file);
     if (local === null) {
       setError("Selected file is empty or has an unsupported media type.");
@@ -410,12 +500,14 @@ function LocalMediaControl(props: LocalMediaControlProps): ReactElement {
     }
   };
 
+  const htmlMode = useContext(HtmlModeContext);
   return (
     <>
       <button
         type="button"
         className="quill-toolbar-trigger"
         aria-label={props.label}
+        disabled={htmlMode}
         onClick={() => setOpen(true)}
       >
         {props.icon}
@@ -445,7 +537,14 @@ function LocalMediaControl(props: LocalMediaControlProps): ReactElement {
         </label>
         <label className="field">
           <span>From computer</span>
-          <input type="file" accept={props.accept} onChange={onLocalFile} />
+          <input
+            type="file"
+            accept={props.accept}
+            disabled={uploading}
+            onChange={(event) => {
+              void onLocalFile(event);
+            }}
+          />
         </label>
         <label className="field">
           <span>Title (optional)</span>
@@ -456,11 +555,17 @@ function LocalMediaControl(props: LocalMediaControlProps): ReactElement {
             onChange={(event) => setTitle(event.target.value)}
           />
         </label>
+        {uploading ? (
+          <p className="status">
+            Uploading to connected store… {String(uploadProgress)}%
+          </p>
+        ) : null}
         {error === "" ? null : <p className="status">{error}</p>}
         <div className="popover-actions">
           <button
             type="button"
             className="primary"
+            disabled={uploading}
             onClick={() => {
               const targetSrc =
                 stagedLocal !== null ? stagedLocal.src : src.trim();
@@ -669,6 +774,8 @@ function PdfControl(): ReactElement {
   const [page, setPage] = useState("1");
   const [mode, setMode] = useState<PdfImportMode>("view");
   const [format, setFormat] = useState<PdfConversionFormat>("html");
+  const [pdfError, setPdfError] = useState("");
+  const [pdfUploading, setPdfUploading] = useState(false);
 
   const onFile = async (
     event: ChangeEvent<HTMLInputElement>,
@@ -676,8 +783,36 @@ function PdfControl(): ReactElement {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (file === undefined) return;
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    setPdfError("");
     if (mode === "view") {
+      if (resourceStoreManager.isConnected()) {
+        setPdfUploading(true);
+        try {
+          const uploaded = await uploadPdfToStore(file, {
+            resourceStore: resourceStoreManager,
+          });
+          if (uploaded !== null) {
+            editor.commands.run("pdf.insertEmbed", {
+              src: uploaded.url,
+              title: uploaded.title,
+              page: 1,
+              zoom: 1,
+            });
+            setOpen(false);
+            return;
+          }
+        } catch (error) {
+          setPdfError(
+            error instanceof Error
+              ? error.message
+              : "Failed to upload PDF to connected store.",
+          );
+          return;
+        } finally {
+          setPdfUploading(false);
+        }
+      }
+      const bytes = new Uint8Array(await file.arrayBuffer());
       const localUrl = registerLocalPdf(file.name, bytes);
       editor.commands.run("pdf.insertEmbed", {
         src: localUrl,
@@ -686,6 +821,7 @@ function PdfControl(): ReactElement {
         zoom: 1,
       });
     } else {
+      const bytes = new Uint8Array(await file.arrayBuffer());
       await importPdfToEditor(editor, bytes, { mode, format });
     }
     setOpen(false);
@@ -709,12 +845,14 @@ function PdfControl(): ReactElement {
     setOpen(false);
   };
 
+  const htmlMode = useContext(HtmlModeContext);
   return (
     <>
       <button
         type="button"
         className="quill-toolbar-trigger"
         aria-label="Insert PDF"
+        disabled={htmlMode}
         onClick={() => setOpen(true)}
       >
         📄
@@ -761,11 +899,16 @@ function PdfControl(): ReactElement {
           <input
             type="file"
             accept="application/pdf"
+            disabled={pdfUploading}
             onChange={(event) => {
               void onFile(event);
             }}
           />
         </label>
+        {pdfUploading ? (
+          <p className="status">Uploading PDF to connected store…</p>
+        ) : null}
+        {pdfError === "" ? null : <p className="status">{pdfError}</p>}
         <label className="field">
           <span>Or PDF URL (https://)</span>
           <input
@@ -820,7 +963,204 @@ function PdfControl(): ReactElement {
   );
 }
 
+function ResourceStoreControl(): ReactElement {
+  const [open, setOpen] = useState(false);
+  const [snapshot, setSnapshot] = useState(() =>
+    resourceStoreManager.getSnapshot(),
+  );
+  const [storeType, setStoreType] = useState<ResourceStoreType>("aws");
+  const [endpoint, setEndpoint] = useState(
+    "https://storage.example.com/upload",
+  );
+  const [bucket, setBucket] = useState("quill-media");
+  const [prefix, setPrefix] = useState("uploads");
+  const [busy, setBusy] = useState(false);
+  const [statusMessage, setStatusMessage] = useState("");
+
+  useEffect(() => {
+    return resourceStoreManager.subscribe(setSnapshot);
+  }, []);
+
+  const buildProvider = () => {
+    const cleanEndpoint = endpoint.trim().replace(/\/+$/, "");
+    const cleanBucket = bucket.trim() || "default";
+    const cleanPrefix = prefix.trim().replace(/^\/+|\/+$/g, "");
+    const id = `demo-${storeType}`;
+    const label = `${storeType.toUpperCase()} (${cleanBucket})`;
+    const config = {
+      id,
+      type: storeType,
+      label,
+      endpoint: cleanEndpoint,
+      containerOrBucket: cleanBucket,
+      ...(cleanPrefix === "" ? {} : { pathPrefix: cleanPrefix }),
+    };
+    assertSafeResourceStoreConfig(config);
+    return {
+      id,
+      type: storeType,
+      label,
+      config,
+      testConnection: async () => {
+        if (!cleanEndpoint.startsWith("https://")) {
+          return {
+            ok: false,
+            status: "error" as const,
+            message: "Store endpoint must use https://",
+          };
+        }
+        return {
+          ok: true,
+          status: "connected" as const,
+          message: `Connected to ${label}`,
+        };
+      },
+      upload: async (
+        file: File,
+        ctx: {
+          readonly kind: "image" | "video" | "audio" | "pdf";
+          readonly signal: AbortSignal;
+          readonly onProgress: (ratio: number) => void;
+        },
+      ) => {
+        ctx.onProgress(0.25);
+        if (ctx.signal.aborted) {
+          throw new Error("Upload aborted");
+        }
+        const key = [cleanPrefix, ctx.kind, file.name]
+          .filter((part) => part !== "")
+          .join("/");
+        ctx.onProgress(1);
+        return {
+          url: `${cleanEndpoint}/${cleanBucket}/${encodeURI(key)}`,
+          key,
+          size: file.size,
+          ...(file.type !== "" ? { mimeType: file.type } : {}),
+        };
+      },
+    };
+  };
+
+  const handleConnect = async (): Promise<void> => {
+    setBusy(true);
+    setStatusMessage("");
+    try {
+      const provider = buildProvider();
+      const ok = await resourceStoreManager.connect(provider);
+      const next = resourceStoreManager.getSnapshot();
+      setStatusMessage(
+        ok
+          ? `Connected to ${provider.config.label}`
+          : (next.lastError ?? "Connection failed"),
+      );
+    } catch (error) {
+      setStatusMessage(
+        error instanceof Error ? error.message : "Invalid store configuration",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDisconnect = (): void => {
+    resourceStoreManager.disconnect();
+    setStatusMessage("Disconnected (using local fallback)");
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        className="quill-toolbar-trigger"
+        aria-label="Resource store"
+        data-active={snapshot.status === "connected" ? "true" : "false"}
+        onClick={() => setOpen(true)}
+      >
+        ☁
+      </button>
+      <QuillDialog
+        open={open}
+        onOpenChange={setOpen}
+        aria-label="Resource store"
+        className="image-dialog"
+      >
+        <h2>Resource Store Connection</h2>
+        <p className="status">
+          Status: <strong>{snapshot.status}</strong>
+          {snapshot.activeStore === null
+            ? " (local fallback active)"
+            : ` — ${snapshot.activeStore.label}`}
+        </p>
+        <label className="field">
+          <span>Provider</span>
+          <select
+            value={storeType}
+            onChange={(event) =>
+              setStoreType(event.target.value as ResourceStoreType)
+            }
+          >
+            <option value="aws">AWS S3 (aws)</option>
+            <option value="azure">Azure Blob (azure)</option>
+            <option value="vps">VPS Storage (vps)</option>
+            <option value="custom">Custom Adapter (custom)</option>
+          </select>
+        </label>
+        <label className="field">
+          <span>Presign / Upload Endpoint (HTTPS)</span>
+          <input
+            type="url"
+            value={endpoint}
+            onChange={(event) => setEndpoint(event.target.value)}
+          />
+        </label>
+        <label className="field">
+          <span>Bucket / Container</span>
+          <input
+            type="text"
+            value={bucket}
+            onChange={(event) => setBucket(event.target.value)}
+          />
+        </label>
+        <label className="field">
+          <span>Key Prefix (optional)</span>
+          <input
+            type="text"
+            value={prefix}
+            onChange={(event) => setPrefix(event.target.value)}
+          />
+        </label>
+        {statusMessage === "" ? null : (
+          <p className="status">{statusMessage}</p>
+        )}
+        <div className="popover-actions">
+          <button
+            type="button"
+            className="primary"
+            disabled={busy}
+            onClick={() => {
+              void handleConnect();
+            }}
+          >
+            {snapshot.status === "connected" ? "Reconnect" : "Connect"}
+          </button>
+          <button
+            type="button"
+            disabled={busy || snapshot.status !== "connected"}
+            onClick={handleDisconnect}
+          >
+            Disconnect
+          </button>
+          <button type="button" onClick={() => setOpen(false)}>
+            Close
+          </button>
+        </div>
+      </QuillDialog>
+    </>
+  );
+}
+
 function DatagridControl(): ReactElement {
+  const htmlMode = useContext(HtmlModeContext);
   return (
     <QuillMenu
       trigger={
@@ -828,6 +1168,7 @@ function DatagridControl(): ReactElement {
           type="button"
           className="quill-toolbar-trigger"
           aria-label="Insert Data Grid"
+          disabled={htmlMode}
         >
           ⊞
         </button>
@@ -889,12 +1230,26 @@ function countWords(text: string): number {
   return trimmed === "" ? 0 : trimmed.split(/\s+/).length;
 }
 
-function StatusBar(): ReactElement {
+function StatusBar({
+  viewMode,
+  htmlReadOnly,
+}: {
+  readonly viewMode: "text" | "html";
+  readonly htmlReadOnly: boolean;
+}): ReactElement {
   const selectionKind = useQuillState(editor, (state) => state.selection.kind);
   const readOnly = useQuillState(editor, (state) => state.readOnly);
   useQuillState(editor, (state) => state.version);
   const text = extractText(editor.getJSON().doc);
   const words = countWords(text);
+  const modeLabel =
+    viewMode === "html"
+      ? htmlReadOnly
+        ? "HTML source (read-only)"
+        : "HTML source"
+      : readOnly
+        ? "Read-only"
+        : "Editable";
 
   return (
     <div className="status-bar" aria-live="polite">
@@ -902,8 +1257,7 @@ function StatusBar(): ReactElement {
         {words} {words === 1 ? "word" : "words"} · {text.length} chars
       </span>
       <span>
-        Selection: <code>{selectionKind}</code> ·{" "}
-        {readOnly ? "Read-only" : "Editable"}
+        Selection: <code>{selectionKind}</code> · {modeLabel}
       </span>
     </div>
   );
@@ -923,6 +1277,7 @@ function Inspector(): ReactElement {
 }
 
 function MediaLayoutGroup(): ReactElement | null {
+  const htmlMode = useContext(HtmlModeContext);
   const selectedMedia = useQuillState(editor, (state) => {
     if (state.selection.kind !== "node") {
       return null;
@@ -954,7 +1309,7 @@ function MediaLayoutGroup(): ReactElement | null {
     };
   });
 
-  if (selectedMedia === null) {
+  if (htmlMode || selectedMedia === null) {
     return null;
   }
 
@@ -1038,11 +1393,13 @@ function MediaLayoutGroup(): ReactElement | null {
 
 function ReadOnlyToggle(): ReactElement {
   const readOnly = useQuillState(editor, (state) => state.readOnly);
+  const htmlMode = useContext(HtmlModeContext);
   return (
     <button
       type="button"
       className="read-only-toggle"
       aria-pressed={readOnly ? "true" : "false"}
+      disabled={htmlMode}
       onClick={() => {
         editor.setReadOnly(!readOnly);
       }}
@@ -1052,7 +1409,177 @@ function ReadOnlyToggle(): ReactElement {
   );
 }
 
-function Toolbar(): ReactElement {
+type HtmlModeToggleProps = {
+  readonly viewMode: "text" | "html";
+  readonly onToggle: () => void;
+};
+
+function HtmlModeToggle({
+  viewMode,
+  onToggle,
+}: HtmlModeToggleProps): ReactElement {
+  const isHtml = viewMode === "html";
+  return (
+    <button
+      type="button"
+      className="quill-toolbar-button html-source-toggle"
+      aria-label="Toggle HTML source mode"
+      aria-pressed={isHtml ? "true" : "false"}
+      data-active={isHtml ? "" : undefined}
+      onClick={onToggle}
+    >
+      {isHtml ? "</> Rich Text" : "</> HTML"}
+    </button>
+  );
+}
+
+type HtmlSourceEditorProps = {
+  readonly html: string;
+  readonly readOnly: boolean;
+  readonly error: string;
+  readonly onChange: (nextHtml: string) => void;
+  readonly onRevert: () => void;
+  readonly onDiscard: () => void;
+};
+
+function HtmlSourceEditor({
+  html,
+  readOnly,
+  error,
+  onChange,
+  onRevert,
+  onDiscard,
+}: HtmlSourceEditorProps): ReactElement {
+  const [highlighter, setHighlighter] = useState<Highlighter | null>(() =>
+    getCachedHtmlHighlighter(),
+  );
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const preRef = useRef<HTMLPreElement | null>(null);
+  const gutterRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void getHtmlHighlighter().then((instance) => {
+      if (active) {
+        setHighlighter(instance);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const tokenLines = useMemo(() => {
+    if (highlighter === null) {
+      return null;
+    }
+    return tokenizeHtmlWithShiki(highlighter, html);
+  }, [highlighter, html]);
+
+  const lineCount = useMemo(() => Math.max(1, html.split("\n").length), [html]);
+
+  const handleScroll = (): void => {
+    const textarea = textareaRef.current;
+    if (textarea === null) return;
+    if (preRef.current !== null) {
+      preRef.current.scrollTop = textarea.scrollTop;
+      preRef.current.scrollLeft = textarea.scrollLeft;
+    }
+    if (gutterRef.current !== null) {
+      gutterRef.current.scrollTop = textarea.scrollTop;
+    }
+  };
+
+  return (
+    <section
+      className="html-source-panel"
+      aria-label="HTML source editor panel"
+    >
+      <div className="html-source-header">
+        <strong>HTML Source Mode</strong>
+        <span>
+          {readOnly
+            ? "Read-only source preview."
+            : 'Edit raw HTML below, then click "</> Rich Text" to sync back.'}
+        </span>
+      </div>
+      {error === "" ? null : (
+        <div className="html-source-error" role="alert">
+          <p>{error}</p>
+          <div className="html-source-error-actions">
+            <button type="button" onClick={onRevert}>
+              Revert to last valid HTML
+            </button>
+            <button type="button" onClick={onDiscard}>
+              Discard &amp; return to Rich Text
+            </button>
+          </div>
+        </div>
+      )}
+      <div className="html-source-editor-shell">
+        <div ref={gutterRef} className="html-source-gutter" aria-hidden="true">
+          {Array.from({ length: lineCount }, (_, index) => (
+            <span key={`ln-${String(index + 1)}`}>{String(index + 1)}</span>
+          ))}
+        </div>
+        <div className="html-source-viewport">
+          <pre
+            ref={preRef}
+            className="html-source-highlight-layer"
+            aria-hidden="true"
+            data-shiki={tokenLines === null ? "false" : "true"}
+          >
+            <code>
+              {tokenLines === null
+                ? html
+                : tokenLines.map((line, lineIdx) => {
+                    return (
+                      <span key={`l-${String(lineIdx)}`} className="shiki-line">
+                        {line.map((token) => (
+                          <span
+                            key={`t-${String(token.offset)}`}
+                            style={
+                              token.color === undefined
+                                ? undefined
+                                : { color: token.color }
+                            }
+                          >
+                            {token.content}
+                          </span>
+                        ))}
+                        {lineIdx < tokenLines.length - 1 ? "\n" : ""}
+                      </span>
+                    );
+                  })}
+              {html.endsWith("\n") ? " " : ""}
+            </code>
+          </pre>
+          <textarea
+            ref={textareaRef}
+            className="html-source-textarea"
+            aria-label="HTML source editor"
+            value={html}
+            readOnly={readOnly}
+            spellCheck={false}
+            autoCapitalize="off"
+            autoComplete="off"
+            autoCorrect="off"
+            onScroll={handleScroll}
+            onChange={(event) => onChange(event.target.value)}
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+type ToolbarProps = {
+  readonly viewMode: "text" | "html";
+  readonly onToggleViewMode: () => void;
+};
+
+function Toolbar({ viewMode, onToggleViewMode }: ToolbarProps): ReactElement {
+  const htmlMode = viewMode === "html";
   return (
     <QuillToolbar aria-label="Formatting">
       <QuillToolbarGroup aria-label="Basic styles">
@@ -1170,6 +1697,7 @@ function Toolbar(): ReactElement {
         <AudioControl />
         <PdfControl />
         <ExportPdfControl />
+        <ResourceStoreControl />
         <DatagridControl />
         <QuillMenu
           trigger={
@@ -1177,6 +1705,7 @@ function Toolbar(): ReactElement {
               type="button"
               className="quill-toolbar-trigger"
               aria-label="Insert table"
+              disabled={htmlMode}
             >
               ▦
             </button>
@@ -1212,6 +1741,7 @@ function Toolbar(): ReactElement {
       <QuillToolbarSeparator />
       <QuillToolbarGroup aria-label="Document">
         <ReadOnlyToggle />
+        <HtmlModeToggle viewMode={viewMode} onToggle={onToggleViewMode} />
       </QuillToolbarGroup>
       <QuillPluginToolbar group="custom" aria-label="Custom plugins" />
       <MediaLayoutGroup />
@@ -1241,6 +1771,53 @@ function TableContextMenu(): ReactElement {
 }
 
 export function App(): ReactElement {
+  const [viewMode, setViewMode] = useState<"text" | "html">("text");
+  const [htmlDraft, setHtmlDraft] = useState("");
+  const [htmlError, setHtmlError] = useState("");
+  const [htmlReadOnly, setHtmlReadOnly] = useState(false);
+  const wasReadOnlyRef = useRef(false);
+
+  const handleToggleViewMode = (): void => {
+    if (viewMode === "text") {
+      const priorReadOnly = editor.isReadOnly();
+      wasReadOnlyRef.current = priorReadOnly;
+      setHtmlReadOnly(priorReadOnly);
+      editor.setReadOnly(true);
+      setHtmlDraft(
+        formatHtmlForPreview(editor.getHTML(), { truncateDataUris: false }),
+      );
+      setHtmlError("");
+      setViewMode("html");
+      return;
+    }
+
+    if (!wasReadOnlyRef.current) {
+      const result = applyHtmlSource(editor, htmlDraft);
+      if (!result.ok) {
+        setHtmlError(result.message);
+        return;
+      }
+      editor.setReadOnly(false);
+    } else {
+      editor.setReadOnly(true);
+    }
+    setHtmlError("");
+    setViewMode("text");
+  };
+
+  const handleRevertHtml = (): void => {
+    setHtmlDraft(
+      formatHtmlForPreview(editor.getHTML(), { truncateDataUris: false }),
+    );
+    setHtmlError("");
+  };
+
+  const handleDiscardHtml = (): void => {
+    editor.setReadOnly(wasReadOnlyRef.current);
+    setHtmlError("");
+    setViewMode("text");
+  };
+
   return (
     <main className="app">
       <header className="intro">
@@ -1251,35 +1828,58 @@ export function App(): ReactElement {
           Grids) on <code>@zealakit/ui-engine</code>.
         </p>
       </header>
-      <Quill instance={editor}>
-        <Toolbar />
-        <TableContextMenu />
-        <QuillBubble>
-          <QuillToolbarButton command="bold.toggle" label="Bold">
-            <strong>B</strong>
-          </QuillToolbarButton>
-          <QuillToolbarButton command="italic.toggle" label="Italic">
-            <em>I</em>
-          </QuillToolbarButton>
-          <QuillToolbarButton command="underline.toggle" label="Underline">
-            <u>U</u>
-          </QuillToolbarButton>
-          <QuillToolbarButton command="strike.toggle" label="Strikethrough">
-            <s>S</s>
-          </QuillToolbarButton>
-          <QuillToolbarButton command="code.toggle" label="Inline code">
-            {"<>"}
-          </QuillToolbarButton>
-          <QuillToolbarButton
-            command="removeFormat.clear"
-            label="Clear formatting"
-          >
-            ⌫
-          </QuillToolbarButton>
-        </QuillBubble>
-        <QuillContent placeholder="Start writing…" />
-        <StatusBar />
-      </Quill>
+      <HtmlModeContext.Provider value={viewMode === "html"}>
+        <Quill instance={editor}>
+          <Toolbar
+            viewMode={viewMode}
+            onToggleViewMode={handleToggleViewMode}
+          />
+          <TableContextMenu />
+          {viewMode === "text" ? (
+            <QuillBubble>
+              <QuillToolbarButton command="bold.toggle" label="Bold">
+                <strong>B</strong>
+              </QuillToolbarButton>
+              <QuillToolbarButton command="italic.toggle" label="Italic">
+                <em>I</em>
+              </QuillToolbarButton>
+              <QuillToolbarButton command="underline.toggle" label="Underline">
+                <u>U</u>
+              </QuillToolbarButton>
+              <QuillToolbarButton command="strike.toggle" label="Strikethrough">
+                <s>S</s>
+              </QuillToolbarButton>
+              <QuillToolbarButton command="code.toggle" label="Inline code">
+                {"<>"}
+              </QuillToolbarButton>
+              <QuillToolbarButton
+                command="removeFormat.clear"
+                label="Clear formatting"
+              >
+                ⌫
+              </QuillToolbarButton>
+            </QuillBubble>
+          ) : null}
+          {viewMode === "text" ? (
+            <QuillContent placeholder="Start writing…" />
+          ) : (
+            <HtmlSourceEditor
+              html={htmlDraft}
+              readOnly={htmlReadOnly}
+              error={htmlError}
+              onChange={(next) => {
+                setHtmlDraft(next);
+                if (htmlError !== "") {
+                  setHtmlError("");
+                }
+              }}
+              onRevert={handleRevertHtml}
+              onDiscard={handleDiscardHtml}
+            />
+          )}
+          <StatusBar viewMode={viewMode} htmlReadOnly={htmlReadOnly} />
+        </Quill>
+      </HtmlModeContext.Provider>
       <Inspector />
     </main>
   );

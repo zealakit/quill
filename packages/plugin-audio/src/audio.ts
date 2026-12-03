@@ -9,8 +9,64 @@ import {
   sanitizeUrl,
   uniqueBlockId,
 } from "@zealakit/quill";
-import type { HtmlElementNode, QuillPluginFactory } from "@zealakit/quill";
+import type {
+  HtmlElementNode,
+  QuillPluginFactory,
+  ResourceStoreManager,
+} from "@zealakit/quill";
 import { mountAudioView } from "./audio-view.js";
+
+export type UploadAudioToStoreOptions = {
+  readonly resourceStore?: ResourceStoreManager;
+  readonly signal?: AbortSignal;
+  readonly onProgress?: (ratio: number) => void;
+  readonly createFallbackUrl?: (file: File) => string;
+};
+
+export type AudioStoreUploadResult = {
+  readonly src: string;
+  readonly title: string;
+  readonly source: "store" | "local";
+};
+
+/**
+ * Uploads an audio file to the active `ResourceStoreManager` when connected,
+ * or falls back to a local object URL when no store is connected.
+ */
+export async function uploadAudioToStore(
+  file: File,
+  options: UploadAudioToStoreOptions = {},
+): Promise<AudioStoreUploadResult> {
+  const title = file.name || "Audio";
+  if (!options.resourceStore?.isConnected()) {
+    const createUrl =
+      options.createFallbackUrl ??
+      ((target: File): string => URL.createObjectURL(target));
+    return {
+      src: createUrl(file),
+      title,
+      source: "local",
+    };
+  }
+  const uploaded = await options.resourceStore.upload(file, {
+    kind: "audio",
+    signal: options.signal ?? new AbortController().signal,
+    onProgress: options.onProgress ?? (() => {}),
+  });
+  const checkedSrc = sanitizeUrl(uploaded.url, {
+    allowDataImage: false,
+    allowBlob: true,
+    allowProtocolRelative: false,
+  });
+  if (!checkedSrc.safe) {
+    throw new Error("Resource store returned an unsafe audio URL");
+  }
+  return {
+    src: checkedSrc.url,
+    title,
+    source: "store",
+  };
+}
 
 export type AudioMediaLayout = "inline" | "wrap" | "break";
 export type AudioWrapAlign = "left" | "right";

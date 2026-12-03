@@ -29,6 +29,7 @@ import type {
   EditorState,
   QuillNode,
   PluginContext,
+  ResourceStoreManager,
   Schema,
   Selection,
   Step,
@@ -87,6 +88,8 @@ export type ImageUploadError = {
 
 export type ImageUploadConfig = {
   readonly adapter?: UploadAdapter;
+  /** Optional resource store manager; when connected, uploads route to the active store. */
+  readonly resourceStore?: ResourceStoreManager;
   /** Accepted MIME types. Defaults to raster PNG/JPEG/GIF/WebP; SVG is excluded. */
   readonly accept?: readonly string[];
   /** Per-file byte limit. Defaults to `10 MiB`. */
@@ -112,8 +115,31 @@ export const DEFAULT_IMAGE_UPLOAD_ACCEPT: readonly string[] = [
 export const DEFAULT_MAX_BYTES = 10 * 1024 * 1024;
 export const DEFAULT_MAX_BASE64_BYTES = 2 * 1024 * 1024;
 
+/**
+ * Adapts a `ResourceStoreManager` to the image `UploadAdapter` interface.
+ */
+export function createResourceStoreImageAdapter(
+  manager: ResourceStoreManager,
+): UploadAdapter {
+  return {
+    upload: async (file, context) => {
+      const uploaded = await manager.upload(file, {
+        kind: "image",
+        signal: context.signal,
+        onProgress: context.onProgress,
+      });
+      return {
+        src: uploaded.url,
+        ...(uploaded.width !== undefined ? { width: uploaded.width } : {}),
+        ...(uploaded.height !== undefined ? { height: uploaded.height } : {}),
+      };
+    },
+  };
+}
+
 type ResolvedConfig = {
   readonly adapter: UploadAdapter | undefined;
+  readonly resourceStore: ResourceStoreManager | undefined;
   readonly accept: readonly string[];
   readonly maxBytes: number;
   readonly allowBase64Fallback: boolean;
@@ -134,6 +160,7 @@ function resolveConfig(config: ImageUploadConfig): ResolvedConfig {
       : config.accept;
   return {
     adapter: config.adapter,
+    resourceStore: config.resourceStore,
     accept,
     maxBytes: positiveNumber(config.maxBytes, DEFAULT_MAX_BYTES),
     allowBase64Fallback: config.allowBase64Fallback !== false,
@@ -267,6 +294,13 @@ function createRuntime(config: ResolvedConfig) {
   /** The document each transaction projected to, so async work sees fresh attrs. */
   let latestDoc: QuillNode | null = null;
   let destroyed = false;
+
+  const activeAdapter = (): UploadAdapter | undefined => {
+    if (config.resourceStore?.isConnected()) {
+      return createResourceStoreImageAdapter(config.resourceStore);
+    }
+    return config.adapter;
+  };
 
   const report = (error: ImageUploadError): void => {
     try {
@@ -430,7 +464,7 @@ function createRuntime(config: ResolvedConfig) {
       }
       entry.progress = Math.min(1, Math.max(0, ratio));
     };
-    const adapter = config.adapter;
+    const adapter = activeAdapter();
     if (adapter !== undefined) {
       let result: Promise<UploadResult>;
       try {
@@ -449,6 +483,28 @@ function createRuntime(config: ResolvedConfig) {
         (error: unknown) => {
           settleFailure(entry, error, dispatch, "upload-failed", attempt);
         },
+      );
+      return;
+    }
+    if (!config.allowBase64Fallback) {
+      settleFailure(
+        entry,
+        new Error("No image upload adapter is configured"),
+        dispatch,
+        "no-adapter",
+        attempt,
+      );
+      return;
+    }
+    if (entry.file.size > config.maxBase64Bytes) {
+      settleFailure(
+        entry,
+        new Error(
+          `Image is larger than the ${String(config.maxBase64Bytes)} byte base64 fallback limit`,
+        ),
+        dispatch,
+        "too-large",
+        attempt,
       );
       return;
     }
@@ -505,6 +561,7 @@ function createRuntime(config: ResolvedConfig) {
     if (files.length === 0) {
       return false;
     }
+    const adapter = activeAdapter();
     const valid: File[] = [];
     for (const file of files) {
       const invalid = validateFile(file);
@@ -514,7 +571,7 @@ function createRuntime(config: ResolvedConfig) {
         continue;
       }
       if (
-        config.adapter === undefined &&
+        adapter === undefined &&
         config.allowBase64Fallback &&
         file.size > config.maxBase64Bytes
       ) {
@@ -533,7 +590,7 @@ function createRuntime(config: ResolvedConfig) {
     if (valid.length === 0) {
       return false;
     }
-    if (config.adapter === undefined && !config.allowBase64Fallback) {
+    if (adapter === undefined && !config.allowBase64Fallback) {
       const refusal = makeError(
         "no-adapter",
         "No image upload adapter is configured",

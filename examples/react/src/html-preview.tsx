@@ -44,15 +44,33 @@ const CONTAINER_TAGS = new Set([
 
 const SHIKI_THEME = "github-dark";
 let highlighterPromise: Promise<Highlighter> | null = null;
+let cachedHighlighter: Highlighter | null = null;
 
-function getHtmlHighlighter(): Promise<Highlighter> {
+export function getHtmlHighlighter(): Promise<Highlighter> {
   if (highlighterPromise === null) {
     highlighterPromise = createHighlighter({
       themes: [SHIKI_THEME],
       langs: ["html"],
+    }).then((instance) => {
+      cachedHighlighter = instance;
+      return instance;
     });
   }
   return highlighterPromise;
+}
+
+export function getCachedHtmlHighlighter(): Highlighter | null {
+  return cachedHighlighter;
+}
+
+export function tokenizeHtmlWithShiki(
+  highlighter: Highlighter,
+  html: string,
+): readonly (readonly ThemedToken[])[] {
+  return highlighter.codeToTokens(html, {
+    lang: "html",
+    theme: SHIKI_THEME,
+  }).tokens;
 }
 
 /**
@@ -71,9 +89,15 @@ export function truncateBase64DataUris(html: string): string {
  * Formats Quill's compact Data HTML into cleanly indented lines while keeping
  * inline markup compact and preserving `<pre>` content verbatim.
  */
-export function formatHtmlForPreview(rawHtml: string): string {
-  const truncated = truncateBase64DataUris(rawHtml);
-  const tokens = truncated.match(/<[^>]+>|[^<]+/g);
+export function formatHtmlForPreview(
+  rawHtml: string,
+  options: { readonly truncateDataUris?: boolean } = {},
+): string {
+  const source =
+    options.truncateDataUris === false
+      ? rawHtml
+      : truncateBase64DataUris(rawHtml);
+  const tokens = source.match(/<[^>]+>|[^<]+/g);
   if (tokens === null) {
     return "";
   }
@@ -165,7 +189,9 @@ export function HtmlPreview({
   readonly html: string;
   readonly revision: number;
 }): ReactElement {
-  const [highlighter, setHighlighter] = useState<Highlighter | null>(null);
+  const [highlighter, setHighlighter] = useState<Highlighter | null>(() =>
+    getCachedHtmlHighlighter(),
+  );
   const [debounced, setDebounced] = useState<{
     readonly html: string;
     readonly revision: number;
@@ -201,10 +227,7 @@ export function HtmlPreview({
     if (highlighter === null) {
       return null;
     }
-    return highlighter.codeToTokens(formatted, {
-      lang: "html",
-      theme: SHIKI_THEME,
-    }).tokens;
+    return tokenizeHtmlWithShiki(highlighter, formatted);
   }, [highlighter, formatted]);
 
   if (tokenLines === null) {

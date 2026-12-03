@@ -14,6 +14,7 @@ import {
   preparePdfBodyHtml,
   resolvePdfMargin,
   resolvePdfPageSize,
+  uploadPdfToStore,
 } from "./convert.js";
 import type {
   ExportPdfOptions,
@@ -26,6 +27,8 @@ import type {
   PdfPageFormat,
   PdfPageOrientation,
   PdfRuntimeAdapter,
+  PdfStoreUploadResult,
+  UploadPdfToStoreOptions,
 } from "./convert.js";
 import { pdfFromHTML, pdfToHTML, validatePdfAttrs } from "./embed.js";
 import type { PdfEmbedAttrs } from "./embed.js";
@@ -46,6 +49,8 @@ export type {
   PdfPageFormat,
   PdfPageOrientation,
   PdfRuntimeAdapter,
+  PdfStoreUploadResult,
+  UploadPdfToStoreOptions,
 };
 export {
   buildPdfDocumentHtml,
@@ -57,6 +62,7 @@ export {
   preparePdfBodyHtml,
   resolvePdfMargin,
   resolvePdfPageSize,
+  uploadPdfToStore,
   validatePdfAttrs,
 };
 

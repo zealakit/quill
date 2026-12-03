@@ -358,3 +358,111 @@ test("the plugin requires image, exports the adapter contract and documented def
     /requires missing plugin "image"/,
   );
 });
+
+test("imageUpload routes to connected ResourceStoreManager and falls back when disconnected", async () => {
+  const { createResourceStoreManager } = await import("@zealakit/quill");
+  const manager = createResourceStoreManager();
+  const fallbackCalls: string[] = [];
+  const fallbackAdapter: UploadAdapter = {
+    upload: async (file) => {
+      fallbackCalls.push(file.name);
+      return { src: `https://local-fallback.example/${file.name}` };
+    },
+  };
+
+  const editor = createEditor({
+    plugins: [
+      paragraph(),
+      image(),
+      imageUpload({
+        adapter: fallbackAdapter,
+        resourceStore: manager,
+      }),
+    ],
+  });
+
+  try {
+    // 1. Disconnected -> uses fallbackAdapter
+    const file1 = new File(["a"], "one.png", { type: "image/png" });
+    assert.equal(editor.commands.run("image.upload", { files: [file1] }), true);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.deepEqual(fallbackCalls, ["one.png"]);
+    assert.match(
+      editor.getHTML(),
+      /https:\/\/local-fallback\.example\/one\.png/,
+    );
+
+    // 2. Connected -> routes to ResourceStoreManager instead of fallbackAdapter
+    await manager.connect({
+      id: "aws-store",
+      type: "aws",
+      label: "AWS S3",
+      config: {
+        id: "aws-store",
+        type: "aws",
+        label: "AWS S3",
+        endpoint: "https://s3.example.com",
+      },
+      testConnection: async () => ({ ok: true, status: "connected" }),
+      upload: async (file) => ({
+        url: `https://s3.example.com/bucket/${file.name}`,
+      }),
+    });
+    const file2 = new File(["b"], "two.png", { type: "image/png" });
+    assert.equal(editor.commands.run("image.upload", { files: [file2] }), true);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.deepEqual(fallbackCalls, ["one.png"]);
+    assert.match(
+      editor.getHTML(),
+      /https:\/\/s3\.example\.com\/bucket\/two\.png/,
+    );
+  } finally {
+    editor.destroy();
+  }
+});
+
+test("imageUpload retry enforces allowBase64Fallback: false after resourceStore disconnects", async () => {
+  const { createResourceStoreManager } = await import("@zealakit/quill");
+  const manager = createResourceStoreManager();
+  await manager.connect({
+    id: "flaky-store",
+    type: "aws",
+    label: "Flaky S3",
+    config: { id: "flaky-store", type: "aws", label: "Flaky S3" },
+    testConnection: async () => ({ ok: true, status: "connected" }),
+    upload: async () => {
+      throw new Error("Temporary S3 error");
+    },
+  });
+
+  const errors: ImageUploadError[] = [];
+  const editor = createEditor({
+    plugins: [
+      paragraph(),
+      image(),
+      imageUpload({
+        resourceStore: manager,
+        allowBase64Fallback: false,
+        onError: (err) => errors.push(err),
+      }),
+    ],
+  });
+
+  try {
+    const file = new File(["img"], "fail.png", { type: "image/png" });
+    assert.equal(editor.commands.run("image.upload", { files: [file] }), true);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(errors.at(-1)?.code, "upload-failed");
+
+    // Disconnect store, then retry — must fail with "no-adapter", NOT inline base64
+    manager.disconnect();
+    const nodeId = errors.at(-1)?.nodeId;
+    assert.ok(nodeId !== null && nodeId !== undefined);
+    assert.equal(editor.commands.run("image.retryUpload", { nodeId }), true);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(errors.at(-1)?.code, "no-adapter");
+    assert.doesNotMatch(editor.getHTML(), /data:image\//);
+  } finally {
+    editor.destroy();
+  }
+});

@@ -21,10 +21,12 @@ import { removeFormat } from "@zealakit/quill-plugin-remove-format";
 import { table } from "@zealakit/quill-plugin-table";
 import { video } from "@zealakit/quill-plugin-video";
 import {
+  createResourceStoreManager,
   createTransaction,
   definePlugin,
   extractSlice,
   pointToPos,
+  resourceStore,
 } from "@zealakit/quill";
 import type { EditorState, Mark, QuillNode } from "@zealakit/quill";
 import { createQuillEditor } from "@zealakit/quill-react";
@@ -149,6 +151,9 @@ const customHighlightPlugin = definePlugin(() => ({
   ],
 }));
 
+/** Shared resource store manager for cloud/VPS media and PDF uploads. */
+export const resourceStoreManager = createResourceStoreManager();
+
 /** The demo editor is created once, outside React's render phase (`NQ11`). */
 export const editor = createQuillEditor({
   plugins: [
@@ -166,9 +171,11 @@ export const editor = createQuillEditor({
     list(),
     link(),
     autolink(),
+    resourceStore({ manager: resourceStoreManager }),
     image({ allowDataImage: true, resizable: true }),
     imageUpload({
       adapter: mockUploadAdapter,
+      resourceStore: resourceStoreManager,
       allowBase64Fallback: false,
       onError: (error) => reportUploadError(error.message),
     }),

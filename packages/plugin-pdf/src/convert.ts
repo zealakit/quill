@@ -10,8 +10,9 @@ import {
   createTransaction,
   getBlockText,
   pointToPos,
+  sanitizeUrl,
 } from "@zealakit/quill";
-import type { Editor, QuillNode } from "@zealakit/quill";
+import type { Editor, QuillNode, ResourceStoreManager } from "@zealakit/quill";
 
 export type PdfImportMode = "view" | "insert-content" | "replace-content";
 export type PdfConversionFormat = "html" | "markdown" | "latex";
@@ -1106,6 +1107,53 @@ export async function exportPdf(
     options.onError?.(error);
     return null;
   }
+}
+
+export type UploadPdfToStoreOptions = {
+  readonly resourceStore?: ResourceStoreManager;
+  readonly signal?: AbortSignal;
+  readonly onProgress?: (ratio: number) => void;
+};
+
+export type PdfStoreUploadResult = {
+  readonly url: string;
+  readonly key?: string;
+  readonly mimeType?: string;
+  readonly size?: number;
+  readonly title: string;
+};
+
+/**
+ * Uploads a PDF file to the active `ResourceStoreManager` when connected.
+ * Returns `null` when no store is connected so callers can fall back to local PDF handling.
+ */
+export async function uploadPdfToStore(
+  file: File,
+  options: UploadPdfToStoreOptions = {},
+): Promise<PdfStoreUploadResult | null> {
+  if (!options.resourceStore?.isConnected()) {
+    return null;
+  }
+  const uploaded = await options.resourceStore.upload(file, {
+    kind: "pdf",
+    signal: options.signal ?? new AbortController().signal,
+    onProgress: options.onProgress ?? (() => {}),
+  });
+  const checked = sanitizeUrl(uploaded.url, {
+    allowDataImage: false,
+    allowBlob: true,
+    allowProtocolRelative: false,
+  });
+  if (!checked.safe) {
+    throw new Error("Resource store returned an unsafe PDF URL");
+  }
+  return {
+    url: checked.url,
+    ...(uploaded.key !== undefined ? { key: uploaded.key } : {}),
+    ...(uploaded.mimeType !== undefined ? { mimeType: uploaded.mimeType } : {}),
+    ...(uploaded.size !== undefined ? { size: uploaded.size } : {}),
+    title: file.name || "PDF document",
+  };
 }
 
 /**

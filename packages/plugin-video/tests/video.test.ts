@@ -325,3 +325,65 @@ test("[VIDEO-CARET-AND-RESIZE] inserts at mid-document caret/selection and enfor
     editor.destroy();
   }
 });
+
+test("uploadVideoToStore routes to connected store, falls back when disconnected, and surfaces errors", async () => {
+  const { createResourceStoreManager } = await import("@zealakit/quill");
+  const { uploadVideoToStore } = await import("../dist/index.js");
+  const manager = createResourceStoreManager();
+  const file = new File(["video"], "demo.mp4", { type: "video/mp4" });
+
+  // Disconnected -> local fallback
+  const localResult = await uploadVideoToStore(file, {
+    resourceStore: manager,
+    createFallbackUrl: () => "blob:https://example.com/local-video",
+  });
+  assert.equal(localResult.source, "local");
+  assert.equal(localResult.src, "blob:https://example.com/local-video");
+
+  // Connected -> store upload
+  await manager.connect({
+    id: "vps-video",
+    type: "vps",
+    label: "VPS",
+    config: {
+      id: "vps-video",
+      type: "vps",
+      label: "VPS",
+      endpoint: "https://vps.example.com",
+    },
+    testConnection: async () => ({ ok: true, status: "connected" }),
+    upload: async (f) => ({
+      url: `https://vps.example.com/media/${f.name}`,
+      width: 640,
+      height: 360,
+    }),
+  });
+  const remoteResult = await uploadVideoToStore(file, {
+    resourceStore: manager,
+  });
+  assert.equal(remoteResult.source, "store");
+  assert.equal(remoteResult.src, "https://vps.example.com/media/demo.mp4");
+  assert.equal(remoteResult.width, 640);
+  assert.equal(remoteResult.height, 360);
+
+  // Store failure -> surfaces error
+  await manager.connect({
+    id: "failing-store",
+    type: "aws",
+    label: "Failing S3",
+    config: {
+      id: "failing-store",
+      type: "aws",
+      label: "Failing S3",
+      endpoint: "https://s3.example.com",
+    },
+    testConnection: async () => ({ ok: true, status: "connected" }),
+    upload: async () => {
+      throw new Error("S3 upload rejected");
+    },
+  });
+  await assert.rejects(
+    () => uploadVideoToStore(file, { resourceStore: manager }),
+    /S3 upload rejected/,
+  );
+});

@@ -13,8 +13,81 @@ import type {
   HtmlElementNode,
   QuillPlugin,
   QuillPluginFactory,
+  ResourceStoreManager,
 } from "@zealakit/quill";
 import { mountVideoView } from "./video-view.js";
+
+export type UploadVideoToStoreOptions = {
+  readonly resourceStore?: ResourceStoreManager;
+  readonly signal?: AbortSignal;
+  readonly onProgress?: (ratio: number) => void;
+  readonly createFallbackUrl?: (file: File) => string;
+};
+
+export type VideoStoreUploadResult = {
+  readonly src: string;
+  readonly poster?: string;
+  readonly width?: number;
+  readonly height?: number;
+  readonly title: string;
+  readonly source: "store" | "local";
+};
+
+/**
+ * Uploads a video file to the active `ResourceStoreManager` when connected,
+ * or falls back to a local object URL when no store is connected.
+ */
+export async function uploadVideoToStore(
+  file: File,
+  options: UploadVideoToStoreOptions = {},
+): Promise<VideoStoreUploadResult> {
+  const title = file.name || "Video";
+  if (!options.resourceStore?.isConnected()) {
+    const createUrl =
+      options.createFallbackUrl ??
+      ((target: File): string => URL.createObjectURL(target));
+    return {
+      src: createUrl(file),
+      title,
+      source: "local",
+    };
+  }
+  const uploaded = await options.resourceStore.upload(file, {
+    kind: "video",
+    signal: options.signal ?? new AbortController().signal,
+    onProgress: options.onProgress ?? (() => {}),
+  });
+  const checkedSrc = sanitizeUrl(uploaded.url, {
+    allowDataImage: false,
+    allowBlob: true,
+    allowProtocolRelative: false,
+  });
+  if (!checkedSrc.safe) {
+    throw new Error("Resource store returned an unsafe video URL");
+  }
+  let poster: string | undefined;
+  if (typeof uploaded.poster === "string" && uploaded.poster !== "") {
+    const checkedPoster = sanitizeUrl(uploaded.poster, {
+      allowDataImage: true,
+      allowProtocolRelative: false,
+    });
+    if (checkedPoster.safe) {
+      poster = checkedPoster.url;
+    }
+  }
+  return {
+    src: checkedSrc.url,
+    ...(poster !== undefined ? { poster } : {}),
+    ...(typeof uploaded.width === "number" && uploaded.width > 0
+      ? { width: uploaded.width }
+      : {}),
+    ...(typeof uploaded.height === "number" && uploaded.height > 0
+      ? { height: uploaded.height }
+      : {}),
+    title,
+    source: "store",
+  };
+}
 
 export type MediaPluginConfig = {
   readonly allowDataPoster?: boolean;
