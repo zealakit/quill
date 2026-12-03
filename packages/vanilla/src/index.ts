@@ -58,5 +58,7 @@ export type {
   QuillPlugin,
   Schema,
   Selection,
+  ToolbarIconName,
+  ToolbarIconOverrides,
   ToolbarItemSpec,
 } from "@zealakit/quill";

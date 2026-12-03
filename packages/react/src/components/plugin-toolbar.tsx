@@ -1,6 +1,10 @@
 import { useMemo } from "react";
-import type { ReactElement } from "react";
-import type { Editor, ToolbarItemSpec } from "@zealakit/quill";
+import type { ReactElement, ReactNode } from "react";
+import type {
+  Editor,
+  ToolbarIconOverrides,
+  ToolbarItemSpec,
+} from "@zealakit/quill";
 import { useQuillContext } from "../context.js";
 import { QuillToolbarButton, QuillToolbarGroup } from "./toolbar.js";
 
@@ -24,6 +28,7 @@ export function useQuillToolbar(
 export type QuillPluginToolbarProps = {
   readonly editor?: Editor;
   readonly group?: string;
+  readonly icons?: ToolbarIconOverrides<ReactNode>;
   readonly "aria-label"?: string;
 };
 
@@ -38,16 +43,30 @@ export function QuillPluginToolbar(
   if (items.length === 0) return null;
   return (
     <QuillToolbarGroup aria-label={props["aria-label"] ?? "Plugin tools"}>
-      {items.map((item) => (
-        <QuillToolbarButton
-          key={`${item.command}:${item.label}`}
-          command={item.command}
-          {...(item.args !== undefined ? { args: item.args } : {})}
-          label={item.label}
-        >
-          {item.icon ?? item.label}
-        </QuillToolbarButton>
-      ))}
+      {items.map((item) => {
+        const itemIcons =
+          typeof props.icons === "function"
+            ? (iconName: string) =>
+                (
+                  props.icons as (
+                    icon: string,
+                    item?: ToolbarItemSpec,
+                  ) => ReactNode | undefined
+                )(iconName, item)
+            : props.icons;
+        return (
+          <QuillToolbarButton
+            key={`${item.command}:${item.label}`}
+            command={item.command}
+            {...(item.args !== undefined ? { args: item.args } : {})}
+            label={item.label}
+            {...(item.icon !== undefined ? { icon: item.icon } : {})}
+            {...(itemIcons !== undefined ? { icons: itemIcons } : {})}
+          >
+            {item.icon === undefined ? item.label : undefined}
+          </QuillToolbarButton>
+        );
+      })}
     </QuillToolbarGroup>
   );
 }

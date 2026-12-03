@@ -822,6 +822,96 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
     return index === -1 ? null : (positions[index + 1]?.block.id ?? null);
   };
 
+  const navigateFromNodeSelection = (
+    state: EditorState,
+    key: "ArrowUp" | "ArrowDown" | "Enter",
+  ): boolean => {
+    if (state.selection.kind !== "node") {
+      return false;
+    }
+    const targetId = state.selection.nodeId;
+    const topIndex = state.doc.content.findIndex(
+      (child) => child.id === targetId,
+    );
+    if (topIndex === -1) {
+      return false;
+    }
+
+    if (key === "ArrowDown") {
+      for (let idx = topIndex + 1; idx < state.doc.content.length; idx += 1) {
+        const sibling = state.doc.content[idx];
+        if (sibling === undefined) continue;
+        const blocks = collectBlockPositions(sibling, registry.schema);
+        const first = blocks[0]?.block;
+        if (first?.id !== undefined) {
+          return editor.dispatch(
+            createTransaction()
+              .setSelection(caretAt({ blockId: first.id, offset: 0 }))
+              .setMeta({ origin: "api", addToHistory: false })
+              .build(),
+          );
+        }
+      }
+      return false;
+    }
+
+    if (key === "ArrowUp") {
+      for (let idx = topIndex - 1; idx >= 0; idx -= 1) {
+        const sibling = state.doc.content[idx];
+        if (sibling === undefined) continue;
+        const blocks = collectBlockPositions(sibling, registry.schema);
+        const last = blocks[blocks.length - 1]?.block;
+        if (last?.id !== undefined) {
+          return editor.dispatch(
+            createTransaction()
+              .setSelection(
+                caretAt({
+                  blockId: last.id,
+                  offset: getBlockText(last).length,
+                }),
+              )
+              .setMeta({ origin: "api", addToHistory: false })
+              .build(),
+          );
+        }
+      }
+      return false;
+    }
+
+    // key === "Enter"
+    if (state.readOnly) {
+      return false;
+    }
+    const nextSibling = state.doc.content[topIndex + 1];
+    if (
+      nextSibling !== undefined &&
+      nextSibling.id !== undefined &&
+      nextSibling.type === "paragraph" &&
+      isBlankBlock(nextSibling)
+    ) {
+      return editor.dispatch(
+        createTransaction()
+          .setSelection(caretAt({ blockId: nextSibling.id, offset: 0 }))
+          .setMeta({ origin: "api", addToHistory: false })
+          .build(),
+      );
+    }
+    const blank = registry.schema.defaultBlock(blockNextId);
+    const blankId = blank.id ?? blockNextId();
+    const nextContent = [
+      ...state.doc.content.slice(0, topIndex + 1),
+      blank,
+      ...state.doc.content.slice(topIndex + 1),
+    ];
+    return editor.dispatch(
+      createTransaction()
+        .replaceDoc(withContent(state.doc, nextContent))
+        .setSelection(caretAt({ blockId: blankId, offset: 0 }))
+        .setMeta({ origin: "input" })
+        .build(),
+    );
+  };
+
   const deleteNonTextSelection = (state: EditorState): boolean => {
     if (state.readOnly || state.selection.kind === "text") {
       return false;
@@ -1097,8 +1187,28 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
     }
   };
 
+  const isEmbeddedUiTarget = (target: EventTarget | null): boolean => {
+    const element =
+      target instanceof Element
+        ? target
+        : target instanceof Node
+          ? target.parentElement
+          : null;
+    if (element === null) {
+      return false;
+    }
+    return (
+      element.closest(
+        '[data-quill-ui="true"], select, option, button, input, textarea',
+      ) !== null
+    );
+  };
+
   const beforeInput = (event: Event): void => {
-    if (isForeignRegionEvent(event.target)) {
+    if (
+      isForeignRegionEvent(event.target) ||
+      isEmbeddedUiTarget(event.target)
+    ) {
       return;
     }
     const input = event as InputEvent;
@@ -1386,7 +1496,10 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
   };
 
   const keyDown = (event: KeyboardEvent): void => {
-    if (isForeignRegionEvent(event.target)) {
+    if (
+      isForeignRegionEvent(event.target) ||
+      isEmbeddedUiTarget(event.target)
+    ) {
       return;
     }
     const controller = ime;
@@ -1402,6 +1515,30 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
       // A key that belongs to an IME composition (including Safari's committing
       // Enter, which arrives after `compositionend`) never runs a plugin command.
       return;
+    }
+    if (
+      (event.key === "ArrowUp" ||
+        event.key === "ArrowDown" ||
+        event.key === "Enter") &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !event.shiftKey
+    ) {
+      const current = editor.getState();
+      if (
+        current.selection.kind === "node" &&
+        navigateFromNodeSelection(current, event.key)
+      ) {
+        event.preventDefault();
+        if (event.key === "Enter") {
+          handledEnterInKeyDown = true;
+          queueMicrotask(() => {
+            handledEnterInKeyDown = false;
+          });
+        }
+        return;
+      }
     }
     if (
       (event.key === "Backspace" || event.key === "Delete") &&
@@ -1456,7 +1593,11 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
     // the editing selection; the model is authoritative then, so a DOM change must
     // not overwrite it (the command's selection is restored when focus returns).
     const active = doc.activeElement;
-    if (active === null || (active !== root && !root.contains(active))) {
+    if (
+      active === null ||
+      (active !== root && !root.contains(active)) ||
+      isEmbeddedUiTarget(active)
+    ) {
       return;
     }
     if (frame !== null) {
@@ -1502,6 +1643,10 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
 
   /** Clicking a non-editable block atom (image, rule) selects the node. */
   const pointerDown = (event: PointerEvent): void => {
+    if (isEmbeddedUiTarget(event.target)) {
+      suppressSelectionUntil = 0;
+      return;
+    }
     const target = event.target;
     if (!(target instanceof Element)) {
       suppressSelectionUntil = 0;

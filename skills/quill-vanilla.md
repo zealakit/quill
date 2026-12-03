@@ -324,13 +324,14 @@ every `attachQuill*` call with an element check.
 - Do not expect the adapter to generate the toolbar from plugin metadata; build the buttons you
   want.
 
-## Domain Embed Plugins (Datagrid, PDF, Media)
+## Domain Embed Plugins (Datagrid, PDF, Media), Resource Store & HTML Source Mode
 
-Quill bridges domain engines through `defineEmbed()` while keeping `@zealakit/quill` decoupled from third-party UI libraries (`X36`):
+Quill stays strictly **headless and opt-in** (no bundled presets—compose only the plugins you need) and bridges domain engines through `defineEmbed()` while keeping `@zealakit/quill` decoupled from third-party UI libraries (`X36`):
 
 - **Structured Data Grids (`@zealakit/quill-plugin-datagrid`):** Pass `datagrid()` (and `createStore` from `@zealakit/datagrid` in browser views) for `datagrid` blocks with Document-Unified Undo and `Escape`/`F6` focus isolation.
-- **PDF Import/Export & Preview (`@zealakit/quill-plugin-pdf`):** Use `importFromPdf()` / `exportToPdf()` with `@zealakit/pdf`, or register `pdf()` for `pdf_embed` blocks.
-- **Media (`@zealakit/quill-plugin-image`, `plugin-video`, `plugin-audio`):** `image()` / `imageUpload()` / `wrapUploadAdapter()` (`@zealakit/media-image`), `video()` (`@zealakit/media-video`), and `audio()` (`@zealakit/media-audio`).
+- **PDF Import/Export & Preview (`@zealakit/quill-plugin-pdf`):** Use `importPdfToEditor()`, `exportPdf()` (`A4`/`A5`/`A3`/`Letter`/`Legal`, `portrait`/`landscape`, `isEmbeddedHidden`), `uploadPdfToStore()`, or register `pdf()` for embedded preview blocks (lazy-loaded on demand).
+- **Media (`@zealakit/quill-plugin-image`, `plugin-video`, `plugin-audio`):** `image()` / `imageUpload({ resourceStore })`, `video()` (`uploadVideoToStore`, `createLocalVideoSource`), and `audio()` (`uploadAudioToStore`, `createLocalAudioSource`), with `inline`/`wrap`/`break` layouts and min resize bounds.
+- **Resource Store & HTML Source Mode (`@zealakit/quill`):** `createResourceStoreManager()`, `createPresignedResourceStore()` (`aws`/`azure`/`vps`/`custom`), `assertSafeResourceStoreConfig()`, `validateHtmlSource()`, and `applyHtmlSource()`.
 
 > **Isolation warning:** Never import sibling UI adapter packages (`@zealakit/datagrid-vanilla`, `@zealakit/pdf-vanilla`, `@zealakit/overlay`, `@zealakit/omniselect`) inside Quill packages or plugins; always connect only to the headless core packages.
 

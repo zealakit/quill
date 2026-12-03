@@ -314,13 +314,16 @@ system without losing the managed ARIA attributes.
 - Do not expect the adapter to generate a toolbar from plugin metadata; compose the buttons you
   want.
 
-## Domain Embed Plugins (Datagrid, PDF, Media)
+## Domain Embed Plugins (Datagrid, PDF, Media), Resource Store & HTML Source Mode
 
-Quill bridges domain engines through `defineEmbed()` while keeping `@zealakit/quill` decoupled from third-party UI libraries (`X36`):
+Quill stays strictly **headless and opt-in** (no bundled presets—compose only the plugins you need) and bridges domain engines through `defineEmbed()` while keeping `@zealakit/quill` decoupled from third-party UI libraries (`X36`):
 
 - **Structured Data Grids (`@zealakit/quill-plugin-datagrid`):** Pass `datagrid()` (and `createStore` from `@zealakit/datagrid` on the client) to mount interactive `role="grid"` blocks with Document-Unified Undo (`Mod-z` undoes committed cell edits) and `Escape`/`F6` focus isolation.
-- **PDF Import/Export & Preview (`@zealakit/quill-plugin-pdf`):** Use `importFromPdf()` / `exportToPdf()` with `@zealakit/pdf`, or register `pdf()` for embedded `pdf_embed` preview/page-navigation blocks.
-- **Media (`@zealakit/quill-plugin-image`, `plugin-video`, `plugin-audio`):** `image()` / `imageUpload()` / `wrapUploadAdapter()` (`@zealakit/media-image`), `video()` (`@zealakit/media-video`), and `audio()` (`@zealakit/media-audio`).
+- **PDF Import/Export & Preview (`@zealakit/quill-plugin-pdf`):** Use `importPdfToEditor()` (`"insert-content" | "replace-content"`, `"html" | "markdown" | "latex"`), `exportPdf()` (`format: "A4" | "A5" | "A3" | "Letter" | "Legal"`, `orientation`, `margin`, `filename`, `isEmbeddedHidden`), `uploadPdfToStore()`, or register `pdf()` for embedded preview blocks. `@zealakit/pdf` is dynamically imported on demand.
+- **Media (`@zealakit/quill-plugin-image`, `plugin-video`, `plugin-audio`):** `image()` / `imageUpload({ resourceStore })` (`createResourceStoreImageAdapter`), `video()` (`uploadVideoToStore`, `createLocalVideoSource`, `MIN_VIDEO_WIDTH`/`MIN_VIDEO_HEIGHT`), and `audio()` (`uploadAudioToStore`, `createLocalAudioSource`, `MIN_AUDIO_WIDTH`/`MIN_AUDIO_HEIGHT`). All three support `inline`, `wrap` (`left`/`right`), and `break` layouts (`image.setLayout`, `media.setVideoLayout`, `media.setAudioLayout`).
+- **Resource Store (`@zealakit/quill`):** Configure `createResourceStoreManager()`, `createPresignedResourceStore()` (`"aws" | "azure" | "vps" | "custom"`), and `resourceStore({ manager })`. `assertSafeResourceStoreConfig` blocks raw client secrets; disconnected stores fall back cleanly to local handling.
+- **HTML Source Mode & Trailing Paragraph (`@zealakit/quill`):** Use `validateHtmlSource()` and `applyHtmlSource()` for two-way Rich Text ↔ HTML sync (lazy-load `shiki/core` + `shiki/engine/javascript` + `shiki/langs/html.mjs` + `shiki/themes/github-dark.mjs` for syntax-highlighted editing). Core normalization keeps a trailing editable `paragraph` after trailing blocks and supports `ArrowDown`/`ArrowUp`/`Enter`/`Backspace` navigation from selected media/embed nodes.
+- **Custom Plugins & NodeViews:** Use `definePlugin()`, `editor.getPluginStorage()`, `<QuillPluginToolbar />`, and `createReactNodeView()` (`NodeViewInstance` with `dom`, `contentDOM`, `update`, `destroy`).
 
 > **Isolation warning:** Never import sibling UI adapter packages (`@zealakit/datagrid-react`, `@zealakit/pdf-react`, `@zealakit/overlay`, `@zealakit/omniselect`) inside Quill packages or plugins; always connect only to the headless core packages.
 

@@ -231,6 +231,7 @@ export const datagrid: QuillPluginFactory<DatagridPluginConfig> =
         {
           command: "datagrid.insert",
           label: "Insert data grid",
+          icon: "datagrid",
           group: "insert",
         },
       ],

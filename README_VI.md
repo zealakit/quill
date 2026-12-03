@@ -4,15 +4,16 @@
 
 Trình soạn thảo rich text headless, hỗ trợ khả năng truy cập cho TypeScript, React, Vue 3, Svelte 5 và JavaScript thuần. Quill quản lý mô hình tài liệu, lệnh, plugin và bề mặt soạn thảo; bạn toàn quyền quyết định phần giao diện.
 
-- `@zealakit/quill` — lõi không phụ thuộc framework: tài liệu bất biến, schema, transaction, command bus, chuyển đổi HTML, bộ lọc an toàn, lịch sử và view mà `mount()` gắn vào.
-- `@zealakit/quill-plugin-*` — mỗi hành vi một package: định dạng chữ, tiêu đề, danh sách, liên kết, hình ảnh, bảng, clipboard, placeholder và nhiều hơn nữa.
-- `@zealakit/quill-react` — hook và Base Component dựng trình soạn thảo, thanh công cụ, popover, dialog và menu trong React.
-- `@zealakit/quill-vue` — composable và Base Component cho Vue 3.
+- `@zealakit/quill` — lõi không phụ thuộc framework: tài liệu bất biến, schema, transaction, command bus, chuyển đổi HTML/JSON, kiểm tra nguồn HTML (`validateHtmlSource`, `applyHtmlSource`), bộ lọc an toàn, lịch sử, `ResourceStoreManager`, `defineEmbed` và view mà `mount()` gắn vào.
+- `@zealakit/quill-plugin-*` — 22 package độc lập theo cơ chế opt-in: định dạng chữ, tiêu đề, danh sách, liên kết, hình ảnh, video, audio, nhập/xuất PDF, Data Grid, bảng, clipboard, placeholder và nhiều hơn nữa.
+- `@zealakit/quill-react` — hook, `createReactNodeView` và Base Component (`Quill`, `QuillContent`, `QuillToolbar`, `QuillPluginToolbar`, `QuillBubble`, `QuillPopover`, `QuillDialog`, `QuillMenu`) cho React 18/19 và Next.js SSR.
+- `@zealakit/quill-vue` — composable, `createVueNodeView` và Base Component cho Vue 3.
 - `@zealakit/quill-svelte` — rune reader và Base Component cho Svelte 5.
 - `@zealakit/quill-vanilla` — bộ trợ giúp `attachQuill*` cho trang web imperative.
 
-> **Note**
-> Quill is a headless rich text editor core with one package per plugin and React, Vue, Svelte, and Vanilla adapters. It ships no styles and renders no styled markup, so you keep full control of the visuals.
+Quill tuân thủ kiến trúc **headless, opt-in plugin**: không kèm CSS, không đóng gói sẵn preset. Ứng dụng chủ động chọn và kết hợp đúng các plugin cần thiết trong `createEditor({ plugins: [...] })`, mọi package đều khai báo `sideEffects: false` (`["**/*.svelte"]` ở Svelte) để tree-shake gọn nhẹ.
+
+> **Hướng dẫn phát triển:** Xem [docs/guide.md](./docs/guide.md) để tham khảo quickstart (React, Next.js SSR, Vue, Svelte, Vanilla), viết custom plugin & NodeView, bố cục media (`inline`/`wrap`/`break`), nhập/xuất PDF, `ResourceStoreManager` (AWS/Azure/VPS), chế độ nguồn HTML (Shiki) và bộ test conformance.
 
 ## Packages
 

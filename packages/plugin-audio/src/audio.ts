@@ -399,5 +399,13 @@ export const mediaAudio: QuillPluginFactory<Record<string, never>> =
           },
         },
       },
+      toolbar: [
+        {
+          command: "media.insertAudio",
+          label: "Insert audio",
+          icon: "audio",
+          group: "insert",
+        },
+      ],
     };
   });

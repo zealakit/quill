@@ -7,28 +7,28 @@ owns the document model, commands, plugins, and editing surface; you own every p
 styling.
 
 - `@zealakit/quill` — the framework-agnostic core: immutable document, schema, transactions,
-  command bus, HTML conversion, sanitizer, history, and the view that `mount()` attaches.
-- `@zealakit/quill-plugin-*` — one package per behavior: text styles, headings, lists, links,
-  images, tables, clipboard, placeholders, and more.
-- `@zealakit/quill-react` — hooks and Base Components that render the editor, toolbar, popover,
-  dialog, and menu in React.
-- `@zealakit/quill-vue` — composables and Base Components for Vue 3.
+  command bus, HTML/JSON conversion, HTML source validation (`validateHtmlSource`,
+  `applyHtmlSource`), sanitizer, history, `ResourceStoreManager`, and the view that `mount()`
+  attaches.
+- `@zealakit/quill-plugin-*` — 22 opt-in packages, one per behavior: text styles, headings,
+  lists, links, images, video, audio, PDF import/export, Data Grids, tables, clipboard,
+  placeholders, and more.
+- `@zealakit/quill-react` — hooks, `createReactNodeView`, and Base Components (`Quill`,
+  `QuillContent`, `QuillToolbar`, `QuillPluginToolbar`, `QuillBubble`, `QuillPopover`,
+  `QuillDialog`, `QuillMenu`) for React 18/19 and Next.js SSR.
+- `@zealakit/quill-vue` — composables, `createVueNodeView`, and Base Components for Vue 3.
 - `@zealakit/quill-svelte` — rune readers and Base Components for Svelte 5.
 - `@zealakit/quill-vanilla` — `attachQuill*` helpers for imperative pages.
 
-Quill is not a full editor product. It ships no styles and renders no styled markup, so the
-look, animations, and layout are yours. Collaborative editing, comments, embeds, source
-editing, and a Word paste pipeline are not implemented.
+Quill follows a strict **headless, opt-in plugin architecture**: it ships no styles, no bundled
+presets, and no monolithic editor chrome. You explicitly pick and compose only the plugin
+packages your app needs in `createEditor({ plugins: [...] })`, and every package declares
+`sideEffects: false` (`["**/*.svelte"]` in Svelte) for clean tree-shaking.
 
-> **Note**
-> Quill is a headless rich text editor core with one package per plugin and React, Vue 3, Svelte 5,
-> and Vanilla adapters. It ships no styles and renders no styled markup, so you keep full control
-> of the visuals. Collaborative editing, comments, embeds, source editing, and a Word paste
-> pipeline are not implemented.
->
-> Quill is not a replacement for a full rich text editor product. Use it when you need a
-> headless editing model with a small command surface, or when an existing editor is hard to
-> extend.
+> **Developer Guide:** See [docs/guide.md](./docs/guide.md) for framework quickstarts (React,
+> Next.js SSR, Vue, Svelte, Vanilla), custom plugins & NodeViews, media layouts, PDF
+> import/export, `ResourceStoreManager` (AWS/Azure/VPS), HTML Source Mode, and adapter
+> conformance testing.
 
 ## Packages
 

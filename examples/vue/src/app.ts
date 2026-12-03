@@ -33,27 +33,24 @@ export const App = defineComponent({
         h(Quill, { instance: editor }, () => [
           h(QuillToolbar, { "aria-label": "Formatting" }, () => [
             h(QuillToolbarGroup, null, () => [
-              h(
-                QuillToolbarButton,
-                { command: "bold.toggle", label: "Bold" },
-                () => "B",
-              ),
-              h(
-                QuillToolbarButton,
-                { command: "italic.toggle", label: "Italic" },
-                () => "I",
-              ),
+              h(QuillToolbarButton, {
+                command: "bold.toggle",
+                label: "Bold",
+                icon: "bold",
+              }),
+              h(QuillToolbarButton, {
+                command: "italic.toggle",
+                label: "Italic",
+                icon: "italic",
+              }),
             ]),
             h(QuillToolbarSeparator),
-            h(
-              QuillToolbarButton,
-              {
-                command: "heading.set",
-                args: { level: 2 },
-                label: "Heading 2",
-              },
-              () => "H2",
-            ),
+            h(QuillToolbarButton, {
+              command: "heading.set",
+              args: { level: 2 },
+              label: "Heading 2",
+              icon: "heading-2",
+            }),
             h(
               QuillPopover,
               { label: "More actions" },
@@ -82,16 +79,16 @@ export const App = defineComponent({
           ]),
           h(QuillContent, { placeholder: "Write something…" }),
           h(QuillBubble, null, () => [
-            h(
-              QuillToolbarButton,
-              { command: "bold.toggle", label: "Bold" },
-              () => "B",
-            ),
-            h(
-              QuillToolbarButton,
-              { command: "italic.toggle", label: "Italic" },
-              () => "I",
-            ),
+            h(QuillToolbarButton, {
+              command: "bold.toggle",
+              label: "Bold",
+              icon: "bold",
+            }),
+            h(QuillToolbarButton, {
+              command: "italic.toggle",
+              label: "Italic",
+              icon: "italic",
+            }),
           ]),
           h(
             QuillDialog,

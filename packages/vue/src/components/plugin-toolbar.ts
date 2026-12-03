@@ -1,6 +1,10 @@
 import { computed, defineComponent, h, inject } from "vue";
-import type { ComputedRef, PropType } from "vue";
-import type { Editor, ToolbarItemSpec } from "@zealakit/quill";
+import type { ComputedRef, PropType, VNodeChild } from "vue";
+import type {
+  Editor,
+  ToolbarIconOverrides,
+  ToolbarItemSpec,
+} from "@zealakit/quill";
 import { QUILL_CONTEXT_KEY } from "../context.js";
 import { QuillToolbarButton, QuillToolbarGroup } from "./toolbar.js";
 
@@ -41,24 +45,40 @@ export const QuillPluginToolbar = defineComponent({
       type: String,
       default: "Plugin tools",
     },
+    icons: {
+      type: [Object, Function] as PropType<ToolbarIconOverrides<VNodeChild>>,
+      default: undefined,
+    },
   },
   setup(props) {
     const items = useQuillToolbar(props.editor, props.group);
     return () => {
       if (items.value.length === 0) return null;
       return h(QuillToolbarGroup, { "aria-label": props.ariaLabel }, () =>
-        items.value.map((item) =>
-          h(
+        items.value.map((item) => {
+          const itemIcons =
+            typeof props.icons === "function"
+              ? (iconName: string) =>
+                  (
+                    props.icons as (
+                      icon: string,
+                      item?: ToolbarItemSpec,
+                    ) => VNodeChild | undefined
+                  )(iconName, item)
+              : props.icons;
+          return h(
             QuillToolbarButton,
             {
               key: `${item.command}:${item.label}`,
               command: item.command,
               label: item.label,
+              ...(item.icon !== undefined ? { icon: item.icon } : {}),
+              ...(itemIcons !== undefined ? { icons: itemIcons } : {}),
               ...(item.args !== undefined ? { args: item.args } : {}),
             },
-            () => item.icon ?? item.label,
-          ),
-        ),
+            item.icon === undefined ? () => item.label : undefined,
+          );
+        }),
       );
     };
   },

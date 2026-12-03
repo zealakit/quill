@@ -421,5 +421,13 @@ export const mediaVideo: QuillPluginFactory<MediaPluginConfig> =
           },
         },
       },
+      toolbar: [
+        {
+          command: "media.insertVideo",
+          label: "Insert video",
+          icon: "video",
+          group: "insert",
+        },
+      ],
     };
   });

@@ -15,14 +15,37 @@ import type {
   HtmlElementNode,
   InputRule,
   KeyBinding,
+  NodeViewContext,
+  NodeViewInstance,
   QuillNode,
+  Transaction,
 } from "@zealakit/quill";
+import {
+  CODE_BLOCK_LANGUAGES,
+  formatCodeBlockLanguageLabel,
+  highlightCodeBlock,
+  isPlainTextLanguage,
+  normalizeCodeLanguage,
+  normalizeFenceLanguage,
+} from "./shiki-highlighter.js";
+
+export type { CodeBlockLanguageOption } from "./shiki-highlighter.js";
+export {
+  CODE_BLOCK_LANGUAGES,
+  formatCodeBlockLanguageLabel,
+  highlightCodeBlock,
+  isPlainTextLanguage,
+  normalizeCodeLanguage,
+  normalizeFenceLanguage,
+};
 
 export type CodeBlockConfig = {
   /** `FR-2.1c`: text inserted by `Tab` inside a code block. Defaults to two spaces. */
   readonly indentUnit?: string;
   /** `FR-8.10a`: opt-in Markdown-style input rules. Defaults to `true`. */
   readonly enableInputRules?: boolean;
+  /** Enables lazy Shiki syntax highlighting in browser NodeViews. Defaults to `true`. */
+  readonly highlight?: boolean;
 };
 
 const VERSION = "1.0.0-beta.1";
@@ -30,6 +53,7 @@ const DEFAULT_INDENT_UNIT = "  ";
 const DEFAULT_CONFIG: CodeBlockConfig = {
   indentUnit: DEFAULT_INDENT_UNIT,
   enableInputRules: true,
+  highlight: true,
 };
 
 const LANGUAGE = /^[A-Za-z0-9_-]*$/;
@@ -157,9 +181,177 @@ function uniqueId(doc: QuillNode, base: string): string {
   return candidate;
 }
 
+function createCodeBlockNodeView(
+  initialNode: QuillNode,
+  viewContext: NodeViewContext,
+  onSelectLanguage: (node: QuillNode, nextLanguage: string) => void,
+): NodeViewInstance {
+  const doc = document;
+  const dom = doc.createElement("pre");
+  dom.className = "quill-code-block";
+
+  const header = doc.createElement("div");
+  header.className = "quill-code-block-header";
+  header.dataset.quillUi = "true";
+  header.setAttribute("contenteditable", "false");
+
+  const select = doc.createElement("select");
+  select.className = "quill-code-block-language";
+  select.setAttribute("aria-label", "Code block language");
+  select.setAttribute("contenteditable", "false");
+  select.dataset.quillUi = "true";
+  select.dataset.codeLanguageSelect = "true";
+  select.disabled = viewContext.readOnly;
+  for (const opt of CODE_BLOCK_LANGUAGES) {
+    const option = doc.createElement("option");
+    option.value = opt.value;
+    option.textContent = opt.label;
+    select.append(option);
+  }
+  header.append(select);
+
+  const body = doc.createElement("div");
+  body.className = "quill-code-block-body";
+
+  const highlightLayer = doc.createElement("code");
+  highlightLayer.className = "quill-code-block-highlight";
+  highlightLayer.dataset.quillUi = "true";
+  highlightLayer.setAttribute("contenteditable", "false");
+  highlightLayer.setAttribute("aria-hidden", "true");
+
+  const contentDOM = doc.createElement("code");
+  contentDOM.className = "quill-code-block-content";
+
+  body.append(highlightLayer, contentDOM);
+  dom.append(header, body);
+
+  let destroyed = false;
+  let requestSeq = 0;
+  let latestNode = initialNode;
+  let lastCode = plainText(initialNode);
+  let lastLang = tagLanguage(initialNode.attrs["language"]);
+
+  const syncSelectValue = (language: string): void => {
+    const canonical = normalizeCodeLanguage(language);
+    const targetValue = CODE_BLOCK_LANGUAGES.some((o) => o.value === canonical)
+      ? canonical
+      : language;
+    const hasOption = Array.from(select.options).some(
+      (o) => o.value === targetValue,
+    );
+    if (!hasOption && targetValue !== "") {
+      const customOpt = doc.createElement("option");
+      customOpt.value = targetValue;
+      customOpt.textContent = formatCodeBlockLanguageLabel(targetValue);
+      select.append(customOpt);
+    }
+    select.value = targetValue;
+  };
+
+  const applyLanguageChrome = (language: string): void => {
+    dom.dataset.language = language;
+    syncSelectValue(language);
+  };
+
+  const renderPlainFallback = (): void => {
+    dom.dataset.shiki = "false";
+    highlightLayer.replaceChildren();
+  };
+
+  const syncHighlight = (code: string, language: string): void => {
+    requestSeq += 1;
+    const currentId = requestSeq;
+    if (isPlainTextLanguage(language) || code === "") {
+      renderPlainFallback();
+      return;
+    }
+    void highlightCodeBlock(code, language).then((tokens) => {
+      if (destroyed || currentId !== requestSeq) {
+        return;
+      }
+      if (tokens === null) {
+        renderPlainFallback();
+        return;
+      }
+      const frag = doc.createDocumentFragment();
+      for (let lineIdx = 0; lineIdx < tokens.length; lineIdx += 1) {
+        const line = tokens[lineIdx];
+        if (line === undefined) continue;
+        for (const token of line) {
+          const span = doc.createElement("span");
+          if (token.color !== undefined) {
+            span.style.color = token.color;
+          }
+          span.textContent = token.content;
+          frag.append(span);
+        }
+        if (lineIdx < tokens.length - 1) {
+          frag.append(doc.createTextNode("\n"));
+        }
+      }
+      highlightLayer.replaceChildren(frag);
+      dom.dataset.shiki = "true";
+    });
+  };
+
+  const stopUiBubble = (event: Event): void => {
+    event.stopPropagation();
+  };
+
+  const handleSelectChange = (): void => {
+    const nextLang = select.value;
+    onSelectLanguage(latestNode, nextLang);
+    applyLanguageChrome(nextLang);
+    syncHighlight(lastCode, nextLang);
+  };
+  select.addEventListener("pointerdown", stopUiBubble);
+  select.addEventListener("mousedown", stopUiBubble);
+  select.addEventListener("click", stopUiBubble);
+  select.addEventListener("keydown", stopUiBubble);
+  select.addEventListener("change", handleSelectChange);
+
+  applyLanguageChrome(lastLang);
+  renderPlainFallback();
+  syncHighlight(lastCode, lastLang);
+
+  return {
+    dom,
+    contentDOM,
+    update(nextNode) {
+      if (nextNode.type !== "code_block") {
+        return false;
+      }
+      latestNode = nextNode;
+      const nextCode = plainText(nextNode);
+      const nextLang = tagLanguage(nextNode.attrs["language"]);
+      if (nextLang !== lastLang) {
+        applyLanguageChrome(nextLang);
+      }
+      if (nextCode !== lastCode || nextLang !== lastLang) {
+        lastCode = nextCode;
+        lastLang = nextLang;
+        syncHighlight(nextCode, nextLang);
+      }
+      return true;
+    },
+    destroy() {
+      destroyed = true;
+      select.removeEventListener("pointerdown", stopUiBubble);
+      select.removeEventListener("mousedown", stopUiBubble);
+      select.removeEventListener("click", stopUiBubble);
+      select.removeEventListener("keydown", stopUiBubble);
+      select.removeEventListener("change", handleSelectChange);
+      highlightLayer.replaceChildren();
+    },
+  };
+}
+
+const FENCE_ENTER_PATTERN = /^```([a-zA-Z0-9_+#-]*)$/;
+
 export const codeBlock = definePlugin<CodeBlockConfig>((config) => {
   const indentUnit = config.indentUnit ?? DEFAULT_INDENT_UNIT;
   const enableInputRules = config.enableInputRules ?? true;
+  let pluginDispatch: ((transaction: Transaction) => boolean) | null = null;
 
   const keymap: KeyBinding[] = [
     { key: "Tab", command: "codeBlock.insertTab" },
@@ -320,7 +512,14 @@ export const codeBlock = definePlugin<CodeBlockConfig>((config) => {
       },
       "codeBlock.setLanguage": {
         run(context, args) {
-          const block = selectedBlock(context.state);
+          const rawNodeId =
+            typeof args === "object" && args !== null
+              ? (args as { readonly nodeId?: unknown }).nodeId
+              : undefined;
+          const block =
+            typeof rawNodeId === "string" && rawNodeId !== ""
+              ? findNodeById(context.state.doc, rawNodeId)
+              : selectedBlock(context.state);
           const id = block?.id;
           if (block?.type !== "code_block" || id === undefined) {
             return false;
@@ -353,7 +552,58 @@ export const codeBlock = definePlugin<CodeBlockConfig>((config) => {
       },
       "codeBlock.insertNewline": {
         run(context) {
-          return insertText(context, "\n");
+          if (insertText(context, "\n")) {
+            return true;
+          }
+          if (!enableInputRules || context.state.readOnly) {
+            return false;
+          }
+          const { selection } = context.state;
+          if (
+            selection.kind !== "text" ||
+            selection.anchor.blockId !== selection.focus.blockId
+          ) {
+            return false;
+          }
+          const block = findNodeById(
+            context.state.doc,
+            selection.anchor.blockId,
+          );
+          if (
+            block === null ||
+            block.id === undefined ||
+            block.type === "code_block" ||
+            !isTextBlock(block, context.schema)
+          ) {
+            return false;
+          }
+          const text = plainText(block);
+          const match = FENCE_ENTER_PATTERN.exec(text);
+          if (match === null) {
+            return false;
+          }
+          const language = normalizeFenceLanguage(match[1] ?? "");
+          const from = pointToPos(
+            context.state.doc,
+            { blockId: block.id, offset: 0 },
+            context.schema,
+          );
+          const to = pointToPos(
+            context.state.doc,
+            { blockId: block.id, offset: text.length },
+            context.schema,
+          );
+          const point = { blockId: block.id, offset: 0 };
+          return context.dispatch(
+            createTransaction()
+              .setNodeType(block.id, "code_block", {
+                ...withoutKeys(block.attrs, ["level", "align", "indent"]),
+                language,
+              })
+              .replace(from, to, [])
+              .setSelection({ kind: "text", anchor: point, focus: point })
+              .build(),
+          );
         },
       },
       "codeBlock.exit": {
@@ -419,6 +669,41 @@ export const codeBlock = definePlugin<CodeBlockConfig>((config) => {
       tags: ["pre", "code"],
       attrs: { pre: ["class"], code: ["class"] },
     },
+    toolbar: [
+      {
+        command: "codeBlock.toggle",
+        label: "Code block",
+        icon: "code-block",
+        group: "block",
+      },
+    ],
+    setup(context) {
+      pluginDispatch = context.dispatch;
+      return () => {
+        pluginDispatch = null;
+      };
+    },
+    ...(config.highlight !== false && typeof document !== "undefined"
+      ? {
+          nodeViews: {
+            code_block: (node: QuillNode, viewContext: NodeViewContext) =>
+              createCodeBlockNodeView(node, viewContext, (target, nextLang) => {
+                if (target.id === undefined || pluginDispatch === null) {
+                  return;
+                }
+                pluginDispatch(
+                  createTransaction()
+                    .setNodeAttrs(target.id, {
+                      ...target.attrs,
+                      language: nextLang,
+                    })
+                    .setMeta({ origin: "command" })
+                    .build(),
+                );
+              }),
+          },
+        }
+      : {}),
   };
 }, DEFAULT_CONFIG);
 

@@ -1387,6 +1387,14 @@ export const table = definePlugin<TablePluginConfig>((config) => ({
     );
     return mountTableResize(context, { minColumnWidth, maxColumnWidth });
   },
+  toolbar: [
+    {
+      command: "table.insert",
+      label: "Insert table",
+      icon: "table",
+      group: "insert",
+    },
+  ],
   setup(context) {
     context.onTransaction({
       append(transaction) {

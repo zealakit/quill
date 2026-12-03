@@ -303,6 +303,14 @@ export const paragraph = definePlugin(() => {
       },
     },
     keymap,
+    toolbar: [
+      {
+        command: "paragraph.set",
+        label: "Paragraph",
+        icon: "paragraph",
+        group: "heading",
+      },
+    ],
     upcast: [
       { tag: "p", node: PARAGRAPH_NODE },
       { tag: "br", node: HARD_BREAK_NODE },

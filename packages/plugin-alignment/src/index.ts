@@ -294,6 +294,13 @@ export const alignment = definePlugin<AlignmentConfig>((config) => {
       },
     },
     upcast,
+    toolbar: alignments.map((align) => ({
+      command: "alignment.set",
+      args: { align },
+      label: `Align ${align}`,
+      icon: `align-${align}`,
+      group: "alignment",
+    })),
     downcastAttrs: downcastAttrsRules,
     sanitize: { tags, attrs, styles: ["text-align"] },
   };

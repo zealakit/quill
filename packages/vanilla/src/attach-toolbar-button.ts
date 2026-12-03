@@ -1,4 +1,8 @@
-import type { Editor } from "@zealakit/quill";
+import {
+  createToolbarIconElement,
+  type Editor,
+  type ToolbarIconOverrides,
+} from "@zealakit/quill";
 import { captureAttributes, setDataFlag } from "./dom.js";
 import { refreshToolbar } from "./runtime.js";
 
@@ -6,6 +10,7 @@ const BUTTON_ATTRIBUTES = [
   "type",
   "role",
   "aria-label",
+  "title",
   "aria-pressed",
   "aria-disabled",
   "data-quill-toolbar-item",
@@ -22,6 +27,10 @@ export type AttachQuillToolbarButtonOptions = {
   readonly args?: unknown;
   /** Accessible name; icon-only buttons pass it. */
   readonly label?: string;
+  /** Canonical toolbar icon key from `@zealakit/quill`. */
+  readonly icon?: string;
+  /** Optional per-icon override map or resolver. */
+  readonly icons?: ToolbarIconOverrides<Node | string>;
 };
 
 /**
@@ -47,6 +56,37 @@ export function attachQuillToolbarButton(
   }
   if (options.label !== undefined) {
     button.setAttribute("aria-label", options.label);
+    if (!button.hasAttribute("title")) {
+      button.setAttribute("title", options.label);
+    }
+  }
+  let insertedIconNode: Node | null = null;
+  let wroteFallbackText = false;
+  if (options.icon !== undefined && button.childNodes.length === 0) {
+    const override =
+      options.icons === undefined
+        ? undefined
+        : typeof options.icons === "function"
+          ? options.icons(options.icon)
+          : options.icons[options.icon];
+    if (override !== undefined) {
+      if (typeof override === "string") {
+        button.textContent = override;
+        wroteFallbackText = true;
+      } else {
+        button.appendChild(override);
+        insertedIconNode = override;
+      }
+    } else {
+      const svg = createToolbarIconElement(button.ownerDocument, options.icon);
+      if (svg !== null) {
+        button.appendChild(svg);
+        insertedIconNode = svg;
+      } else if (options.label !== undefined) {
+        button.textContent = options.label;
+        wroteFallbackText = true;
+      }
+    }
   }
   button.setAttribute("data-quill-toolbar-item", "");
   button.setAttribute("data-command", command);
@@ -91,6 +131,11 @@ export function attachQuillToolbarButton(
     }
     destroyed = true;
     unsubscribe();
+    if (insertedIconNode !== null && insertedIconNode.parentNode === button) {
+      button.removeChild(insertedIconNode);
+    } else if (wroteFallbackText) {
+      button.textContent = "";
+    }
     button.removeEventListener("pointerdown", onPointerDown);
     button.removeEventListener("mousedown", onMouseDown);
     button.removeEventListener("click", onClick);

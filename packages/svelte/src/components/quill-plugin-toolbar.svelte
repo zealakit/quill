@@ -1,5 +1,9 @@
 <script lang="ts">
-  import type { Editor, ToolbarItemSpec } from "@zealakit/quill";
+  import type {
+    Editor,
+    ToolbarIconOverrides,
+    ToolbarItemSpec,
+  } from "@zealakit/quill";
   import { useQuillContext } from "../context.js";
   import QuillToolbarGroup from "./quill-toolbar-group.svelte";
   import QuillToolbarButton from "./quill-toolbar-button.svelte";
@@ -7,12 +11,14 @@
   type Props = {
     editor?: Editor;
     group?: string;
+    icons?: ToolbarIconOverrides<string>;
     "aria-label"?: string;
   };
 
   let {
     editor,
     group,
+    icons,
     "aria-label": ariaLabel = "Plugin tools",
   }: Props = $props();
 
@@ -33,8 +39,14 @@
         command={item.command}
         args={item.args}
         label={item.label}
+        icon={item.icon}
+        icons={typeof icons === "function"
+          ? (iconName: string) => icons(iconName, item)
+          : icons}
       >
-        {item.icon ?? item.label}
+        {#if item.icon === undefined}
+          {item.label}
+        {/if}
       </QuillToolbarButton>
     {/each}
   </QuillToolbarGroup>

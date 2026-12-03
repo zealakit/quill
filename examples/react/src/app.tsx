@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import type { ChangeEvent, ReactElement } from "react";
-import type { Highlighter } from "shiki";
+import type { HighlighterCore } from "shiki/core";
 import {
   applyHtmlSource,
   assertSafeResourceStoreConfig,
@@ -37,6 +37,7 @@ import {
   QuillToolbar,
   QuillToolbarButton,
   QuillToolbarGroup,
+  QuillToolbarIcon,
   QuillToolbarSeparator,
   useQuillCommand,
   useQuillState,
@@ -119,9 +120,12 @@ function ColorControl({
           type="button"
           className="quill-toolbar-trigger"
           aria-label={kind === "color" ? "Text color" : "Highlight"}
+          title={kind === "color" ? "Text color" : "Highlight"}
           disabled={htmlMode}
         >
-          {kind === "color" ? "A" : "▮"}
+          <QuillToolbarIcon
+            icon={kind === "color" ? "text-color" : "highlight"}
+          />
         </button>
       }
       open={open}
@@ -176,9 +180,10 @@ function LinkControl(): ReactElement {
           type="button"
           className="quill-toolbar-trigger"
           aria-label="Link"
+          title="Link"
           disabled={htmlMode}
         >
-          🔗
+          <QuillToolbarIcon icon="link" />
         </button>
       }
       open={open}
@@ -291,10 +296,11 @@ function ImageControl(): ReactElement {
         type="button"
         className="quill-toolbar-trigger"
         aria-label="Insert image"
+        title="Insert image"
         disabled={htmlMode}
         onClick={() => setOpen(true)}
       >
-        🖼
+        <QuillToolbarIcon icon="image" />
       </button>
       <QuillDialog
         open={open}
@@ -507,10 +513,11 @@ function LocalMediaControl(props: LocalMediaControlProps): ReactElement {
         type="button"
         className="quill-toolbar-trigger"
         aria-label={props.label}
+        title={props.label}
         disabled={htmlMode}
         onClick={() => setOpen(true)}
       >
-        {props.icon}
+        <QuillToolbarIcon icon={props.icon} />
       </button>
       <QuillDialog
         open={open}
@@ -604,7 +611,7 @@ function LocalMediaControl(props: LocalMediaControlProps): ReactElement {
 function VideoControl(): ReactElement {
   return (
     <LocalMediaControl
-      icon="🎬"
+      icon="video"
       label="Insert video"
       urlLabel="Video URL (https://)"
       urlPlaceholder="https://…/clip.mp4"
@@ -621,7 +628,7 @@ function VideoControl(): ReactElement {
 function AudioControl(): ReactElement {
   return (
     <LocalMediaControl
-      icon="🔊"
+      icon="audio"
       label="Insert audio"
       urlLabel="Audio URL (https://)"
       urlPlaceholder="https://…/audio.mp3"
@@ -677,12 +684,13 @@ function ExportPdfControl(): ReactElement {
         type="button"
         className="quill-toolbar-trigger"
         aria-label="Export PDF"
+        title="Export PDF"
         onClick={() => {
           setStatus("");
           setOpen(true);
         }}
       >
-        ⤓ PDF
+        <QuillToolbarIcon icon="pdf-export" />
       </button>
       <QuillDialog
         open={open}
@@ -852,10 +860,11 @@ function PdfControl(): ReactElement {
         type="button"
         className="quill-toolbar-trigger"
         aria-label="Insert PDF"
+        title="Insert PDF"
         disabled={htmlMode}
         onClick={() => setOpen(true)}
       >
-        📄
+        <QuillToolbarIcon icon="pdf" />
       </button>
       <QuillDialog
         open={open}
@@ -1073,10 +1082,11 @@ function ResourceStoreControl(): ReactElement {
         type="button"
         className="quill-toolbar-trigger"
         aria-label="Resource store"
+        title="Resource store"
         data-active={snapshot.status === "connected" ? "true" : "false"}
         onClick={() => setOpen(true)}
       >
-        ☁
+        <QuillToolbarIcon icon="resource-store" />
       </button>
       <QuillDialog
         open={open}
@@ -1168,9 +1178,10 @@ function DatagridControl(): ReactElement {
           type="button"
           className="quill-toolbar-trigger"
           aria-label="Insert Data Grid"
+          title="Insert Data Grid"
           disabled={htmlMode}
         >
-          ⊞
+          <QuillToolbarIcon icon="datagrid" />
         </button>
       }
       label="Insert Data Grid"
@@ -1424,11 +1435,13 @@ function HtmlModeToggle({
       type="button"
       className="quill-toolbar-button html-source-toggle"
       aria-label="Toggle HTML source mode"
+      title="Toggle HTML source mode"
       aria-pressed={isHtml ? "true" : "false"}
       data-active={isHtml ? "" : undefined}
       onClick={onToggle}
     >
-      {isHtml ? "</> Rich Text" : "</> HTML"}
+      <QuillToolbarIcon icon="html-source" />
+      <span>{isHtml ? "Rich Text" : "HTML"}</span>
     </button>
   );
 }
@@ -1442,6 +1455,9 @@ type HtmlSourceEditorProps = {
   readonly onDiscard: () => void;
 };
 
+const LARGE_HTML_DEBOUNCE_THRESHOLD = 8_000;
+const LARGE_HTML_DEBOUNCE_MS = 80;
+
 function HtmlSourceEditor({
   html,
   readOnly,
@@ -1450,9 +1466,10 @@ function HtmlSourceEditor({
   onRevert,
   onDiscard,
 }: HtmlSourceEditorProps): ReactElement {
-  const [highlighter, setHighlighter] = useState<Highlighter | null>(() =>
+  const [highlighter, setHighlighter] = useState<HighlighterCore | null>(() =>
     getCachedHtmlHighlighter(),
   );
+  const [debouncedHtml, setDebouncedHtml] = useState(html);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const preRef = useRef<HTMLPreElement | null>(null);
   const gutterRef = useRef<HTMLDivElement | null>(null);
@@ -1469,12 +1486,29 @@ function HtmlSourceEditor({
     };
   }, []);
 
+  useEffect(() => {
+    if (html.length <= LARGE_HTML_DEBOUNCE_THRESHOLD) {
+      setDebouncedHtml(html);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setDebouncedHtml(html);
+    }, LARGE_HTML_DEBOUNCE_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [html]);
+
+  const highlightTarget =
+    html.length <= LARGE_HTML_DEBOUNCE_THRESHOLD ? html : debouncedHtml;
+  const isStaleHighlight = highlightTarget !== html;
+
   const tokenLines = useMemo(() => {
-    if (highlighter === null) {
+    if (highlighter === null || isStaleHighlight) {
       return null;
     }
-    return tokenizeHtmlWithShiki(highlighter, html);
-  }, [highlighter, html]);
+    return tokenizeHtmlWithShiki(highlighter, highlightTarget);
+  }, [highlighter, highlightTarget, isStaleHighlight]);
 
   const lineCount = useMemo(() => Math.max(1, html.split("\n").length), [html]);
 
@@ -1583,29 +1617,37 @@ function Toolbar({ viewMode, onToggleViewMode }: ToolbarProps): ReactElement {
   return (
     <QuillToolbar aria-label="Formatting">
       <QuillToolbarGroup aria-label="Basic styles">
-        <QuillToolbarButton command="bold.toggle" label="Bold">
-          <strong>B</strong>
-        </QuillToolbarButton>
-        <QuillToolbarButton command="italic.toggle" label="Italic">
-          <em>I</em>
-        </QuillToolbarButton>
-        <QuillToolbarButton command="underline.toggle" label="Underline">
-          <u>U</u>
-        </QuillToolbarButton>
-        <QuillToolbarButton command="strike.toggle" label="Strikethrough">
-          <s>S</s>
-        </QuillToolbarButton>
-        <QuillToolbarButton command="code.toggle" label="Inline code">
-          {"<>"}
-        </QuillToolbarButton>
+        <QuillToolbarButton command="bold.toggle" label="Bold" icon="bold" />
+        <QuillToolbarButton
+          command="italic.toggle"
+          label="Italic"
+          icon="italic"
+        />
+        <QuillToolbarButton
+          command="underline.toggle"
+          label="Underline"
+          icon="underline"
+        />
+        <QuillToolbarButton
+          command="strike.toggle"
+          label="Strikethrough"
+          icon="strike"
+        />
+        <QuillToolbarButton
+          command="code.toggle"
+          label="Inline code"
+          icon="code"
+        />
       </QuillToolbarGroup>
       <QuillToolbarSeparator />
       <QuillToolbarGroup aria-label="Colour and format">
         <ColorControl kind="color" />
         <ColorControl kind="background" />
-        <QuillToolbarButton command="removeFormat.clear" label="Remove format">
-          ⌫
-        </QuillToolbarButton>
+        <QuillToolbarButton
+          command="removeFormat.clear"
+          label="Remove format"
+          icon="remove-format"
+        />
       </QuillToolbarGroup>
       <QuillToolbarSeparator />
       <QuillToolbarGroup aria-label="Blocks">
@@ -1613,38 +1655,40 @@ function Toolbar({ viewMode, onToggleViewMode }: ToolbarProps): ReactElement {
           command="heading.set"
           args={{ level: 1 }}
           label="Heading 1"
-        >
-          H1
-        </QuillToolbarButton>
+          icon="heading-1"
+        />
         <QuillToolbarButton
           command="heading.set"
           args={{ level: 2 }}
           label="Heading 2"
-        >
-          H2
-        </QuillToolbarButton>
+          icon="heading-2"
+        />
         <QuillToolbarButton
           command="heading.set"
           args={{ level: 3 }}
           label="Heading 3"
-        >
-          H3
-        </QuillToolbarButton>
-        <QuillToolbarButton command="paragraph.set" label="Paragraph">
-          P
-        </QuillToolbarButton>
-        <QuillToolbarButton command="blockQuote.toggle" label="Blockquote">
-          ❝
-        </QuillToolbarButton>
-        <QuillToolbarButton command="codeBlock.toggle" label="Code block">
-          {"{ }"}
-        </QuillToolbarButton>
+          icon="heading-3"
+        />
+        <QuillToolbarButton
+          command="paragraph.set"
+          label="Paragraph"
+          icon="paragraph"
+        />
+        <QuillToolbarButton
+          command="blockquote.toggle"
+          label="Blockquote"
+          icon="blockquote"
+        />
+        <QuillToolbarButton
+          command="codeBlock.toggle"
+          label="Code block"
+          icon="code-block"
+        />
         <QuillToolbarButton
           command="horizontalRule.insert"
           label="Horizontal rule"
-        >
-          ―
-        </QuillToolbarButton>
+          icon="horizontal-rule"
+        />
       </QuillToolbarGroup>
       <QuillToolbarSeparator />
       <QuillToolbarGroup aria-label="Alignment and indentation">
@@ -1652,45 +1696,49 @@ function Toolbar({ viewMode, onToggleViewMode }: ToolbarProps): ReactElement {
           command="alignment.set"
           args={{ align: "left" }}
           label="Align left"
-        >
-          ⇤
-        </QuillToolbarButton>
+          icon="align-left"
+        />
         <QuillToolbarButton
           command="alignment.set"
           args={{ align: "center" }}
           label="Align center"
-        >
-          ⇔
-        </QuillToolbarButton>
+          icon="align-center"
+        />
         <QuillToolbarButton
           command="alignment.set"
           args={{ align: "right" }}
           label="Align right"
-        >
-          ⇥
-        </QuillToolbarButton>
+          icon="align-right"
+        />
         <QuillToolbarButton
           command="alignment.set"
           args={{ align: "justify" }}
           label="Justify"
-        >
-          ≡
-        </QuillToolbarButton>
-        <QuillToolbarButton command="indent.increase" label="Increase indent">
-          →
-        </QuillToolbarButton>
-        <QuillToolbarButton command="indent.decrease" label="Decrease indent">
-          ←
-        </QuillToolbarButton>
+          icon="align-justify"
+        />
+        <QuillToolbarButton
+          command="indent.increase"
+          label="Increase indent"
+          icon="indent"
+        />
+        <QuillToolbarButton
+          command="indent.decrease"
+          label="Decrease indent"
+          icon="outdent"
+        />
       </QuillToolbarGroup>
       <QuillToolbarSeparator />
       <QuillToolbarGroup aria-label="Lists, links, embeds and tables">
-        <QuillToolbarButton command="list.toggleBullet" label="Bullet list">
-          ••
-        </QuillToolbarButton>
-        <QuillToolbarButton command="list.toggleOrdered" label="Ordered list">
-          1.
-        </QuillToolbarButton>
+        <QuillToolbarButton
+          command="list.toggleBullet"
+          label="Bullet list"
+          icon="bullet-list"
+        />
+        <QuillToolbarButton
+          command="list.toggleOrdered"
+          label="Ordered list"
+          icon="ordered-list"
+        />
         <LinkControl />
         <ImageControl />
         <VideoControl />
@@ -1705,9 +1753,10 @@ function Toolbar({ viewMode, onToggleViewMode }: ToolbarProps): ReactElement {
               type="button"
               className="quill-toolbar-trigger"
               aria-label="Insert table"
+              title="Insert table"
               disabled={htmlMode}
             >
-              ▦
+              <QuillToolbarIcon icon="table" />
             </button>
           }
           label="Insert table"
@@ -1731,12 +1780,8 @@ function Toolbar({ viewMode, onToggleViewMode }: ToolbarProps): ReactElement {
       </QuillToolbarGroup>
       <QuillToolbarSeparator />
       <QuillToolbarGroup aria-label="History">
-        <QuillToolbarButton command="history.undo" label="Undo">
-          ↶
-        </QuillToolbarButton>
-        <QuillToolbarButton command="history.redo" label="Redo">
-          ↷
-        </QuillToolbarButton>
+        <QuillToolbarButton command="history.undo" label="Undo" icon="undo" />
+        <QuillToolbarButton command="history.redo" label="Redo" icon="redo" />
       </QuillToolbarGroup>
       <QuillToolbarSeparator />
       <QuillToolbarGroup aria-label="Document">
@@ -1837,27 +1882,36 @@ export function App(): ReactElement {
           <TableContextMenu />
           {viewMode === "text" ? (
             <QuillBubble>
-              <QuillToolbarButton command="bold.toggle" label="Bold">
-                <strong>B</strong>
-              </QuillToolbarButton>
-              <QuillToolbarButton command="italic.toggle" label="Italic">
-                <em>I</em>
-              </QuillToolbarButton>
-              <QuillToolbarButton command="underline.toggle" label="Underline">
-                <u>U</u>
-              </QuillToolbarButton>
-              <QuillToolbarButton command="strike.toggle" label="Strikethrough">
-                <s>S</s>
-              </QuillToolbarButton>
-              <QuillToolbarButton command="code.toggle" label="Inline code">
-                {"<>"}
-              </QuillToolbarButton>
+              <QuillToolbarButton
+                command="bold.toggle"
+                label="Bold"
+                icon="bold"
+              />
+              <QuillToolbarButton
+                command="italic.toggle"
+                label="Italic"
+                icon="italic"
+              />
+              <QuillToolbarButton
+                command="underline.toggle"
+                label="Underline"
+                icon="underline"
+              />
+              <QuillToolbarButton
+                command="strike.toggle"
+                label="Strikethrough"
+                icon="strike"
+              />
+              <QuillToolbarButton
+                command="code.toggle"
+                label="Inline code"
+                icon="code"
+              />
               <QuillToolbarButton
                 command="removeFormat.clear"
                 label="Clear formatting"
-              >
-                ⌫
-              </QuillToolbarButton>
+                icon="remove-format"
+              />
             </QuillBubble>
           ) : null}
           {viewMode === "text" ? (

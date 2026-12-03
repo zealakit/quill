@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactElement } from "react";
-import { createHighlighter } from "shiki";
-import type { Highlighter, ThemedToken } from "shiki";
+import type { HighlighterCore, ThemedToken } from "shiki/core";
 
 const BLOCK_TAGS = new Set([
   "h1",
@@ -43,28 +42,46 @@ const CONTAINER_TAGS = new Set([
 ]);
 
 const SHIKI_THEME = "github-dark";
-let highlighterPromise: Promise<Highlighter> | null = null;
-let cachedHighlighter: Highlighter | null = null;
+let highlighterPromise: Promise<HighlighterCore> | null = null;
+let cachedHighlighter: HighlighterCore | null = null;
 
-export function getHtmlHighlighter(): Promise<Highlighter> {
+/**
+ * Lazily loads only `shiki/core`, the pure-JS regex engine, the `html` grammar,
+ * and `github-dark` theme on first use so rich-text editing pays zero Shiki cost.
+ */
+export function getHtmlHighlighter(): Promise<HighlighterCore> {
   if (highlighterPromise === null) {
-    highlighterPromise = createHighlighter({
-      themes: [SHIKI_THEME],
-      langs: ["html"],
-    }).then((instance) => {
-      cachedHighlighter = instance;
-      return instance;
-    });
+    highlighterPromise = Promise.all([
+      import("shiki/core"),
+      import("shiki/engine/javascript"),
+      import("shiki/langs/html.mjs"),
+      import("shiki/themes/github-dark.mjs"),
+    ]).then(
+      async ([
+        { createHighlighterCore },
+        { createJavaScriptRegexEngine },
+        htmlLang,
+        githubDarkTheme,
+      ]) => {
+        const instance = await createHighlighterCore({
+          themes: [githubDarkTheme.default],
+          langs: [htmlLang.default],
+          engine: createJavaScriptRegexEngine(),
+        });
+        cachedHighlighter = instance;
+        return instance;
+      },
+    );
   }
   return highlighterPromise;
 }
 
-export function getCachedHtmlHighlighter(): Highlighter | null {
+export function getCachedHtmlHighlighter(): HighlighterCore | null {
   return cachedHighlighter;
 }
 
 export function tokenizeHtmlWithShiki(
-  highlighter: Highlighter,
+  highlighter: HighlighterCore,
   html: string,
 ): readonly (readonly ThemedToken[])[] {
   return highlighter.codeToTokens(html, {
@@ -189,7 +206,7 @@ export function HtmlPreview({
   readonly html: string;
   readonly revision: number;
 }): ReactElement {
-  const [highlighter, setHighlighter] = useState<Highlighter | null>(() =>
+  const [highlighter, setHighlighter] = useState<HighlighterCore | null>(() =>
     getCachedHtmlHighlighter(),
   );
   const [debounced, setDebounced] = useState<{

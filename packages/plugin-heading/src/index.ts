@@ -262,6 +262,13 @@ export const heading = definePlugin<HeadingConfig>((config) => {
     },
     keymap,
     inputRules,
+    toolbar: levels.map((level) => ({
+      command: "heading.set",
+      args: { level },
+      label: `Heading ${String(level)}`,
+      icon: `heading-${String(level)}`,
+      group: "heading",
+    })),
     upcast,
     downcast: { heading: downcast },
     sanitize: {

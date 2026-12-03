@@ -208,6 +208,14 @@ export const horizontalLine = definePlugin<HorizontalLineConfig>((config) => {
       },
     },
     inputRules,
+    toolbar: [
+      {
+        command: "horizontalRule.insert",
+        label: "Horizontal line",
+        icon: "horizontal-rule",
+        group: "insert",
+      },
+    ],
     upcast: [upcast],
     downcast: { horizontal_rule: downcast },
     sanitize: { tags: ["hr"], attrs: { hr: [] } },

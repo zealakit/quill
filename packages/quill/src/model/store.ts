@@ -59,6 +59,8 @@ export function createEditorStore(options: StoreOptions): EditorStore {
   let destroyed = false;
   const listeners = new Set<StateListener>();
   const selectors = new Set<SelectorSubscription>();
+  let listenerSnapshot: readonly StateListener[] | null = null;
+  let selectorSnapshot: readonly SelectorSubscription[] | null = null;
 
   const report = (error: unknown): void => {
     if (options.onListenerError !== undefined) {
@@ -69,22 +71,28 @@ export function createEditorStore(options: StoreOptions): EditorStore {
   };
 
   const notify = (previous: EditorState): void => {
-    for (const listener of Array.from(listeners)) {
-      try {
-        listener(state, previous);
-      } catch (error) {
-        report(error);
+    if (listeners.size > 0) {
+      listenerSnapshot ??= Array.from(listeners);
+      for (const listener of listenerSnapshot) {
+        try {
+          listener(state, previous);
+        } catch (error) {
+          report(error);
+        }
       }
     }
-    for (const subscription of Array.from(selectors)) {
-      try {
-        const value = subscription.selector(state);
-        if (!subscription.equals(subscription.last, value)) {
-          subscription.last = value;
-          subscription.listener(value);
+    if (selectors.size > 0) {
+      selectorSnapshot ??= Array.from(selectors);
+      for (const subscription of selectorSnapshot) {
+        try {
+          const value = subscription.selector(state);
+          if (!subscription.equals(subscription.last, value)) {
+            subscription.last = value;
+            subscription.listener(value);
+          }
+        } catch (error) {
+          report(error);
         }
-      } catch (error) {
-        report(error);
       }
     }
   };
@@ -127,8 +135,10 @@ export function createEditorStore(options: StoreOptions): EditorStore {
         return () => {};
       }
       listeners.add(listener);
+      listenerSnapshot = null;
       return () => {
         listeners.delete(listener);
+        listenerSnapshot = null;
       };
     },
     subscribeSelector(selector, listener, equals = Object.is) {
@@ -142,14 +152,18 @@ export function createEditorStore(options: StoreOptions): EditorStore {
         last: selector(state),
       };
       selectors.add(subscription);
+      selectorSnapshot = null;
       return () => {
         selectors.delete(subscription);
+        selectorSnapshot = null;
       };
     },
     destroy() {
       destroyed = true;
       listeners.clear();
       selectors.clear();
+      listenerSnapshot = null;
+      selectorSnapshot = null;
     },
   };
 }

@@ -80,6 +80,10 @@ body {
 .read-only-toggle {
   min-width: 32px;
   height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   padding: 0 6px;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -684,6 +688,81 @@ body {
 }
 
 .html-source-textarea::selection {
+  background: rgba(56, 139, 253, 0.35);
+  color: transparent;
+}
+
+.quill-code-block {
+  position: relative;
+  margin: 0.75em 0;
+  padding: 10px 14px 12px;
+  border-radius: 8px;
+  background: #0d1117;
+  color: #e6edf3;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-x: auto;
+}
+
+.quill-code-block-header {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 6px;
+}
+
+.quill-code-block-language {
+  position: relative;
+  z-index: 2;
+  padding: 2px 6px;
+  border: 1px solid #30363d;
+  border-radius: 4px;
+  background: #161b22;
+  color: #c9d1d9;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.quill-code-block-language:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.quill-code-block-body {
+  position: relative;
+}
+
+.quill-code-block-highlight,
+.quill-code-block-content {
+  display: block;
+  margin: 0;
+  padding: 0;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.quill-code-block-highlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.quill-code-block-content {
+  position: relative;
+  background: transparent;
+}
+
+.quill-code-block[data-shiki="true"] .quill-code-block-content {
+  color: transparent;
+  caret-color: #f8fafc;
+}
+
+.quill-code-block[data-shiki="true"] .quill-code-block-content::selection {
   background: rgba(56, 139, 253, 0.35);
   color: transparent;
 }

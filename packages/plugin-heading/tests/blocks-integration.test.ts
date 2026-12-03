@@ -4,7 +4,7 @@ import { createEditor, createTransaction, definePlugin } from "@zealakit/quill";
 import type { Editor, QuillNode } from "@zealakit/quill";
 import alignment from "../../plugin-alignment/src/index.ts";
 import blockQuote from "../../plugin-block-quote/src/index.ts";
-import codeBlock from "../../plugin-code-block/src/index.ts";
+import codeBlock from "../../plugin-code-block/dist/index.js";
 import heading from "../../plugin-heading/src/index.ts";
 import horizontalLine from "../../plugin-horizontal-line/src/index.ts";
 import indent from "../../plugin-indent/src/index.ts";

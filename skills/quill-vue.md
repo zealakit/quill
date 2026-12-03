@@ -45,12 +45,13 @@ onScopeDispose(() => editor.destroy());
 - `useQuillEditable(editor, enabled?)`: callback ref used internally by `QuillContent`.
 - Base Components: `Quill`, `QuillContent`, `QuillToolbar`, `QuillToolbarGroup`, `QuillToolbarButton`, `QuillToolbarSeparator`, `QuillPopover`, `QuillBubble`, `QuillDialog`, `QuillMenu`, `QuillMenuItem`.
 
-## Domain Embed Plugins (Datagrid, PDF, Media)
+## Domain Embed Plugins (Datagrid, PDF, Media), Resource Store & HTML Source Mode
 
-Quill bridges domain engines through `defineEmbed()` while keeping `@zealakit/quill` decoupled from third-party UI libraries (`X36`):
+Quill stays strictly **headless and opt-in** (no bundled presets—compose only the plugins you need) and bridges domain engines through `defineEmbed()` while keeping `@zealakit/quill` decoupled from third-party UI libraries (`X36`):
 
 - **Structured Data Grids (`@zealakit/quill-plugin-datagrid` + `@zealakit/datagrid`):** Embedded `datagrid` blocks with Document-Unified Undo and `Escape`/`F6` focus isolation.
-- **PDF Import/Export & Preview (`@zealakit/quill-plugin-pdf` + `@zealakit/pdf`):** `importFromPdf()`, `exportToPdf()`, and `pdf()` `pdf_embed` blocks.
-- **Media (`@zealakit/quill-plugin-image`, `plugin-video`, `plugin-audio`):** Bridge directly to `@zealakit/media-image`, `@zealakit/media-video`, and `@zealakit/media-audio`.
+- **PDF Import/Export & Preview (`@zealakit/quill-plugin-pdf` + `@zealakit/pdf`):** `importPdfToEditor()`, `exportPdf()` (`A4`/`A5`/`A3`/`Letter`/`Legal`, `portrait`/`landscape`, `isEmbeddedHidden`), `uploadPdfToStore()`, and `pdf()` preview blocks (lazy-loaded on demand).
+- **Media (`@zealakit/quill-plugin-image`, `plugin-video`, `plugin-audio`):** Layouts (`inline`, `wrap` left/right, `break`), min resize bounds (`MIN_VIDEO_WIDTH`/`MIN_VIDEO_HEIGHT`, `MIN_AUDIO_WIDTH`/`MIN_AUDIO_HEIGHT`), `uploadVideoToStore`/`uploadAudioToStore`, and `createLocalVideoSource`/`createLocalAudioSource` (`.revoke()` on unmount).
+- **Resource Store & HTML Source Mode (`@zealakit/quill`):** `createResourceStoreManager()`, `createPresignedResourceStore()` (`aws`/`azure`/`vps`/`custom`), `assertSafeResourceStoreConfig()`, `validateHtmlSource()`, `applyHtmlSource()`, and `createVueNodeView()` for stateful Vue NodeViews.
 
 > **Isolation warning:** Never import sibling UI adapter packages (`@zealakit/datagrid-vue`, `@zealakit/pdf-vue`, `@zealakit/overlay`, `@zealakit/omniselect`) inside Quill packages or plugins; always connect only to the headless core packages.

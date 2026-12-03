@@ -634,6 +634,20 @@ export const link = definePlugin(() => ({
     },
   },
   keymap: [{ key: "Mod-k", command: "link.openPopover" }],
+  toolbar: [
+    {
+      command: "link.openPopover",
+      label: "Link",
+      icon: "link",
+      group: "link",
+    },
+    {
+      command: "link.unset",
+      label: "Remove link",
+      icon: "unlink",
+      group: "link",
+    },
+  ],
   upcast: [{ tag: "a", mark: LINK_MARK, attrs: linkUpcastAttrs }],
   downcastMarks: { [LINK_MARK]: linkDowncast },
   sanitize: {

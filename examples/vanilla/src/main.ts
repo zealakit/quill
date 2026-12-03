@@ -97,19 +97,18 @@ attachQuillContent(content, editor, { placeholder: "Start writing…" });
 
 const bubble = document.querySelector<HTMLElement>("#bubble");
 if (bubble !== null) {
-  for (const [command, label] of [
-    ["bold.toggle", "Bold"],
-    ["italic.toggle", "Italic"],
-    ["underline.toggle", "Underline"],
-    ["strike.toggle", "Strike"],
-    ["code.toggle", "Code"],
+  for (const [command, label, icon] of [
+    ["bold.toggle", "Bold", "bold"],
+    ["italic.toggle", "Italic", "italic"],
+    ["underline.toggle", "Underline", "underline"],
+    ["strike.toggle", "Strike", "strike"],
+    ["code.toggle", "Code", "code"],
   ] as const) {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = label;
     button.title = label;
     bubble.append(button);
-    attachQuillToolbarButton(button, editor, { command, label });
+    attachQuillToolbarButton(button, editor, { command, label, icon });
   }
   attachQuillBubble(bubble, editor);
 }
@@ -128,7 +127,9 @@ function addButton(
 ): HTMLButtonElement {
   const element = document.createElement("button");
   element.type = "button";
-  element.textContent = options.label ?? options.command;
+  if (options.icon === undefined) {
+    element.textContent = options.label ?? options.command;
+  }
   element.title = options.label ?? options.command;
   group.append(element);
   attachQuillToolbarButton(element, editor, options);
@@ -153,14 +154,14 @@ function addColorInput(
 }
 
 const marks = addGroup("Inline styles");
-for (const [command, label] of [
-  ["bold.toggle", "Bold"],
-  ["italic.toggle", "Italic"],
-  ["underline.toggle", "Underline"],
-  ["strike.toggle", "Strike"],
-  ["code.toggle", "Code"],
+for (const [command, label, icon] of [
+  ["bold.toggle", "Bold", "bold"],
+  ["italic.toggle", "Italic", "italic"],
+  ["underline.toggle", "Underline", "underline"],
+  ["strike.toggle", "Strike", "strike"],
+  ["code.toggle", "Code", "code"],
 ] as const) {
-  addButton(marks, { command, label });
+  addButton(marks, { command, label, icon });
 }
 
 const colors = addGroup("Colour and highlight");
@@ -170,27 +171,54 @@ addButton(colors, { command: "font.unsetColor", label: "No colour" });
 addButton(colors, { command: "font.unsetBackground", label: "No highlight" });
 
 const blocks = addGroup("Blocks");
-addButton(blocks, { command: "paragraph.set", label: "P" });
+addButton(blocks, {
+  command: "paragraph.set",
+  label: "Paragraph",
+  icon: "paragraph",
+});
 addButton(blocks, {
   command: "heading.toggle",
   args: { level: 1 },
-  label: "H1",
+  label: "Heading 1",
+  icon: "heading-1",
 });
 addButton(blocks, {
   command: "heading.toggle",
   args: { level: 2 },
-  label: "H2",
+  label: "Heading 2",
+  icon: "heading-2",
 });
 addButton(blocks, {
   command: "heading.toggle",
   args: { level: 3 },
-  label: "H3",
+  label: "Heading 3",
+  icon: "heading-3",
 });
-addButton(blocks, { command: "blockquote.toggle", label: "Quote" });
-addButton(blocks, { command: "codeBlock.toggle", label: "Code block" });
-addButton(blocks, { command: "horizontalRule.insert", label: "Divider" });
-addButton(blocks, { command: "list.toggleBullet", label: "Bullet list" });
-addButton(blocks, { command: "list.toggleOrdered", label: "Numbered list" });
+addButton(blocks, {
+  command: "blockquote.toggle",
+  label: "Quote",
+  icon: "blockquote",
+});
+addButton(blocks, {
+  command: "codeBlock.toggle",
+  label: "Code block",
+  icon: "code-block",
+});
+addButton(blocks, {
+  command: "horizontalRule.insert",
+  label: "Divider",
+  icon: "horizontal-rule",
+});
+addButton(blocks, {
+  command: "list.toggleBullet",
+  label: "Bullet list",
+  icon: "bullet-list",
+});
+addButton(blocks, {
+  command: "list.toggleOrdered",
+  label: "Numbered list",
+  icon: "ordered-list",
+});
 
 const layout = addGroup("Alignment and indentation");
 for (const [align, label] of [
@@ -202,10 +230,19 @@ for (const [align, label] of [
     command: "alignment.set",
     args: { align },
     label,
+    icon: `align-${align}`,
   });
 }
-addButton(layout, { command: "indent.increase", label: "Indent" });
-addButton(layout, { command: "indent.decrease", label: "Outdent" });
+addButton(layout, {
+  command: "indent.increase",
+  label: "Indent",
+  icon: "indent",
+});
+addButton(layout, {
+  command: "indent.decrease",
+  label: "Outdent",
+  icon: "outdent",
+});
 
 const inserts = addGroup("Insert");
 const linkButton = document.createElement("button");
@@ -253,6 +290,7 @@ addButton(tables, {
   command: "table.insert",
   args: { rows: 3, cols: 3, headerRow: true },
   label: "Table",
+  icon: "table",
 });
 addButton(tables, {
   command: "table.toggleHeaderRow",
@@ -260,8 +298,16 @@ addButton(tables, {
 });
 
 const historyGroup = addGroup("History");
-addButton(historyGroup, { command: "history.undo", label: "Undo" });
-addButton(historyGroup, { command: "history.redo", label: "Redo" });
+addButton(historyGroup, {
+  command: "history.undo",
+  label: "Undo",
+  icon: "undo",
+});
+addButton(historyGroup, {
+  command: "history.redo",
+  label: "Redo",
+  icon: "redo",
+});
 
 attachQuillToolbar(toolbarElement, editor, { label: "Formatting" });
 

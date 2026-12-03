@@ -40,6 +40,8 @@ export {
   QuillToolbarGroup,
   QuillToolbarSeparator,
 } from "./components/toolbar.js";
+export { QuillToolbarIcon } from "./components/toolbar-icon.js";
+export type { QuillToolbarIconProps } from "./components/toolbar-icon.js";
 export type {
   QuillToolbarButtonProps,
   QuillToolbarGroupProps,
@@ -78,5 +80,7 @@ export type {
   QuillPlugin,
   Schema,
   Selection,
+  ToolbarIconName,
+  ToolbarIconOverrides,
   ToolbarItemSpec,
 } from "@zealakit/quill";

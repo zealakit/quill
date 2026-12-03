@@ -30,11 +30,11 @@
   <Quill instance={editor}>
     <QuillToolbar aria-label="Formatting">
       <QuillToolbarGroup>
-        <QuillToolbarButton command="bold.toggle" label="Bold">B</QuillToolbarButton>
-        <QuillToolbarButton command="italic.toggle" label="Italic">I</QuillToolbarButton>
+        <QuillToolbarButton command="bold.toggle" label="Bold" icon="bold" />
+        <QuillToolbarButton command="italic.toggle" label="Italic" icon="italic" />
       </QuillToolbarGroup>
       <QuillToolbarSeparator />
-      <QuillToolbarButton command="heading.set" args={{ level: 2 }} label="Heading 2">H2</QuillToolbarButton>
+      <QuillToolbarButton command="heading.set" args={{ level: 2 }} label="Heading 2" icon="heading-2" />
       <QuillPopover label="More actions">
         {#snippet trigger(triggerProps)}
           <button type="button" class="quill-toolbar-button" {...triggerProps}>Info</button>
@@ -45,8 +45,8 @@
     </QuillToolbar>
     <QuillContent placeholder="Write something…" />
     <QuillBubble>
-      <QuillToolbarButton command="bold.toggle" label="Bold">B</QuillToolbarButton>
-      <QuillToolbarButton command="italic.toggle" label="Italic">I</QuillToolbarButton>
+      <QuillToolbarButton command="bold.toggle" label="Bold" icon="bold" />
+      <QuillToolbarButton command="italic.toggle" label="Italic" icon="italic" />
     </QuillBubble>
     <QuillDialog bind:open={dialogOpen} aria-label="About editor">
       <p>Modal dialog managed by @zealakit/ui-engine.</p>

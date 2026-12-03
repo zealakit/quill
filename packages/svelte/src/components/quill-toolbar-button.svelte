@@ -1,5 +1,10 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import {
+    getToolbarIconPaths,
+    TOOLBAR_ICON_SVG_ATTRS,
+  } from "@zealakit/quill";
+  import type { ToolbarIconOverrides } from "@zealakit/quill";
   import { useQuillContext } from "../context.js";
   import { quillCommand } from "../state.svelte.js";
 
@@ -8,6 +13,8 @@
     readonly command: string;
     readonly args?: unknown;
     readonly label: string;
+    readonly icon?: string | undefined;
+    readonly icons?: ToolbarIconOverrides<string> | undefined;
     readonly class?: string;
     readonly onclick?: (event: MouseEvent) => void;
     readonly onpointerdown?: (event: PointerEvent) => void;
@@ -21,6 +28,8 @@
     command,
     args,
     label,
+    icon,
+    icons,
     class: className,
     onclick,
     onpointerdown,
@@ -37,6 +46,18 @@
   const nativeButton = $derived(as === undefined || as === "button");
   const mergedClass = $derived(
     className ? `quill-toolbar-button ${className}` : "quill-toolbar-button",
+  );
+  const iconOverride = $derived(
+    icon === undefined || icons === undefined
+      ? undefined
+      : typeof icons === "function"
+        ? icons(icon)
+        : icons[icon],
+  );
+  const iconPaths = $derived(
+    icon === undefined || iconOverride !== undefined
+      ? null
+      : getToolbarIconPaths(icon),
   );
 
   function handlePointerDown(event: PointerEvent): void {
@@ -70,6 +91,7 @@
   this={tag}
   class={mergedClass}
   aria-label={label}
+  title={typeof rest["title"] === "string" ? rest["title"] : label}
   aria-pressed={state.active ? "true" : "false"}
   aria-disabled={state.disabled ? "true" : "false"}
   data-quill-toolbar-item=""
@@ -82,5 +104,29 @@
   {...(nativeButton ? { type: "button" } : { role: "button" })}
   {...rest}
 >
-  {@render children?.()}
+  {#if children}
+    {@render children()}
+  {:else if iconOverride !== undefined}
+    {iconOverride}
+  {:else if iconPaths !== null}
+    <svg
+      viewBox={TOOLBAR_ICON_SVG_ATTRS.viewBox}
+      width={TOOLBAR_ICON_SVG_ATTRS.width}
+      height={TOOLBAR_ICON_SVG_ATTRS.height}
+      fill={TOOLBAR_ICON_SVG_ATTRS.fill}
+      stroke={TOOLBAR_ICON_SVG_ATTRS.stroke}
+      stroke-width={TOOLBAR_ICON_SVG_ATTRS.strokeWidth}
+      stroke-linecap={TOOLBAR_ICON_SVG_ATTRS.strokeLinecap}
+      stroke-linejoin={TOOLBAR_ICON_SVG_ATTRS.strokeLinejoin}
+      aria-hidden="true"
+      data-quill-toolbar-icon={icon}
+      class="quill-toolbar-icon"
+    >
+      {#each iconPaths as d, index (index)}
+        <path {d} />
+      {/each}
+    </svg>
+  {:else if icon !== undefined}
+    {label}
+  {/if}
 </svelte:element>

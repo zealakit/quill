@@ -64,6 +64,7 @@
     "dev:vue": "pnpm --filter @zealakit/quill-vue-example run dev",
     "dev:svelte": "pnpm --filter @zealakit/quill-svelte-example run dev",
     "dev:nextjs": "pnpm --filter @zealakit/quill-nextjs-example run dev",
+    "dev:markdown": "pnpm --filter @zealakit/quill-markdown-example run dev",
     "pack:packages": "node scripts/pack-packages.mjs",
     "readme:check": "node scripts/check-readmes.mjs",
     "release:check": "pnpm check:local-engine && pnpm check && pnpm pack:packages",

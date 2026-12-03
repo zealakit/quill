@@ -250,3 +250,197 @@ test("codeBlock node declares marks: '' and sanitize contributions", () => {
   assert.deepEqual(definition.sanitize?.tags, ["pre", "code"]);
   assert.deepEqual(definition.sanitize?.attrs?.["code"], ["class"]);
 });
+
+test("highlightCodeBlock highlights supported languages and falls back cleanly for plain text or unknown languages", async () => {
+  const {
+    formatCodeBlockLanguageLabel,
+    highlightCodeBlock,
+    isPlainTextLanguage,
+  } = await import("../dist/index.js");
+
+  assert.equal(isPlainTextLanguage(""), true);
+  assert.equal(isPlainTextLanguage("plaintext"), true);
+  assert.equal(isPlainTextLanguage("ts"), false);
+  assert.equal(formatCodeBlockLanguageLabel(""), "Plain text");
+  assert.equal(formatCodeBlockLanguageLabel("ts"), "TypeScript");
+  assert.equal(formatCodeBlockLanguageLabel("cpp"), "C++");
+
+  const tsTokens = await highlightCodeBlock("const x: number = 42;", "ts");
+  assert.ok(tsTokens !== null && tsTokens.length > 0);
+  const allText = tsTokens
+    .flat()
+    .map((t) => t.content)
+    .join("");
+  assert.equal(allText, "const x: number = 42;");
+  assert.equal(
+    tsTokens.flat().some((t) => typeof t.color === "string"),
+    true,
+  );
+
+  const pyTokens = await highlightCodeBlock("def greet():\n  return 1", "py");
+  assert.ok(pyTokens !== null && pyTokens.length === 2);
+
+  assert.equal(await highlightCodeBlock("plain words", ""), null);
+  assert.equal(await highlightCodeBlock("plain words", "plaintext"), null);
+  assert.equal(
+    await highlightCodeBlock("some code", "nonexistent_lang_xyz"),
+    null,
+  );
+});
+
+test("codeBlock NodeView renders Shiki highlight overlay, syncs language/edits, and marks UI layers", async () => {
+  const { Window } = await import("happy-dom");
+  const { createTextNode, pointToPos } = await import("@zealakit/quill");
+  const win = new Window();
+  const prevDoc = globalThis.document;
+  const prevWin = globalThis.window;
+  const prevMo = globalThis.MutationObserver;
+  Object.assign(globalThis, {
+    document: win.document,
+    window: win,
+    MutationObserver: win.MutationObserver,
+  });
+
+  try {
+    const editor = makeEditor();
+    const rawRoot = win.document.createElement("div");
+    win.document.body.append(rawRoot);
+    const root = rawRoot as unknown as Parameters<Editor["mount"]>[0];
+    editor.setContent(
+      '<pre><code class="language-ts">const x = 1;</code></pre>',
+    );
+    const mount = editor.mount(root);
+
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      const pre = root.querySelector("pre.quill-code-block");
+      const select = root.querySelector(
+        "select.quill-code-block-language",
+      ) as unknown as HTMLSelectElement | null;
+      const highlight = root.querySelector(".quill-code-block-highlight");
+      const content = root.querySelector(".quill-code-block-content");
+      assert.ok(pre !== null);
+      assert.ok(select !== null);
+      assert.ok(highlight !== null);
+      assert.ok(content !== null);
+      assert.equal(select.value, "typescript");
+      assert.equal(select.getAttribute("data-quill-ui"), "true");
+      assert.equal(highlight.getAttribute("data-quill-ui"), "true");
+      assert.equal(pre.getAttribute("data-shiki"), "true");
+      assert.ok(highlight.querySelectorAll("span").length > 0);
+      assert.equal(content.textContent, "const x = 1;");
+
+      // Verify <select> is non-contenteditable and pointer/mouse/key events are never preventDefault-blocked
+      assert.equal(select.getAttribute("contenteditable"), "false");
+      assert.equal(select.getAttribute("data-code-language-select"), "true");
+      const pointerEv = new win.Event("pointerdown", {
+        bubbles: true,
+        cancelable: true,
+      });
+      const mouseEv = new win.Event("mousedown", {
+        bubbles: true,
+        cancelable: true,
+      });
+      const keyEv = new win.KeyboardEvent("keydown", {
+        key: "ArrowDown",
+        bubbles: true,
+        cancelable: true,
+      });
+      select.dispatchEvent(pointerEv as unknown as Event);
+      select.dispatchEvent(mouseEv as unknown as Event);
+      select.dispatchEvent(keyEv as unknown as Event);
+      assert.equal(pointerEv.defaultPrevented, false);
+      assert.equal(mouseEv.defaultPrevented, false);
+      assert.equal(keyEv.defaultPrevented, false);
+
+      // Changing <select> directly on the code block updates model + re-highlights without recreating <select>
+      select.value = "javascript";
+      select.dispatchEvent(
+        new win.Event("change", { bubbles: true }) as unknown as Event,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      assert.equal(
+        root.querySelector("select.quill-code-block-language"),
+        select as unknown,
+      );
+      assert.equal(firstBlock(editor).attrs["language"], "javascript");
+      assert.equal(pre.getAttribute("data-language"), "javascript");
+      assert.equal(pre.getAttribute("data-shiki"), "true");
+
+      // Live text edit re-highlights without destroying NodeView
+      const blockId = firstBlock(editor).id ?? "";
+      const pos = pointToPos(
+        editor.getState().doc,
+        { blockId, offset: 12 },
+        editor.schema,
+      );
+      editor.dispatch(
+        createTransaction()
+          .replace(pos, pos, [createTextNode("\nconst y = 2;")])
+          .setMeta({ origin: "input" })
+          .build(),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      assert.equal(root.querySelector("pre.quill-code-block"), pre);
+      assert.match(highlight.textContent ?? "", /const y = 2;/);
+
+      // Switching to Plain text via <select> clears highlight and sets data-shiki="false"
+      select.value = "";
+      select.dispatchEvent(
+        new win.Event("change", { bubbles: true }) as unknown as Event,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      assert.equal(firstBlock(editor).attrs["language"], "");
+      assert.equal(pre.getAttribute("data-shiki"), "false");
+      assert.equal(highlight.textContent, "");
+    } finally {
+      mount.destroy();
+      editor.destroy();
+    }
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.window = prevWin;
+    globalThis.MutationObserver = prevMo;
+    void win.happyDOM.close();
+  }
+});
+
+test("Markdown fenced code Enter rule normalizes aliases and falls back to Plain text", async () => {
+  const { normalizeFenceLanguage } = await import("../dist/index.js");
+  assert.equal(normalizeFenceLanguage("ts"), "typescript");
+  assert.equal(normalizeFenceLanguage("js"), "javascript");
+  assert.equal(normalizeFenceLanguage("py"), "python");
+  assert.equal(normalizeFenceLanguage("sh"), "bash");
+  assert.equal(normalizeFenceLanguage("shell"), "bash");
+  assert.equal(normalizeFenceLanguage(""), "");
+  assert.equal(normalizeFenceLanguage("unknown_xyz"), "");
+
+  const editor = makeEditor();
+  try {
+    // ```ts + Enter -> typescript code_block with caret at offset 0
+    editor.setContent("<p>```ts</p>");
+    selectOffset(editor, 5);
+    assert.equal(editor.commands.run("codeBlock.insertNewline"), true);
+    assert.equal(firstBlock(editor).type, "code_block");
+    assert.equal(firstBlock(editor).attrs["language"], "typescript");
+    assert.equal(
+      editor.getHTML(),
+      '<pre><code class="language-typescript"></code></pre>',
+    );
+    assert.deepEqual(editor.getState().selection, {
+      kind: "text",
+      anchor: { blockId: firstBlock(editor).id ?? "", offset: 0 },
+      focus: { blockId: firstBlock(editor).id ?? "", offset: 0 },
+    });
+
+    // ```unknown + Enter -> falls back to Plain text ("")
+    editor.setContent("<p>```unknown_lang</p>");
+    selectOffset(editor, 15);
+    assert.equal(editor.commands.run("codeBlock.insertNewline"), true);
+    assert.equal(firstBlock(editor).type, "code_block");
+    assert.equal(firstBlock(editor).attrs["language"], "");
+    assert.equal(editor.getHTML(), "<pre><code></code></pre>");
+  } finally {
+    editor.destroy();
+  }
+});

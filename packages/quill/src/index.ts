@@ -105,6 +105,18 @@ export type {
 } from "./plugins/resource-store.js";
 export { createPluginRegistry } from "./plugins/registry.js";
 export type { PluginRegistry } from "./plugins/registry.js";
+export {
+  createToolbarIconElement,
+  DEFAULT_TOOLBAR_ICONS,
+  getToolbarIconPaths,
+  renderToolbarIconSvg,
+  SVG_NS,
+  TOOLBAR_ICON_SVG_ATTRS,
+} from "./plugins/toolbar-icons.js";
+export type {
+  ToolbarIconName,
+  ToolbarIconOverrides,
+} from "./plugins/toolbar-icons.js";
 export type {
   DowncastRule,
   InputRule,

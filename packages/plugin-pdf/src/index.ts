@@ -160,5 +160,13 @@ export const pdf: QuillPluginFactory<PdfPluginConfig> =
           },
         },
       },
+      toolbar: [
+        {
+          command: "pdf.insertEmbed",
+          label: "Insert PDF",
+          icon: "pdf",
+          group: "insert",
+        },
+      ],
     };
   });

@@ -152,6 +152,11 @@ export function mountVideoView(
     unsub();
     drag.destroy();
     stopPosition();
+    try {
+      video.pause();
+    } catch {
+      // Ignore pause errors in non-media environments (e.g. Happy DOM).
+    }
     handle.remove();
     host.replaceChildren();
   };

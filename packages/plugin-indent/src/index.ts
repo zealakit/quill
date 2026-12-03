@@ -267,6 +267,20 @@ export const indent = definePlugin<IndentConfig>((config) => {
       },
     },
     upcast,
+    toolbar: [
+      {
+        command: "indent.increase",
+        label: "Increase indent",
+        icon: "indent",
+        group: "indent",
+      },
+      {
+        command: "indent.decrease",
+        label: "Decrease indent",
+        icon: "outdent",
+        group: "indent",
+      },
+    ],
     downcastAttrs: downcastAttrRules,
     sanitize: {
       tags: ["p", "h1", "h2", "h3", "h4", "h5", "h6"],

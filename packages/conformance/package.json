@@ -43,9 +43,17 @@
   },
   "devDependencies": {
     "@zealakit/quill": "workspace:^",
+    "@zealakit/quill-plugin-audio": "workspace:^",
     "@zealakit/quill-plugin-basic-styles": "workspace:^",
+    "@zealakit/quill-plugin-block-quote": "workspace:^",
+    "@zealakit/quill-plugin-code-block": "workspace:^",
+    "@zealakit/quill-plugin-datagrid": "workspace:^",
     "@zealakit/quill-plugin-history": "workspace:^",
+    "@zealakit/quill-plugin-image": "workspace:^",
     "@zealakit/quill-plugin-paragraph": "workspace:^",
+    "@zealakit/quill-plugin-pdf": "workspace:^",
+    "@zealakit/quill-plugin-table": "workspace:^",
+    "@zealakit/quill-plugin-video": "workspace:^",
     "@zealakit/ui-engine": "^1.0.0-beta.1",
     "happy-dom": "^21.0.4"
   }

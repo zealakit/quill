@@ -512,8 +512,23 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
     return element;
   }
 
+  let lastDoc: QuillNode | null = null;
+  let lastReadOnly = readOnly;
+  let lastFrozen: string | null = null;
+
   function render(document_: QuillNode, frozen?: string | null): void {
-    frozenBlockId = frozen ?? null;
+    const nextFrozen = frozen ?? null;
+    if (
+      document_ === lastDoc &&
+      readOnly === lastReadOnly &&
+      nextFrozen === lastFrozen
+    ) {
+      return;
+    }
+    lastDoc = document_;
+    lastReadOnly = readOnly;
+    lastFrozen = nextFrozen;
+    frozenBlockId = nextFrozen;
     const desired: Node[] = [];
     for (const child of document_.content) {
       desired.push(renderBlock(child));
@@ -552,6 +567,8 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
         entry.nodeViewInstance?.destroy?.();
       }
       rendered.clear();
+      lastDoc = null;
+      lastFrozen = null;
       options.root.replaceChildren();
     },
   };

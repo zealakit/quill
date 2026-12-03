@@ -100,6 +100,20 @@ export const history = definePlugin<HistoryConfig>((config) => {
       },
     },
     keymap,
+    toolbar: [
+      {
+        command: HISTORY_COMMAND_UNDO,
+        label: "Undo",
+        icon: "undo",
+        group: "history",
+      },
+      {
+        command: HISTORY_COMMAND_REDO,
+        label: "Redo",
+        icon: "redo",
+        group: "history",
+      },
+    ],
     setup(context: PluginContext) {
       const instance = createHistory({
         schema: context.schema,

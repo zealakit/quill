@@ -831,11 +831,18 @@ export const image = definePlugin<ImageConfig>((config) => {
               .build(),
           );
         },
-        canRun(state: EditorState): boolean {
+        canRun(state: EditorState, args?: unknown): boolean {
           if (state.readOnly) {
             return false;
           }
-          const nodeId = selectedImageId(state);
+          const rawNodeId =
+            typeof args === "object" && args !== null
+              ? (args as Record<string, unknown>)["nodeId"]
+              : undefined;
+          const nodeId =
+            typeof rawNodeId === "string" && rawNodeId !== ""
+              ? rawNodeId
+              : selectedImageId(state);
           if (nodeId === null) {
             return false;
           }
@@ -870,6 +877,14 @@ export const image = definePlugin<ImageConfig>((config) => {
       });
     },
     upcast: [upcast],
+    toolbar: [
+      {
+        command: "image.insert",
+        label: "Insert image",
+        icon: "image",
+        group: "insert",
+      },
+    ],
     downcast: { [IMAGE_NODE]: downcast },
     sanitize: {
       tags: ["img"],

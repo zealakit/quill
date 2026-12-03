@@ -11,7 +11,9 @@ import {
   shallowRef,
   watch,
 } from "vue";
-import type { ComputedRef, InjectionKey, PropType } from "vue";
+import type { ComputedRef, InjectionKey, PropType, VNodeChild } from "vue";
+import type { ToolbarIconOverrides } from "@zealakit/quill";
+import { QuillToolbarIcon } from "./toolbar-icon.js";
 import { getTopLayer } from "@zealakit/ui-engine";
 import { createRovingFocus } from "@zealakit/ui-engine/keyboard";
 import type { RovingFocusHandle } from "@zealakit/ui-engine/keyboard";
@@ -234,6 +236,14 @@ export const QuillToolbarButton = defineComponent({
       type: String,
       required: true,
     },
+    icon: {
+      type: String,
+      default: undefined,
+    },
+    icons: {
+      type: [Object, Function] as PropType<ToolbarIconOverrides<VNodeChild>>,
+      default: undefined,
+    },
   },
   setup(props, { attrs, slots }) {
     const { editor } = useQuillContext("QuillToolbarButton");
@@ -275,6 +285,7 @@ export const QuillToolbarButton = defineComponent({
         ...(mergedClass === undefined ? {} : { class: mergedClass }),
         ...(nativeButton ? { type: "button" } : { role: "button" }),
         "aria-label": props.label,
+        title: typeof base["title"] === "string" ? base["title"] : props.label,
         "aria-pressed": state.active.value ? "true" : "false",
         "aria-disabled": state.disabled.value ? "true" : "false",
         "data-quill-toolbar-item": "",
@@ -285,10 +296,21 @@ export const QuillToolbarButton = defineComponent({
         onMousedown: handleMouseDown,
         onClick: handleClick,
       };
+      const slotContent = slots.default?.();
+      const content =
+        slotContent !== undefined
+          ? slotContent
+          : props.icon !== undefined
+            ? h(QuillToolbarIcon, {
+                icon: props.icon,
+                ...(props.icons !== undefined ? { icons: props.icons } : {}),
+                fallback: props.label,
+              })
+            : undefined;
       return renderQuillElement(
         nativeButton ? (props.as ?? "button") : props.as,
         elementProps,
-        slots.default?.(),
+        content,
       );
     };
   },

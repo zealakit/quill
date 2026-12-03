@@ -175,6 +175,14 @@ export const blockQuote = definePlugin<BlockQuoteConfig>((config) => {
       },
     },
     inputRules,
+    toolbar: [
+      {
+        command: "blockquote.toggle",
+        label: "Blockquote",
+        icon: "blockquote",
+        group: "block",
+      },
+    ],
     upcast: [upcast],
     downcast: { blockquote: downcast },
     sanitize: { tags: ["blockquote"], attrs: { blockquote: [] } },

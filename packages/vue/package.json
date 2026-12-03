@@ -63,6 +63,7 @@
     "@vue/server-renderer": "^3.5.0",
     "@vue/test-utils": "^2.6.0",
     "@zealakit/quill": "workspace:^",
+    "@zealakit/quill-conformance": "workspace:^",
     "@zealakit/quill-plugin-basic-styles": "workspace:^",
     "@zealakit/quill-plugin-heading": "workspace:^",
     "@zealakit/quill-plugin-paragraph": "workspace:^",

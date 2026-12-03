@@ -176,6 +176,11 @@ export function mountAudioView(
     unsub();
     drag.destroy();
     stopPosition();
+    try {
+      audio.pause();
+    } catch {
+      // Ignore pause errors in non-media environments (e.g. Happy DOM).
+    }
     handle.remove();
     canvas.width = 0;
     canvas.height = 0;

@@ -19,6 +19,8 @@ import type {
 import { getTopLayer } from "@zealakit/ui-engine";
 import { createRovingFocus } from "@zealakit/ui-engine/keyboard";
 import type { RovingFocusHandle } from "@zealakit/ui-engine/keyboard";
+import type { ToolbarIconOverrides } from "@zealakit/quill";
+import { QuillToolbarIcon } from "./toolbar-icon.js";
 import { useQuillContext } from "../context.js";
 import { useQuillCommand } from "../hooks.js";
 import {
@@ -213,6 +215,10 @@ export type QuillToolbarButtonProps = QuillElementProps & {
   readonly args?: unknown;
   /** Required accessible name (icon-only buttons pass it). */
   readonly label: string;
+  /** Canonical toolbar icon key from `@zealakit/quill`. */
+  readonly icon?: string;
+  /** Optional per-icon override map or resolver. */
+  readonly icons?: ToolbarIconOverrides<ReactNode>;
   readonly children?: ReactNode;
 };
 
@@ -229,6 +235,8 @@ export function QuillToolbarButton(props: QuillToolbarButtonProps) {
     command,
     args,
     label,
+    icon,
+    icons,
     children,
     className,
     style,
@@ -280,6 +288,7 @@ export function QuillToolbarButton(props: QuillToolbarButtonProps) {
     ref: mergedRef,
     ...(nativeButton ? { type: "button" } : { role: "button" }),
     "aria-label": label,
+    title: typeof base["title"] === "string" ? base["title"] : label,
     "aria-pressed": state.active ? "true" : "false",
     "aria-disabled": state.disabled ? "true" : "false",
     "data-quill-toolbar-item": "",
@@ -295,10 +304,20 @@ export function QuillToolbarButton(props: QuillToolbarButtonProps) {
   // A toolbar item is a native button unless the caller supplies another element;
   // `renderQuillElement` defaulted to `div`, which is not keyboard/automation
   // addressable as a button and ignored `type="button"`.
+  const content =
+    children !== undefined
+      ? children
+      : icon !== undefined
+        ? createElement(QuillToolbarIcon, {
+            icon,
+            ...(icons !== undefined ? { icons } : {}),
+            fallback: label,
+          })
+        : undefined;
   return renderQuillElement(
     nativeButton ? (as ?? "button") : as,
     elementProps,
-    children,
+    content,
   );
 }
 

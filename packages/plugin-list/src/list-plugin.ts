@@ -162,8 +162,18 @@ export function buildListDefinition(
       attrs: { ul: ["start"], ol: ["start"], li: [] },
     },
     toolbar: [
-      { command: "list.toggleBullet", label: "Bullet list", group: "list" },
-      { command: "list.toggleOrdered", label: "Numbered list", group: "list" },
+      {
+        command: "list.toggleBullet",
+        label: "Bullet list",
+        icon: "bullet-list",
+        group: "list",
+      },
+      {
+        command: "list.toggleOrdered",
+        label: "Numbered list",
+        icon: "ordered-list",
+        group: "list",
+      },
     ],
   };
 }

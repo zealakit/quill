@@ -1,9 +1,16 @@
-import type { Cleanup, Editor } from "@zealakit/quill";
+import type {
+  Cleanup,
+  Editor,
+  ToolbarIconOverrides,
+  ToolbarItemSpec,
+} from "@zealakit/quill";
 import { attachQuillToolbarButton } from "./attach-toolbar-button.js";
 
 export type AttachQuillPluginToolbarOptions = {
   /** Optional `ToolbarItemSpec.group` filter. */
   readonly group?: string;
+  /** Optional per-icon override map or resolver. */
+  readonly icons?: ToolbarIconOverrides<Node | string>;
 };
 
 /**
@@ -28,14 +35,28 @@ export function attachQuillPluginToolbar(
   for (const item of items) {
     const button = doc.createElement("button");
     button.className = "quill-toolbar-button";
-    button.textContent = item.icon ?? item.label;
+    if (item.icon === undefined) {
+      button.textContent = item.label;
+    }
     container.append(button);
     createdButtons.push(button);
+    const itemIcons =
+      typeof options.icons === "function"
+        ? (iconName: string) =>
+            (
+              options.icons as (
+                icon: string,
+                spec?: ToolbarItemSpec,
+              ) => Node | string | undefined
+            )(iconName, item)
+        : options.icons;
     cleanups.push(
       attachQuillToolbarButton(button, editor, {
         command: item.command,
         args: item.args,
         label: item.label,
+        ...(item.icon !== undefined ? { icon: item.icon } : {}),
+        ...(itemIcons !== undefined ? { icons: itemIcons } : {}),
       }),
     );
   }

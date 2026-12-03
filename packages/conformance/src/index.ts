@@ -42,15 +42,56 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { getTopLayer } from "@zealakit/ui-engine";
 import {
+  applyHtmlSource,
+  assertSafeResourceStoreConfig,
   createEditor,
+  createResourceStoreManager,
   createTransaction,
   definePlugin,
   getBlockText,
+  validateHtmlSource,
 } from "@zealakit/quill";
-import type { Editor, QuillNode, Selection } from "@zealakit/quill";
+import type {
+  Editor,
+  QuillNode,
+  ResourceStoreConfig,
+  Selection,
+} from "@zealakit/quill";
+import {
+  audio,
+  createLocalAudioSource,
+  MIN_AUDIO_HEIGHT,
+  MIN_AUDIO_WIDTH,
+  uploadAudioToStore,
+  validateAudioAttrs,
+} from "@zealakit/quill-plugin-audio";
 import { basicStyles } from "@zealakit/quill-plugin-basic-styles";
+import { blockQuote } from "@zealakit/quill-plugin-block-quote";
+import { codeBlock } from "@zealakit/quill-plugin-code-block";
+import { datagrid } from "@zealakit/quill-plugin-datagrid";
 import { history } from "@zealakit/quill-plugin-history";
+import { image, imageUpload } from "@zealakit/quill-plugin-image";
 import { paragraph } from "@zealakit/quill-plugin-paragraph";
+import {
+  exportPdf,
+  pdf,
+  resolvePdfPageSize,
+  uploadPdfToStore,
+} from "@zealakit/quill-plugin-pdf";
+import type {
+  PdfPageFormat,
+  PdfPageOrientation,
+  PdfRuntimeAdapter,
+} from "@zealakit/quill-plugin-pdf";
+import { table } from "@zealakit/quill-plugin-table";
+import {
+  createLocalVideoSource,
+  MIN_VIDEO_HEIGHT,
+  MIN_VIDEO_WIDTH,
+  uploadVideoToStore,
+  validateVideoAttrs,
+  video,
+} from "@zealakit/quill-plugin-video";
 
 /** One mounted adapter instance under test. */
 export type QuillConformanceHarness = {
@@ -599,6 +640,553 @@ export function runQuillConformanceSuite(driver: QuillConformanceDriver): void {
         await harness.destroy();
       }
       audit.restore();
+    }
+  });
+
+  test(`[QL-CONF-6] media layouts, resize bounds, and keyboard navigation (${label})`, async () => {
+    const editor = createEditor({
+      plugins: [
+        paragraph(),
+        basicStyles(),
+        history(),
+        unavailable(),
+        image({ allowDataImage: true, resizable: true }),
+        video(),
+        audio(),
+      ],
+      content: "<p>Intro</p>",
+    });
+    const harness = await driver.mount(editor);
+    try {
+      await harness.settle();
+
+      // Min-dimension clamping on video and audio attrs
+      const clampedVideo = validateVideoAttrs({
+        src: "https://cdn.example.com/clip.mp4",
+        width: 20,
+        height: 10,
+        layout: "wrap",
+        align: "right",
+      });
+      assert.ok(clampedVideo !== null);
+      assert.equal(clampedVideo.width, MIN_VIDEO_WIDTH);
+      assert.equal(clampedVideo.height, MIN_VIDEO_HEIGHT);
+      assert.equal(clampedVideo.layout, "wrap");
+      assert.equal(clampedVideo.align, "right");
+
+      const clampedAudio = validateAudioAttrs({
+        src: "https://cdn.example.com/track.mp3",
+        width: 20,
+        height: 5,
+        layout: "inline",
+      });
+      assert.ok(clampedAudio !== null);
+      assert.equal(clampedAudio.width, MIN_AUDIO_WIDTH);
+      assert.equal(clampedAudio.height, MIN_AUDIO_HEIGHT);
+      assert.equal(clampedAudio.layout, "inline");
+
+      // Insert image, video, and audio and cycle layouts
+      await harness.settle(() => {
+        assert.equal(
+          editor.commands.run("image.insert", {
+            src: "https://cdn.example.com/photo.png",
+            alt: "Photo",
+          }),
+          true,
+        );
+      });
+      const imageNode = editor
+        .getState()
+        .doc.content.find((n) => n.type === "image");
+      const imageId = imageNode?.id;
+      assert.ok(typeof imageId === "string");
+
+      for (const spec of [
+        { layout: "inline" as const, align: undefined },
+        { layout: "wrap" as const, align: "left" as const },
+        { layout: "wrap" as const, align: "right" as const },
+        { layout: "break" as const, align: undefined },
+      ]) {
+        await harness.settle(() => {
+          assert.equal(
+            editor.commands.run("image.setLayout", {
+              nodeId: imageId,
+              layout: spec.layout,
+              ...(spec.align !== undefined ? { align: spec.align } : {}),
+            }),
+            true,
+          );
+        });
+        const imgEl = harness.content.querySelector("img");
+        assert.ok(imgEl !== null);
+        assert.equal(imgEl.getAttribute("data-layout"), spec.layout);
+        if (spec.align !== undefined) {
+          assert.equal(imgEl.getAttribute("data-align"), spec.align);
+        }
+      }
+
+      // Select wrapped image node and verify ArrowDown, ArrowUp, Enter, Backspace
+      await harness.settle(() => {
+        editor.commands.run("image.setLayout", {
+          nodeId: imageId,
+          layout: "wrap",
+          align: "left",
+        });
+        editor.dispatch(
+          createTransaction()
+            .setSelection({ kind: "node", nodeId: imageId })
+            .setMeta({ origin: "api", addToHistory: false })
+            .build(),
+        );
+      });
+      assert.deepEqual(editor.getState().selection, {
+        kind: "node",
+        nodeId: imageId,
+      });
+
+      // ArrowDown moves caret to the trailing paragraph below the wrapped image
+      await harness.settle(() => {
+        harness.content.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "ArrowDown",
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      });
+      const afterDown = editor.getState().selection;
+      assert.equal(afterDown.kind, "text");
+
+      // Re-select image node, ArrowUp moves caret to the Intro paragraph above
+      await harness.settle(() => {
+        editor.dispatch(
+          createTransaction()
+            .setSelection({ kind: "node", nodeId: imageId })
+            .setMeta({ origin: "api", addToHistory: false })
+            .build(),
+        );
+      });
+      await harness.settle(() => {
+        harness.content.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "ArrowUp",
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      });
+      const afterUp = editor.getState().selection;
+      assert.equal(afterUp.kind, "text");
+      if (afterUp.kind === "text") {
+        assert.equal(afterUp.anchor.offset, 5);
+      }
+
+      // Re-select image node, Enter lands in a text block below, Backspace removes image
+      await harness.settle(() => {
+        editor.dispatch(
+          createTransaction()
+            .setSelection({ kind: "node", nodeId: imageId })
+            .setMeta({ origin: "api", addToHistory: false })
+            .build(),
+        );
+      });
+      await harness.settle(() => {
+        harness.content.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "Enter",
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      });
+      assert.equal(editor.getState().selection.kind, "text");
+
+      await harness.settle(() => {
+        editor.dispatch(
+          createTransaction()
+            .setSelection({ kind: "node", nodeId: imageId })
+            .setMeta({ origin: "api", addToHistory: false })
+            .build(),
+        );
+      });
+      await harness.settle(() => {
+        harness.content.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "Backspace",
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      });
+      assert.equal(
+        editor.getState().doc.content.some((n) => n.id === imageId),
+        false,
+        "Backspace removes selected media node",
+      );
+    } finally {
+      await harness.destroy();
+    }
+  });
+
+  test(`[QL-CONF-7] trailing editable paragraph normalization & caret preservation (${label})`, async () => {
+    const editor = createEditor({
+      plugins: [
+        paragraph(),
+        basicStyles(),
+        history(),
+        unavailable(),
+        table(),
+        datagrid(),
+        image({ allowDataImage: true }),
+        video(),
+        audio(),
+        pdf(),
+        codeBlock(),
+        blockQuote(),
+      ],
+      content: "<p>Start</p>",
+    });
+    const harness = await driver.mount(editor);
+    try {
+      await harness.settle();
+
+      const assertTrailingParagraph = (context: string): void => {
+        const blocks = editor.getState().doc.content;
+        const last = blocks[blocks.length - 1];
+        assert.equal(
+          last?.type,
+          "paragraph",
+          `trailing paragraph expected after ${context}`,
+        );
+      };
+
+      // Insert table and verify trailing paragraph exists while caret stays inside table
+      await harness.settle(() => {
+        assert.equal(
+          editor.commands.run("table.insert", {
+            rows: 2,
+            cols: 2,
+            headerRow: true,
+          }),
+          true,
+        );
+      });
+      assertTrailingParagraph("table.insert");
+      const selAfterTable = editor.getState().selection;
+      const lastAfterTable =
+        editor.getState().doc.content[editor.getState().doc.content.length - 1];
+      if (selAfterTable.kind === "text") {
+        assert.notEqual(
+          selAfterTable.anchor.blockId,
+          lastAfterTable?.id,
+          "caret stays inside table instead of jumping to trailing paragraph",
+        );
+      }
+
+      // Insert video, audio, pdf, datagrid, blockquote, code_block
+      await harness.settle(() => {
+        editor.commands.run("media.insertVideo", {
+          src: "https://cdn.example.com/v.mp4",
+        });
+      });
+      assertTrailingParagraph("media.insertVideo");
+
+      await harness.settle(() => {
+        editor.commands.run("media.insertAudio", {
+          src: "https://cdn.example.com/a.mp3",
+        });
+      });
+      assertTrailingParagraph("media.insertAudio");
+
+      await harness.settle(() => {
+        editor.commands.run("pdf.insertEmbed", {
+          src: "https://cdn.example.com/d.pdf",
+        });
+      });
+      assertTrailingParagraph("pdf.insertEmbed");
+
+      await harness.settle(() => {
+        editor.commands.run("datagrid.insert", {
+          rows: [{ a: 1 }],
+          columns: [{ key: "a", header: "A" }],
+        });
+      });
+      assertTrailingParagraph("datagrid.insert");
+
+      // Trailing paragraph should not duplicate on subsequent edits
+      const beforeCount = editor.getState().doc.content.length;
+      const lastBlock =
+        editor.getState().doc.content[editor.getState().doc.content.length - 1];
+      assert.ok(lastBlock?.id !== undefined);
+      await harness.settle(() => {
+        editor.dispatch(
+          createTransaction()
+            .setSelection({
+              kind: "text",
+              anchor: { blockId: lastBlock.id ?? "", offset: 0 },
+              focus: { blockId: lastBlock.id ?? "", offset: 0 },
+            })
+            .setMeta({ origin: "api", addToHistory: false })
+            .build(),
+        );
+      });
+      assert.equal(editor.getState().doc.content.length, beforeCount);
+    } finally {
+      await harness.destroy();
+    }
+  });
+
+  test(`[QL-CONF-8] two-way HTML source sync & malformed HTML safety (${label})`, async () => {
+    const editor = createConformanceEditor("<p>Original text</p>");
+    const harness = await driver.mount(editor);
+    try {
+      await harness.settle();
+      const snapshotHtml = editor.getHTML();
+      assert.equal(snapshotHtml, "<p>Original text</p>");
+
+      // Valid edited HTML with XSS payload -> sanitized and synced to DOM
+      let appliedHtml = "";
+      await harness.settle(() => {
+        const res = applyHtmlSource(
+          editor,
+          "<p>Updated <strong>bold</strong> and <em>italic</em></p><script>alert(1)</script>",
+        );
+        assert.equal(res.ok, true);
+        if (res.ok) {
+          appliedHtml = res.normalizedHtml;
+        }
+      });
+      assert.doesNotMatch(appliedHtml, /<script>/i);
+      assert.match(appliedHtml, /<strong>bold<\/strong>/);
+      assert.match(harness.content.innerHTML, /Updated/);
+
+      // Malformed HTML -> rejected with clear message, document untouched
+      assert.equal(validateHtmlSource("<p>Hello</p extra>").ok, false);
+      const bad = applyHtmlSource(editor, "<p><strong>Broken</p>");
+      assert.equal(bad.ok, false);
+      if (!bad.ok) {
+        assert.match(bad.message, /expected <\/strong> before <\/p>/i);
+      }
+      assert.equal(editor.getHTML(), appliedHtml);
+
+      // Revert back to snapshot
+      await harness.settle(() => {
+        const reverted = applyHtmlSource(editor, snapshotHtml);
+        assert.equal(reverted.ok, true);
+      });
+      assert.equal(editor.getHTML(), "<p>Original text</p>");
+    } finally {
+      await harness.destroy();
+    }
+  });
+
+  test(`[QL-CONF-9] ResourceStore routing, secret guard & local URL teardown (${label})`, async () => {
+    assert.throws(
+      () =>
+        assertSafeResourceStoreConfig({
+          id: "unsafe",
+          type: "aws",
+          label: "Unsafe",
+          secretAccessKey: "raw-secret",
+        } as unknown as ResourceStoreConfig),
+      /raw credential/i,
+    );
+
+    const manager = createResourceStoreManager();
+    const editor = createEditor({
+      plugins: [
+        paragraph(),
+        basicStyles(),
+        history(),
+        unavailable(),
+        image({ allowDataImage: true }),
+        imageUpload({
+          resourceStore: manager,
+          adapter: {
+            upload: async (file) => ({
+              src: `https://fallback.example.com/${file.name}`,
+            }),
+          },
+        }),
+      ],
+      content: "<p>Media</p>",
+    });
+    const harness = await driver.mount(editor);
+    try {
+      await harness.settle();
+
+      // Disconnected -> falls back cleanly
+      const videoFile = new File(["vid"], "clip.mp4", { type: "video/mp4" });
+      const audioFile = new File(["aud"], "song.mp3", { type: "audio/mpeg" });
+      const pdfFile = new File(["%PDF-1.4"], "doc.pdf", {
+        type: "application/pdf",
+      });
+
+      const localVideo = await uploadVideoToStore(videoFile, {
+        resourceStore: manager,
+        createFallbackUrl: () => "blob:https://example.com/v1",
+      });
+      assert.equal(localVideo.source, "local");
+      const localAudio = await uploadAudioToStore(audioFile, {
+        resourceStore: manager,
+        createFallbackUrl: () => "blob:https://example.com/a1",
+      });
+      assert.equal(localAudio.source, "local");
+      const localPdf = await uploadPdfToStore(pdfFile, {
+        resourceStore: manager,
+      });
+      assert.equal(localPdf, null);
+
+      // Verify local source helper revokes object URL cleanly
+      const revoked: string[] = [];
+      const origCreate = URL.createObjectURL;
+      const origRevoke = URL.revokeObjectURL;
+      URL.createObjectURL = () => "blob:https://example.com/temp-obj";
+      URL.revokeObjectURL = (url: string) => {
+        revoked.push(url);
+      };
+      try {
+        const vidSrc = createLocalVideoSource(videoFile);
+        const audSrc = createLocalAudioSource(audioFile);
+        assert.ok(vidSrc !== null && audSrc !== null);
+        vidSrc.revoke();
+        audSrc.revoke();
+        assert.equal(revoked.length, 2);
+      } finally {
+        URL.createObjectURL = origCreate;
+        URL.revokeObjectURL = origRevoke;
+      }
+
+      // Connected -> routes to active store
+      const connected = await manager.connect({
+        id: "aws-conf",
+        type: "aws",
+        label: "AWS S3",
+        config: {
+          id: "aws-conf",
+          type: "aws",
+          label: "AWS S3",
+          endpoint: "https://s3.example.com",
+        },
+        testConnection: async () => ({ ok: true, status: "connected" }),
+        upload: async (file, ctx) => ({
+          url: `https://s3.example.com/${ctx.kind}/${file.name}`,
+        }),
+      });
+      assert.equal(connected, true);
+
+      const remoteVideo = await uploadVideoToStore(videoFile, {
+        resourceStore: manager,
+      });
+      assert.equal(remoteVideo.source, "store");
+      assert.equal(remoteVideo.src, "https://s3.example.com/video/clip.mp4");
+
+      const remoteAudio = await uploadAudioToStore(audioFile, {
+        resourceStore: manager,
+      });
+      assert.equal(remoteAudio.source, "store");
+      assert.equal(remoteAudio.src, "https://s3.example.com/audio/song.mp3");
+
+      const remotePdf = await uploadPdfToStore(pdfFile, {
+        resourceStore: manager,
+      });
+      assert.equal(remotePdf?.url, "https://s3.example.com/pdf/doc.pdf");
+    } finally {
+      await harness.destroy();
+    }
+  });
+
+  test(`[QL-CONF-10] PDF export page formats and isEmbeddedHidden behavior (${label})`, async () => {
+    const editor = createEditor({
+      plugins: [
+        paragraph(),
+        basicStyles(),
+        history(),
+        unavailable(),
+        video(),
+        audio(),
+        pdf(),
+      ],
+      content: [
+        "<p>Report</p>",
+        '<div data-quill-embed="video" data-video-src="https://cdn.example.com/v.mp4" data-video-title="Demo Video"></div>',
+        '<div data-quill-embed="audio" data-audio-src="https://cdn.example.com/a.mp3" data-audio-title="Demo Audio"></div>',
+        '<div data-quill-embed="pdf" data-pdf-src="https://cdn.example.com/d.pdf" data-pdf-title="Demo PDF"></div>',
+      ].join(""),
+    });
+    const harness = await driver.mount(editor);
+    try {
+      await harness.settle();
+      const recordedHtml: string[] = [];
+      const recordedSizes: unknown[] = [];
+
+      const mockRuntime: PdfRuntimeAdapter = {
+        convertPdfToHtml: async () => ({
+          html: "<p>Imported</p>",
+          pageCount: 1,
+          warnings: [],
+        }),
+        convertHtmlToPdfWithReport: async (html, opts) => {
+          recordedHtml.push(html);
+          recordedSizes.push(opts?.pageSize);
+          return {
+            pdfBytes: new Uint8Array([0x25, 0x50, 0x44, 0x46]),
+            pageCount: 1,
+            warnings: [],
+          };
+        },
+      };
+
+      const formats: readonly PdfPageFormat[] = [
+        "A4",
+        "A5",
+        "A3",
+        "Letter",
+        "Legal",
+      ];
+      const orientations: readonly PdfPageOrientation[] = [
+        "portrait",
+        "landscape",
+      ];
+
+      for (const format of formats) {
+        for (const orientation of orientations) {
+          const exported = await exportPdf(editor, {
+            format,
+            orientation,
+            download: false,
+            isEmbeddedHidden: true,
+            runtime: mockRuntime,
+          });
+          assert.ok(exported !== null);
+          assert.equal(exported.format, format);
+          assert.equal(exported.orientation, orientation);
+          assert.deepEqual(recordedSizes.at(-1), resolvePdfPageSize(format));
+          const html = recordedHtml.at(-1) ?? "";
+          const bodyMatch = /<body>([\s\S]*?)<\/body>/i.exec(html);
+          const bodyHtml = bodyMatch?.[1] ?? html;
+          assert.doesNotMatch(bodyHtml, /data-quill-embed=/);
+          assert.doesNotMatch(bodyHtml, /data-pdf-static-embed=/);
+        }
+      }
+
+      // isEmbeddedHidden: false converts embeds to non-interactive static images
+      const withSnapshots = await exportPdf(editor, {
+        format: "A5",
+        orientation: "portrait",
+        download: false,
+        isEmbeddedHidden: false,
+        runtime: mockRuntime,
+      });
+      assert.ok(withSnapshots !== null);
+      const snapshotHtml = recordedHtml.at(-1) ?? "";
+      assert.doesNotMatch(snapshotHtml, /<video\b/i);
+      assert.doesNotMatch(snapshotHtml, /<audio\b/i);
+      assert.match(snapshotHtml, /data-pdf-static-embed="video"/);
+      assert.match(snapshotHtml, /data-pdf-static-embed="audio"/);
+      assert.match(snapshotHtml, /data-pdf-static-embed="pdf"/);
+    } finally {
+      await harness.destroy();
     }
   });
 }
