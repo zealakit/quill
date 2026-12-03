@@ -9,13 +9,19 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@zealakit/datagrid": "^1.0.0-beta.2",
+    "@zealakit/media-audio": "^1.0.0-beta.2",
+    "@zealakit/media-video": "^1.0.0-beta.2",
+    "@zealakit/pdf": "^1.0.0-beta.1",
     "@zealakit/quill": "workspace:^",
     "@zealakit/quill-plugin-alignment": "workspace:^",
+    "@zealakit/quill-plugin-audio": "workspace:^",
     "@zealakit/quill-plugin-autolink": "workspace:^",
     "@zealakit/quill-plugin-basic-styles": "workspace:^",
     "@zealakit/quill-plugin-block-quote": "workspace:^",
     "@zealakit/quill-plugin-clipboard": "workspace:^",
     "@zealakit/quill-plugin-code-block": "workspace:^",
+    "@zealakit/quill-plugin-datagrid": "workspace:^",
     "@zealakit/quill-plugin-font": "workspace:^",
     "@zealakit/quill-plugin-heading": "workspace:^",
     "@zealakit/quill-plugin-history": "workspace:^",
@@ -25,10 +31,13 @@
     "@zealakit/quill-plugin-link": "workspace:^",
     "@zealakit/quill-plugin-list": "workspace:^",
     "@zealakit/quill-plugin-paragraph": "workspace:^",
+    "@zealakit/quill-plugin-pdf": "workspace:^",
     "@zealakit/quill-plugin-placeholder": "workspace:^",
     "@zealakit/quill-plugin-remove-format": "workspace:^",
     "@zealakit/quill-plugin-table": "workspace:^",
-    "@zealakit/quill-react": "workspace:^"
+    "@zealakit/quill-plugin-video": "workspace:^",
+    "@zealakit/quill-react": "workspace:^",
+    "shiki": "^4.6.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.0",

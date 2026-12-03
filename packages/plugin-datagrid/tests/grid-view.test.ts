@@ -179,3 +179,197 @@ test("[Plan04-2] mounts role=grid, commits cell edit as single Quill undo, and d
   }
   assert.equal(getDisposedCount(), 1);
 });
+
+test("[DATAGRID-BACKSPACE-RTL] clears cells right-to-left, bottom-to-top and removes datagrid only when all cells are empty", async () => {
+  const { factory } = createTestGridStoreFactory();
+  const editor = createEditor({
+    plugins: [paragraph(), datagrid({ createStore: factory })],
+    content: "<p>Intro</p>",
+  });
+  editor.commands.run("datagrid.insert", {
+    gridId: "g2",
+    columns: [
+      { id: "c1", header: "C1", width: 100 },
+      { id: "c2", header: "C2", width: 100 },
+    ],
+    rows: [
+      { id: "r1", cells: { c1: "A", c2: "B" } },
+      { id: "r2", cells: { c1: "C", c2: "" } },
+    ],
+  });
+
+  const root = document.createElement("div");
+  document.body.append(root);
+  const view = editor.mount(root);
+  try {
+    const grid = root.querySelector('[role="grid"]');
+    assert.ok(grid !== null);
+
+    // Click (r2, c2) which is empty, then press Backspace -> moves to (r2, c1).
+    const r2c2 = root.querySelector(
+      '[role="gridcell"][data-row-id="r2"][data-col-id="c2"]',
+    );
+    assert.ok(r2c2 !== null);
+    r2c2.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    grid.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Backspace",
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    await new Promise((r) => setTimeout(r, 10));
+    assert.equal(editor.getState().doc.content.length, 3);
+    assert.equal(editor.getState().doc.content[2]?.type, "paragraph");
+
+    // Active cell is now (r2, c1) with value "C"; clear it in non-editing mode.
+    // First exit edit mode with Escape, then press Backspace on (r2, c1), (r1, c2), (r1, c1).
+    grid.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    grid.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Backspace",
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    // Still has (r1, c1) and (r1, c2) non-empty, so datagrid stays.
+    assert.equal(editor.getState().doc.content.length, 3);
+
+    // Clear (r1, c2)
+    grid.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Backspace",
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    assert.equal(editor.getState().doc.content.length, 3);
+
+    // Clear (r1, c1) -> all cells empty -> datagrid is removed!
+    grid.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Backspace",
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    assert.equal(
+      editor.getState().doc.content.some((n) => n.type === "datagrid"),
+      false,
+    );
+    assert.equal(editor.getState().doc.content.length, 2);
+    assert.equal(editor.getHTML(), "<p>Intro</p><p></p>");
+  } finally {
+    view.destroy();
+    root.remove();
+    editor.destroy();
+  }
+});
+
+test("[DATAGRID-SIZING] initializes to 100% container width, locks widths on edits, and shrinks total width when dragging last column inward", async () => {
+  const { factory } = createTestGridStoreFactory();
+  const editor = createEditor({
+    plugins: [paragraph(), datagrid({ createStore: factory })],
+    content: "<p>Doc</p>",
+  });
+  editor.commands.run("datagrid.insert", {
+    gridId: "g-size",
+    columns: [
+      { id: "c1", header: "Col 1" },
+      { id: "c2", header: "Col 2" },
+    ],
+    rows: [{ id: "r1", cells: { c1: "Hello", c2: "World" } }],
+  });
+
+  const root = document.createElement("div");
+  Object.defineProperty(root, "clientWidth", {
+    value: 600,
+    configurable: true,
+  });
+  document.body.append(root);
+  const view = editor.mount(root);
+  try {
+    const embedHost = root.querySelector<HTMLElement>(
+      '[data-quill-embed="datagrid"]',
+    );
+    assert.ok(embedHost !== null);
+    Object.defineProperty(embedHost, "clientWidth", {
+      value: 600,
+      configurable: true,
+    });
+    // Trigger initial RAF measurement if host was attached after mount.
+    await new Promise((r) => setTimeout(r, 30));
+
+    const grid = root.querySelector<HTMLElement>('[role="grid"]');
+    assert.ok(grid !== null);
+    assert.equal(grid.style.width, "600px");
+
+    const headers = Array.from(
+      grid.querySelectorAll<HTMLElement>('[role="columnheader"]'),
+    );
+    assert.equal(headers.length, 2);
+    assert.equal(headers[0]?.style.width, "300px");
+    assert.equal(headers[1]?.style.width, "300px");
+
+    // Typing/deleting text inside a cell does not change column widths.
+    const firstCell = grid.querySelector<HTMLElement>('[role="gridcell"]');
+    assert.ok(firstCell !== null);
+    firstCell.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    const input = grid.querySelector("input");
+    assert.ok(input !== null);
+    input.value = "A very long text value that must not resize columns";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    grid.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    await new Promise((r) => setTimeout(r, 10));
+
+    const updatedHeaders = Array.from(
+      grid.querySelectorAll<HTMLElement>('[role="columnheader"]'),
+    );
+    assert.equal(updatedHeaders[0]?.style.width, "300px");
+    assert.equal(updatedHeaders[1]?.style.width, "300px");
+    assert.equal(grid.style.width, "600px");
+
+    // Dragging the last column border inward (-100px) shrinks it and total grid width.
+    const lastHandle = updatedHeaders[1]?.querySelector<HTMLElement>(
+      '[data-datagrid-col-resize="true"]',
+    );
+    assert.ok(lastHandle !== null && lastHandle !== undefined);
+    lastHandle.dispatchEvent(
+      new MouseEvent("pointerdown", {
+        clientX: 600,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    document.dispatchEvent(
+      new MouseEvent("pointermove", { clientX: 500, bubbles: true }),
+    );
+    document.dispatchEvent(
+      new MouseEvent("pointerup", { clientX: 500, bubbles: true }),
+    );
+    await new Promise((r) => setTimeout(r, 10));
+
+    const finalHeaders = Array.from(
+      grid.querySelectorAll<HTMLElement>('[role="columnheader"]'),
+    );
+    assert.equal(finalHeaders[0]?.style.width, "300px");
+    assert.equal(finalHeaders[1]?.style.width, "200px");
+    assert.equal(grid.style.width, "500px");
+  } finally {
+    view.destroy();
+    root.remove();
+    editor.destroy();
+  }
+});

@@ -167,10 +167,10 @@ export function QuillBubble(props: QuillBubbleProps) {
       element.style.setProperty("left", `${result.x}px`);
     };
     updateRef.current = update;
-    update();
-    const stop = autoUpdate(virtual, element, update);
     element.hidden = false;
     element.dataset.open = "";
+    update();
+    const stop = autoUpdate(virtual, element, update);
     return () => {
       updateRef.current = null;
       stop();

@@ -122,6 +122,18 @@ function offsetAtBoundary(
   node: Node,
   offset: number,
 ): number {
+  if (node !== block && !block.contains(node)) {
+    if (node.nodeType === 1) {
+      const children = (node as HTMLElement).childNodes;
+      if (offset >= children.length) {
+        return inlineUnitsOf(block).reduce(
+          (total, unit) => total + unit.length,
+          0,
+        );
+      }
+    }
+    return 0;
+  }
   let consumed = 0;
   let done = false;
 
@@ -176,7 +188,7 @@ export function domPointToModel(
   offset: number,
 ): Point | null {
   const block = leafBlockOf(root, node, offset);
-  if (block === null) {
+  if (block === null || block.dataset.quillEmbed !== undefined) {
     return null;
   }
   const blockId = block.dataset.quillId;
@@ -329,6 +341,34 @@ export function readModelSelection(root: HTMLElement): Selection | null {
   }
   if (!root.contains(anchorNode) || !root.contains(focusNode)) {
     return null;
+  }
+  if (
+    selection.isCollapsed &&
+    anchorNode.nodeType === 1 &&
+    selection.anchorOffset > 0
+  ) {
+    const container = anchorNode as HTMLElement;
+    const prevChild = container.childNodes[selection.anchorOffset - 1];
+    const nextChild = container.childNodes[selection.anchorOffset];
+    const nextIsEmbedOrTable =
+      nextChild === undefined ||
+      (nextChild.nodeType === 1 &&
+        ((nextChild as HTMLElement).dataset.quillEmbed !== undefined ||
+          (nextChild as HTMLElement).tagName === "TABLE" ||
+          (nextChild as HTMLElement).tagName === "IMG"));
+    if (
+      nextIsEmbedOrTable &&
+      prevChild !== undefined &&
+      prevChild.nodeType === 1 &&
+      isBlockElement(prevChild) &&
+      ((prevChild as HTMLElement).tagName === "IMG" ||
+        (prevChild as HTMLElement).dataset.quillEmbed !== undefined)
+    ) {
+      const nodeId = (prevChild as HTMLElement).dataset.quillId;
+      if (nodeId !== undefined) {
+        return { kind: "node", nodeId };
+      }
+    }
   }
   const anchor = domPointToModel(root, anchorNode, selection.anchorOffset);
   const focus = domPointToModel(root, focusNode, selection.focusOffset);

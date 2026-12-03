@@ -1,6 +1,7 @@
 import type { Cleanup, EmbedContext } from "@zealakit/quill";
 import { createDragSession } from "@zealakit/ui-engine/drag";
 import { autoUpdate } from "@zealakit/ui-engine/position";
+import { MIN_VIDEO_HEIGHT, MIN_VIDEO_WIDTH } from "./video.js";
 import type { VideoEmbedAttrs } from "./video.js";
 
 /**
@@ -14,12 +15,40 @@ export function mountVideoView(
   const doc = host.ownerDocument;
   const wrapper = doc.createElement("div");
   wrapper.dataset.mediaVideo = "true";
+  wrapper.style.setProperty("width", "fit-content");
+  wrapper.style.setProperty("max-width", "100%");
 
   const video = doc.createElement("video");
   video.controls = true;
   video.preload = "metadata";
+  video.style.setProperty("min-width", `${String(MIN_VIDEO_WIDTH)}px`);
+  video.style.setProperty("min-height", `${String(MIN_VIDEO_HEIGHT)}px`);
+  video.style.setProperty("max-width", "100%");
 
   const applyAttrs = (attrs: VideoEmbedAttrs): void => {
+    const layout = attrs.layout ?? "break";
+    host.dataset.layout = layout;
+    host.style.setProperty("width", "fit-content");
+    host.style.setProperty("max-width", layout === "wrap" ? "60%" : "100%");
+    if (layout === "wrap") {
+      host.dataset.align = attrs.align ?? "left";
+      host.style.setProperty("display", "block");
+      host.style.setProperty("float", attrs.align ?? "left");
+      host.style.setProperty("clear", "none");
+      host.style.setProperty("vertical-align", "top");
+    } else if (layout === "inline") {
+      delete host.dataset.align;
+      host.style.setProperty("display", "inline-block");
+      host.style.setProperty("float", "none");
+      host.style.setProperty("clear", "none");
+      host.style.setProperty("vertical-align", "middle");
+    } else {
+      delete host.dataset.align;
+      host.style.setProperty("display", "block");
+      host.style.setProperty("float", "none");
+      host.style.setProperty("clear", "both");
+      host.style.removeProperty("vertical-align");
+    }
     video.setAttribute("src", attrs.src);
     if (attrs.poster !== undefined) {
       video.setAttribute("poster", attrs.poster);
@@ -33,6 +62,8 @@ export function mountVideoView(
     }
     if (attrs.width !== undefined) {
       video.style.setProperty("width", `${String(attrs.width)}px`);
+    } else if (layout === "wrap") {
+      video.style.setProperty("width", "320px");
     } else {
       video.style.removeProperty("width");
     }
@@ -58,12 +89,15 @@ export function mountVideoView(
   const stopPosition = autoUpdate(wrapper, handle, () => {
     const rect = wrapper.getBoundingClientRect();
     handle.style.setProperty("position", "fixed");
+    handle.style.setProperty("z-index", "10");
     handle.style.setProperty("left", `${String(rect.right - 8)}px`);
     handle.style.setProperty("top", `${String(rect.bottom - 8)}px`);
   });
 
   let startWidth = 320;
+  let startHeight = 180;
   let lastWidth = 320;
+  let lastHeight: number | undefined;
   const drag = createDragSession(handle, {
     onStart: () => {
       const rect = wrapper.getBoundingClientRect();
@@ -71,19 +105,40 @@ export function mountVideoView(
         rect.width > 0
           ? rect.width
           : (context.getSnapshot().attrs.width ?? 320);
-      lastWidth = startWidth;
+      startHeight =
+        rect.height > 0
+          ? rect.height
+          : (context.getSnapshot().attrs.height ?? 180);
+      lastWidth = Math.max(MIN_VIDEO_WIDTH, Math.round(startWidth));
+      lastHeight = context.getSnapshot().attrs.height;
     },
     onMove: (moveContext) => {
       if (context.getSnapshot().readOnly) return;
       lastWidth = Math.min(
         4096,
-        Math.max(64, Math.round(startWidth + moveContext.delta.x)),
+        Math.max(MIN_VIDEO_WIDTH, Math.round(startWidth + moveContext.delta.x)),
       );
       video.style.setProperty("width", `${String(lastWidth)}px`);
+      if (
+        Math.abs(moveContext.delta.y) >= 2 ||
+        context.getSnapshot().attrs.height !== undefined
+      ) {
+        lastHeight = Math.min(
+          4096,
+          Math.max(
+            MIN_VIDEO_HEIGHT,
+            Math.round(startHeight + moveContext.delta.y),
+          ),
+        );
+        video.style.setProperty("height", `${String(lastHeight)}px`);
+      }
     },
     onEnd: () => {
       if (!context.getSnapshot().readOnly) {
-        context.update({ width: lastWidth });
+        context.update({
+          width: lastWidth,
+          ...(lastHeight !== undefined ? { height: lastHeight } : {}),
+        });
       }
     },
   });

@@ -24,6 +24,16 @@ export { Quill } from "./components/quill.js";
 export type { QuillProps } from "./components/quill.js";
 export { QuillContent } from "./components/quill-content.js";
 export type { QuillContentProps } from "./components/quill-content.js";
+export { createReactNodeView } from "./node-view.js";
+export type {
+  CreateReactNodeViewOptions,
+  ReactNodeViewProps,
+} from "./node-view.js";
+export {
+  QuillPluginToolbar,
+  useQuillToolbar,
+} from "./components/plugin-toolbar.js";
+export type { QuillPluginToolbarProps } from "./components/plugin-toolbar.js";
 export {
   QuillToolbar,
   QuillToolbarButton,

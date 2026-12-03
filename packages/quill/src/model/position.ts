@@ -127,6 +127,10 @@ export function isTextBlock(node: QuillNode, schema: Schema): boolean {
   );
 }
 
+function blockContentText(block: QuillNode): string {
+  return block.content.length === 0 ? "" : getBlockText(block);
+}
+
 /** Every leaf text block, in document order, with its integer text range. */
 export function collectBlockPositions(
   doc: QuillNode,
@@ -135,7 +139,7 @@ export function collectBlockPositions(
   const positions: BlockPosition[] = [];
   const walk = (node: QuillNode, start: number): void => {
     if (isTextBlock(node, schema)) {
-      const length = getBlockText(node).length;
+      const length = blockContentText(node).length;
       positions.push({
         block: node,
         start: start + 1,
@@ -173,7 +177,7 @@ export function pointToPos(
       { blockId: point.blockId },
     );
   }
-  const text = getBlockText(found.block);
+  const text = blockContentText(found.block);
   return found.start + clampGraphemeOffset(text, point.offset);
 }
 
@@ -200,7 +204,7 @@ export function posToPoint(doc: QuillNode, pos: number, schema: Schema): Point {
       return { blockId, offset: 0 };
     }
     if (target <= candidate.end) {
-      const text = getBlockText(candidate.block);
+      const text = blockContentText(candidate.block);
       return {
         blockId,
         offset: clampGraphemeOffset(text, target - candidate.start),
@@ -212,7 +216,7 @@ export function posToPoint(doc: QuillNode, pos: number, schema: Schema): Point {
   if (blockId === undefined) {
     throw new QuillError(QUILL_ERROR.invalidDocument, "A text block has no id");
   }
-  return { blockId, offset: getBlockText(last.block).length };
+  return { blockId, offset: blockContentText(last.block).length };
 }
 
 /** One inline segment of a text block, in block-relative character offsets. */

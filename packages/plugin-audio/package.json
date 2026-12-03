@@ -57,6 +57,7 @@
   "dependencies": {},
   "peerDependencies": {
     "@zealakit/quill": "^1.0.0-beta.1",
+    "@zealakit/ui-engine": "^1.0.0-beta.1",
     "@zealakit/media-audio": "^1.0.0-beta.2"
   },
   "peerDependenciesMeta": {
@@ -67,6 +68,7 @@
   "devDependencies": {
     "@zealakit/quill": "workspace:^",
     "@zealakit/quill-plugin-paragraph": "workspace:^",
+    "@zealakit/ui-engine": "^1.0.0-beta.1",
     "happy-dom": "^21.0.4"
   }
 }

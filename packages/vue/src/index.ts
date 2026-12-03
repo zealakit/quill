@@ -17,6 +17,15 @@ export type {
 
 export { Quill } from "./components/quill.js";
 export { QuillContent } from "./components/quill-content.js";
+export { createVueNodeView } from "./node-view.js";
+export type {
+  CreateVueNodeViewOptions,
+  VueNodeViewProps,
+} from "./node-view.js";
+export {
+  QuillPluginToolbar,
+  useQuillToolbar,
+} from "./components/plugin-toolbar.js";
 export {
   QuillToolbar,
   QuillToolbarButton,

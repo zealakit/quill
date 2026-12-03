@@ -185,3 +185,121 @@ test("the keymap wires Mod-a and Shift-Enter, and <p>/<br> round-trip", () => {
   assert.equal(getBlockText(block).replace(/\uFFFC/gu, ""), "ab");
   assert.equal(editor.getHTML(), "<p>a<br>b</p>");
 });
+
+test("[TRAILING-PARAGRAPH] ensures a trailing editable paragraph after non-paragraph blocks without hijacking selection or duplicating", () => {
+  const quoteMock = definePlugin(() => ({
+    name: "quote-mock",
+    schema: {
+      nodes: {
+        blockquote: { group: "block", content: "block+" },
+      },
+    },
+    upcast: [{ tag: "blockquote", node: "blockquote" }],
+    downcast: {
+      blockquote: (_node, children) => ({
+        kind: "element",
+        tag: "blockquote",
+        attrs: {},
+        children,
+      }),
+    },
+    sanitize: { tags: ["blockquote"] },
+  }));
+
+  const editor = createEditor({
+    plugins: [paragraph(), tableMock(), quoteMock()],
+    content: "<p>Start</p>",
+  });
+
+  // Dispatching a blockquote as the last block appends a trailing paragraph
+  const quoteNode = createNode("blockquote", {
+    id: "bq_1",
+    content: [
+      createNode("paragraph", {
+        id: "bq_p1",
+        content: [createTextNode("Quoted")],
+      }),
+    ],
+  });
+  editor.dispatch(
+    createTransaction()
+      .replaceDoc(
+        createNode("doc", {
+          id: editor.getState().doc.id ?? "doc",
+          content: [quoteNode],
+        }),
+      )
+      .setMeta({ origin: "command" })
+      .build(),
+  );
+
+  let blocks = editor.getState().doc.content;
+  assert.equal(blocks.length, 2);
+  assert.equal(blocks[0]?.type, "blockquote");
+  assert.equal(blocks[1]?.type, "paragraph");
+
+  // Inserting a table at the end while placing selection inside its cell
+  // appends a trailing paragraph AND keeps caret inside the cell.
+  const cellPara = createNode("paragraph", {
+    id: "cell_p1",
+    content: [createTextNode("Cell")],
+  });
+  const tableNode = createNode("table", {
+    id: "tbl_1",
+    content: [
+      createNode("table_row", {
+        id: "tr_1",
+        content: [
+          createNode("table_cell", {
+            id: "td_1",
+            content: [cellPara],
+          }),
+        ],
+      }),
+    ],
+  });
+
+  editor.dispatch(
+    createTransaction()
+      .replaceDoc(
+        createNode("doc", {
+          id: editor.getState().doc.id ?? "doc",
+          content: [blocks[0] as QuillNode, tableNode],
+        }),
+      )
+      .setSelection({
+        kind: "text",
+        anchor: { blockId: "cell_p1", offset: 4 },
+        focus: { blockId: "cell_p1", offset: 4 },
+      })
+      .setMeta({ origin: "command" })
+      .build(),
+  );
+
+  blocks = editor.getState().doc.content;
+  assert.equal(blocks.length, 3);
+  assert.equal(blocks[1]?.type, "table");
+  assert.equal(blocks[2]?.type, "paragraph");
+  assert.deepEqual(editor.getState().selection, {
+    kind: "text",
+    anchor: { blockId: "cell_p1", offset: 4 },
+    focus: { blockId: "cell_p1", offset: 4 },
+  });
+
+  // Subsequent edits when last node is already a paragraph do not duplicate
+  const tailId = blocks[2]?.id ?? "";
+  editor.dispatch(
+    createTransaction()
+      .setSelection({
+        kind: "text",
+        anchor: { blockId: tailId, offset: 0 },
+        focus: { blockId: tailId, offset: 0 },
+      })
+      .setMeta({ origin: "input" })
+      .build(),
+  );
+  assert.equal(editor.getState().doc.content.length, 3);
+  assert.equal(editor.getState().doc.content[2]?.id, tailId);
+
+  editor.destroy();
+});

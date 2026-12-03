@@ -5,6 +5,8 @@ import { isSafeUrlScheme } from "@zealakit/ui-engine/clipboard";
 export type SanitizeUrlOptions = {
   /** Default `false`: `data:image/*` payloads are refused unless a caller opts in. */
   readonly allowDataImage?: boolean;
+  /** Default `false`: `blob:` object URLs are refused unless a caller opts in. */
+  readonly allowBlob?: boolean;
   /** Default `true` per `[NS9]`; set `false` to reject `//host/...` protocol-relative URLs. */
   readonly allowProtocolRelative?: boolean;
 };
@@ -125,6 +127,12 @@ export function sanitizeUrl(
   const scheme = (match[1] ?? "").toLowerCase();
   if (SAFE_SCHEMES.has(scheme)) {
     return { safe: true, url: cleaned };
+  }
+  if (scheme === "blob") {
+    if (options.allowBlob === true) {
+      return { safe: true, url: cleaned };
+    }
+    return { safe: false, reason: `URL scheme "${scheme}:" is not allowed` };
   }
   if (scheme === "data") {
     // Quill stays stricter than the engine: only raster image payloads, and only

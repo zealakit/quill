@@ -136,7 +136,7 @@ export function mountImageResize(
   style(overlay, "pointer-events", "none");
   style(overlay, "box-sizing", "border-box");
   style(overlay, "outline", "1px solid #2563eb");
-  style(overlay, "z-index", "20");
+  style(overlay, "z-index", "10");
 
   const handles = new Map<Corner, HTMLSpanElement>();
   for (const corner of CORNERS) {

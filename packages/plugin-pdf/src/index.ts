@@ -5,26 +5,60 @@ import {
   definePlugin,
 } from "@zealakit/quill";
 import type { QuillPlugin, QuillPluginFactory } from "@zealakit/quill";
-import { exportEditorToPdf, importPdfToEditor } from "./convert.js";
+import {
+  buildPdfDocumentHtml,
+  exportEditorToPdf,
+  exportPdf,
+  importPdfToEditor,
+  normalizePdfFilename,
+  preparePdfBodyHtml,
+  resolvePdfMargin,
+  resolvePdfPageSize,
+} from "./convert.js";
 import type {
   ExportPdfOptions,
+  ExportPdfResult,
   ImportPdfOptions,
+  PdfConversionFormat,
+  PdfImportMode,
+  PdfMarginPreset,
+  PdfMarginValue,
+  PdfPageFormat,
+  PdfPageOrientation,
   PdfRuntimeAdapter,
 } from "./convert.js";
 import { pdfFromHTML, pdfToHTML, validatePdfAttrs } from "./embed.js";
 import type { PdfEmbedAttrs } from "./embed.js";
-import { mountPdfView } from "./embed-view.js";
+import { defaultFetchPdf, mountPdfView } from "./embed-view.js";
 import type { PdfEmbedRuntime, PdfLoader } from "./embed-view.js";
 
 export type {
   ExportPdfOptions,
+  ExportPdfResult,
   ImportPdfOptions,
+  PdfConversionFormat,
   PdfEmbedAttrs,
   PdfEmbedRuntime,
+  PdfImportMode,
   PdfLoader,
+  PdfMarginPreset,
+  PdfMarginValue,
+  PdfPageFormat,
+  PdfPageOrientation,
   PdfRuntimeAdapter,
 };
-export { exportEditorToPdf, importPdfToEditor, validatePdfAttrs };
+export {
+  buildPdfDocumentHtml,
+  defaultFetchPdf,
+  exportEditorToPdf,
+  exportPdf,
+  importPdfToEditor,
+  normalizePdfFilename,
+  preparePdfBodyHtml,
+  resolvePdfMargin,
+  resolvePdfPageSize,
+  validatePdfAttrs,
+};
 
 export type PdfPluginConfig = {
   readonly embedRuntime?: PdfEmbedRuntime;
@@ -77,13 +111,25 @@ export const pdf: QuillPluginFactory<PdfPluginConfig> =
               id: `pdf_${Math.random().toString(36).slice(2, 8)}`,
               attrs: validated,
             });
-            const pos = ctx.state.doc.content.length;
-            return ctx.dispatch(
-              createTransaction()
-                .replace(pos, pos, [node])
-                .setMeta({ origin: "command" })
-                .build(),
-            );
+            const hasParagraph = ctx.schema.nodes["paragraph"] !== undefined;
+            const trailingId = `pdf_p_${Math.random().toString(36).slice(2, 8)}`;
+            const trailing = hasParagraph
+              ? createNode("paragraph", { id: trailingId, content: [] })
+              : null;
+            const tx = createTransaction()
+              .replaceDoc({
+                ...ctx.state.doc,
+                content:
+                  trailing === null
+                    ? [...ctx.state.doc.content, node]
+                    : [...ctx.state.doc.content, node, trailing],
+              })
+              .setMeta({ origin: "command" });
+            if (trailing !== null) {
+              const point = { blockId: trailingId, offset: 0 };
+              tx.setSelection({ kind: "text", anchor: point, focus: point });
+            }
+            return ctx.dispatch(tx.build());
           },
         },
         "pdf.setPage": {

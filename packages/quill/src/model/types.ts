@@ -50,6 +50,8 @@ export type AttrSpec = {
 export type NodeSpec = {
   /** e.g. "block", "inline", "list_item", "table_part". */
   readonly group?: string;
+  /** Optional default HTML tag for live DOM rendering when no `nodeView` is provided. */
+  readonly tag?: string;
   /** e.g. "block+", "inline*", "table_row+". */
   readonly content?: string;
   /** `"_"` = all, `""` = none, otherwise space-separated mark names. */

@@ -27,6 +27,8 @@ export {
   posToPoint,
   prevGraphemeOffset,
 } from "./model/position.js";
+export { placeBlockAtSelection, uniqueBlockId } from "./model/place-block.js";
+export type { BlockPlacement } from "./model/place-block.js";
 export type { BlockPosition } from "./model/position.js";
 export { createSchema } from "./model/schema.js";
 export type { ContentMatch, FillContext, Schema } from "./model/schema.js";
@@ -89,6 +91,7 @@ export type {
   NodeAttrDowncastRule,
   NodeViewContext,
   NodeViewFactory,
+  NodeViewInstance,
   PasteRule,
   PluginContext,
   PluginDefinition,

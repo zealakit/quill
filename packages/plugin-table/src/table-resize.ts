@@ -177,16 +177,31 @@ export function mountTableResize(
     if (state.readOnly || tableId === null) {
       return;
     }
-    const next = applyColumnWidth(state.doc, tableId, colIndex, width, {
-      min: options.minColumnWidth,
-      max: options.maxColumnWidth,
-    });
-    if (next === null) {
+    const table = findNodeById(state.doc, tableId);
+    if (table === null) {
+      return;
+    }
+    const map = buildTableMap(table);
+    let doc = state.doc;
+    for (let c = 0; c < map.width; c += 1) {
+      const targetWidth =
+        c === colIndex
+          ? width
+          : (colwidthOf(cellsOf(table.content[0])[c]) ?? widthOf(c));
+      const updated = applyColumnWidth(doc, tableId, c, targetWidth, {
+        min: options.minColumnWidth,
+        max: options.maxColumnWidth,
+      });
+      if (updated !== null) {
+        doc = updated;
+      }
+    }
+    if (doc === state.doc) {
       return;
     }
     context.dispatch(
       createTransaction()
-        .replaceDoc(next)
+        .replaceDoc(doc)
         .setMeta({ origin: "command" })
         .build(),
     );
@@ -208,10 +223,44 @@ export function mountTableResize(
     );
   };
 
+  const syncTableWidth = (
+    table: QuillNode,
+    element: HTMLTableElement,
+  ): void => {
+    style(element, "table-layout", "fixed");
+    const map = buildTableMap(table);
+    const firstRowCells = cellsOf(table.content[0]);
+    let total = 0;
+    let allExplicit = map.width > 0;
+    for (let c = 0; c < map.width; c += 1) {
+      const w = colwidthOf(firstRowCells[c]);
+      if (w === null) {
+        allExplicit = false;
+        break;
+      }
+      total += w;
+    }
+    if (allExplicit) {
+      style(element, "width", `${String(total)}px`);
+    } else {
+      element.style.removeProperty("width");
+    }
+  };
+
   const previewColumn = (colIndex: number, width: number): void => {
     const rows = tableElement?.rows;
-    if (rows === undefined) {
+    if (rows === undefined || tableElement === null) {
       return;
+    }
+    style(tableElement, "table-layout", "fixed");
+    let total = 0;
+    const firstRow = rows[0];
+    const colCount = firstRow?.cells.length ?? 0;
+    for (let c = 0; c < colCount; c += 1) {
+      total += c === colIndex ? width : widthOf(c);
+    }
+    if (total > 0) {
+      style(tableElement, "width", `${String(total)}px`);
     }
     for (let index = 0; index < rows.length; index += 1) {
       const cell = rows[index]?.cells[colIndex];
@@ -260,7 +309,7 @@ export function mountTableResize(
     style(element, "cursor", "col-resize");
     style(element, "touch-action", "none");
     style(element, "background", "transparent");
-    style(element, "z-index", "20");
+    style(element, "z-index", "10");
 
     const separator: Separator = {
       colIndex,
@@ -330,6 +379,7 @@ export function mountTableResize(
       return;
     }
     const map = buildTableMap(table);
+    syncTableWidth(table, element);
     if (
       tableId === id &&
       tableElement === element &&

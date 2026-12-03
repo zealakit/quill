@@ -1,7 +1,12 @@
 import { isTextBlock } from "../model/position.js";
 import type { Schema } from "../model/schema.js";
 import type { Mark, QuillNode } from "../model/types.js";
-import type { EmbedRuntimeMeta, NodeViewFactory } from "../plugins/types.js";
+import type {
+  EmbedRuntimeMeta,
+  MarkDowncastRule,
+  NodeViewFactory,
+  NodeViewInstance,
+} from "../plugins/types.js";
 
 export type EmbedHostHandle = {
   readonly update: (node: QuillNode, readOnly: boolean) => void;
@@ -12,6 +17,7 @@ export type ReconcilerOptions = {
   readonly root: HTMLElement;
   readonly schema: Schema;
   readonly nodeViews?: Readonly<Record<string, NodeViewFactory>>;
+  readonly downcastMarks?: Readonly<Record<string, MarkDowncastRule>>;
   readonly embeds?: ReadonlyMap<string, EmbedRuntimeMeta>;
   readonly mountEmbed?: (
     meta: EmbedRuntimeMeta,
@@ -32,9 +38,16 @@ export type Reconciler = {
 type Rendered = {
   readonly element: HTMLElement;
   node: QuillNode;
+  nodeViewInstance?: NodeViewInstance;
   embedHandle?: EmbedHostHandle;
   embedReadOnly?: boolean;
 };
+
+function isNodeViewInstance(
+  value: HTMLElement | NodeViewInstance,
+): value is NodeViewInstance {
+  return "dom" in value;
+}
 
 const BLOCK_TAGS: Readonly<Record<string, string>> = {
   paragraph: "p",
@@ -59,7 +72,7 @@ const MARK_TAGS: Readonly<Record<string, string>> = {
   code: "code",
 };
 
-function tagForBlock(node: QuillNode): string {
+function tagForBlock(node: QuillNode, schema: Schema): string {
   if (node.type === "heading") {
     const level = Number(node.attrs.level ?? 1);
     const clamped = Number.isFinite(level)
@@ -69,6 +82,10 @@ function tagForBlock(node: QuillNode): string {
   }
   if (node.type === "hard_break") {
     return "br";
+  }
+  const specTag = schema.nodes[node.type]?.tag;
+  if (typeof specTag === "string" && specTag !== "") {
+    return specTag;
   }
   return BLOCK_TAGS[node.type] ?? "div";
 }
@@ -99,12 +116,43 @@ function applyImageAttrs(element: HTMLElement, node: QuillNode): void {
       element.removeAttribute(name);
     }
   }
+  const layout = node.attrs["layout"];
+  if (layout === "inline" || layout === "wrap" || layout === "break") {
+    element.dataset.layout = layout;
+    if (layout === "wrap") {
+      const wrapAlign = node.attrs["align"] === "right" ? "right" : "left";
+      element.dataset.align = wrapAlign;
+      element.style.setProperty("display", "block");
+      element.style.setProperty("float", wrapAlign);
+      element.style.setProperty("clear", "none");
+      element.style.setProperty("vertical-align", "top");
+    } else if (layout === "inline") {
+      delete element.dataset.align;
+      element.style.setProperty("display", "inline-block");
+      element.style.setProperty("float", "none");
+      element.style.setProperty("clear", "none");
+      element.style.setProperty("vertical-align", "middle");
+    } else {
+      delete element.dataset.align;
+      element.style.setProperty("display", "block");
+      element.style.setProperty("float", "none");
+      element.style.setProperty("clear", "both");
+      element.style.removeProperty("vertical-align");
+    }
+  } else {
+    delete element.dataset.layout;
+    delete element.dataset.align;
+    element.style.removeProperty("display");
+    element.style.removeProperty("float");
+    element.style.removeProperty("clear");
+    element.style.removeProperty("vertical-align");
+  }
   element.setAttribute("contenteditable", "false");
 }
 
 /** `[Phase2-01]` Block attributes rendered through CSSOM and typed attributes. */
 function applyBlockAttrs(element: HTMLElement, node: QuillNode): void {
-  const align = node.attrs["align"];
+  const align = node.type === "image" ? undefined : node.attrs["align"];
   if (align === "center" || align === "right" || align === "justify") {
     element.style.setProperty("text-align", align);
   } else {
@@ -190,7 +238,9 @@ function reconcileChildren(
 function markElement(
   doc: Document,
   mark: Mark,
+  text: string,
   children: readonly Node[],
+  downcastMarks?: Readonly<Record<string, MarkDowncastRule>>,
 ): HTMLElement {
   if (mark.type === "link") {
     const anchor = doc.createElement("a");
@@ -215,6 +265,20 @@ function markElement(
     span.append(...children);
     return span;
   }
+  const descriptor = downcastMarks?.[mark.type]?.(text, mark) ?? null;
+  if (descriptor !== null) {
+    const element = doc.createElement(descriptor.tag);
+    if (descriptor.attrs !== undefined) {
+      for (const [name, value] of Object.entries(descriptor.attrs)) {
+        if (/^on/i.test(name)) {
+          continue;
+        }
+        element.setAttribute(name, value);
+      }
+    }
+    element.append(...children);
+    return element;
+  }
   const tag = MARK_TAGS[mark.type] ?? "span";
   const element =
     tag === "span" ? doc.createElement("span") : doc.createElement(tag);
@@ -238,13 +302,20 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
 
   function renderInline(node: QuillNode): Node {
     if (node.type === "text") {
-      const text = doc.createTextNode(node.text ?? "");
+      const textValue = node.text ?? "";
+      const text = doc.createTextNode(textValue);
       let current: Node = text;
       const marks = node.marks ?? [];
       for (let index = marks.length - 1; index >= 0; index -= 1) {
         const mark = marks[index];
         if (mark !== undefined) {
-          current = markElement(doc, mark, [current]);
+          current = markElement(
+            doc,
+            mark,
+            textValue,
+            [current],
+            options.downcastMarks,
+          );
         }
       }
       return current;
@@ -316,15 +387,53 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
     }
     const custom = options.nodeViews?.[node.type];
     if (custom !== undefined) {
-      const element = custom(node, { readOnly });
-      if (element !== null) {
-        element.dataset.quillId = id;
-        element.dataset.quillType = node.type;
-        if (id !== "") {
-          rendered.set(id, { element, node });
+      const existingView = id === "" ? undefined : rendered.get(id);
+      if (
+        existingView !== undefined &&
+        existingView.nodeViewInstance !== undefined
+      ) {
+        if (existingView.node === node) {
+          return existingView.element;
         }
-        applyBlockAttrs(element, node);
-        return element;
+        const instance = existingView.nodeViewInstance;
+        if (
+          existingView.node.type === node.type &&
+          instance.update?.(node) === true
+        ) {
+          existingView.node = node;
+          applyBlockAttrs(existingView.element, node);
+          if (
+            instance.contentDOM !== undefined &&
+            instance.contentDOM !== null
+          ) {
+            renderContent(instance.contentDOM, node);
+          }
+          return existingView.element;
+        }
+        instance.destroy?.();
+      }
+      const created = custom(node, { readOnly });
+      if (created !== null) {
+        if (isNodeViewInstance(created)) {
+          const element = created.dom;
+          element.dataset.quillId = id;
+          element.dataset.quillType = node.type;
+          if (id !== "") {
+            rendered.set(id, { element, node, nodeViewInstance: created });
+          }
+          applyBlockAttrs(element, node);
+          if (created.contentDOM !== undefined && created.contentDOM !== null) {
+            renderContent(created.contentDOM, node);
+          }
+          return element;
+        }
+        created.dataset.quillId = id;
+        created.dataset.quillType = node.type;
+        if (id !== "") {
+          rendered.set(id, { element: created, node });
+        }
+        applyBlockAttrs(created, node);
+        return created;
       }
     }
     const embedMeta = options.embeds?.get(node.type);
@@ -370,17 +479,25 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
     if (existing !== undefined && existing.node === node) {
       return existing.element;
     }
-    const tag = tagForBlock(node);
+    if (existing?.nodeViewInstance !== undefined) {
+      existing.nodeViewInstance.destroy?.();
+    }
+    const tag = tagForBlock(node, options.schema);
     // A block whose tag changed (`heading.set`, a level change, a repaired node)
     // needs a fresh element: reusing the old one would render `<p>` for an `<h1>`.
     const reusable =
       existing !== undefined &&
+      existing.nodeViewInstance === undefined &&
       existing.element.tagName.toLowerCase() === tag.toLowerCase();
     const element = reusable ? existing.element : doc.createElement(tag);
     if (!reusable) {
       element.dataset.quillId = id;
       element.dataset.quillType = node.type;
-      if (node.type === "horizontal_rule" || node.type === "image") {
+      if (
+        node.type === "horizontal_rule" ||
+        node.type === "image" ||
+        options.schema.nodes[node.type]?.atom === true
+      ) {
         element.setAttribute("contenteditable", "false");
       }
       if (id !== "") {
@@ -415,6 +532,7 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
     for (const [id, entry] of Array.from(rendered.entries())) {
       if (!live.has(id)) {
         entry.embedHandle?.destroy();
+        entry.nodeViewInstance?.destroy?.();
         rendered.delete(id);
       }
     }
@@ -431,6 +549,7 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
     destroy() {
       for (const entry of rendered.values()) {
         entry.embedHandle?.destroy();
+        entry.nodeViewInstance?.destroy?.();
       }
       rendered.clear();
       options.root.replaceChildren();

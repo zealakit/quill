@@ -103,10 +103,17 @@ export type NodeViewContext = {
   readonly readOnly: boolean;
 };
 
+export type NodeViewInstance = {
+  readonly dom: HTMLElement;
+  readonly contentDOM?: HTMLElement | null;
+  readonly update?: (node: QuillNode) => boolean;
+  readonly destroy?: () => void;
+};
+
 export type NodeViewFactory = (
   node: QuillNode,
   context: NodeViewContext,
-) => HTMLElement | null;
+) => HTMLElement | NodeViewInstance | null;
 
 export type ToolbarItemSpec = {
   readonly command: string;
@@ -151,8 +158,8 @@ export type PluginViewHandle = {
   setSelection(selection: Selection): void;
   /** @returns the caret rectangle, or `null` when the view is detached. */
   caretRect(): DOMRect | null;
-  /** Data HTML for the whole document (`FR-8.9`). */
-  getHTML(): string;
+  /** Data HTML for the whole document (`FR-8.9`), or for a provided document slice. */
+  getHTML(doc?: QuillNode): string;
   /** Sanitizes and upcasts clipboard HTML into a schema-valid document. */
   parseHTML(html: string): QuillNode;
   readClipboard(data: DataTransfer | null): ClipboardPayload;

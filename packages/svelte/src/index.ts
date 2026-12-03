@@ -18,6 +18,12 @@ export type {
 
 export { default as Quill } from "./components/quill.svelte";
 export { default as QuillContent } from "./components/quill-content.svelte";
+export { createSvelteNodeView } from "./node-view.svelte.js";
+export type {
+  CreateSvelteNodeViewOptions,
+  SvelteNodeViewProps,
+} from "./node-view.svelte.js";
+export { default as QuillPluginToolbar } from "./components/quill-plugin-toolbar.svelte";
 export { default as QuillToolbar } from "./components/quill-toolbar.svelte";
 export { default as QuillToolbarGroup } from "./components/quill-toolbar-group.svelte";
 export { default as QuillToolbarButton } from "./components/quill-toolbar-button.svelte";

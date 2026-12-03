@@ -1,9 +1,11 @@
 // Upload progress arrives from the adapter's subscription callbacks, not from a
 // synchronous effect body; the heuristic flags the listener's setState calls.
 // oxlint-disable react/set-state-in-effect
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, ReactElement } from "react";
 import type { QuillNode } from "@zealakit/quill";
+import { createLocalAudioSource } from "@zealakit/quill-plugin-audio";
+import { createLocalVideoSource } from "@zealakit/quill-plugin-video";
 import {
   Quill,
   QuillBubble,
@@ -11,6 +13,7 @@ import {
   QuillDialog,
   QuillMenu,
   QuillMenuItem,
+  QuillPluginToolbar,
   QuillPopover,
   QuillToolbar,
   QuillToolbarButton,
@@ -19,7 +22,22 @@ import {
   useQuillCommand,
   useQuillState,
 } from "@zealakit/quill-react";
+import { findNodeById } from "@zealakit/quill";
+import { exportPdf, importPdfToEditor } from "@zealakit/quill-plugin-pdf";
+import type {
+  PdfConversionFormat,
+  PdfImportMode,
+  PdfMarginPreset,
+  PdfPageFormat,
+  PdfPageOrientation,
+} from "@zealakit/quill-plugin-pdf";
 import { editor } from "./create-example-editor.js";
+import { HtmlPreview } from "./html-preview.js";
+import {
+  loadExamplePdf,
+  registerLocalPdf,
+  SAMPLE_PDF_URL,
+} from "./mock-pdf.js";
 import { subscribeUploadEvents } from "./mock-upload.js";
 
 const COLORS = [
@@ -311,16 +329,710 @@ function ImageControl(): ReactElement {
   );
 }
 
+type LocalMediaControlProps = {
+  readonly icon: string;
+  readonly label: string;
+  readonly urlLabel: string;
+  readonly urlPlaceholder: string;
+  readonly titlePlaceholder: string;
+  readonly accept: string;
+  readonly defaultSrc: string;
+  readonly defaultTitle: string;
+  readonly commandName: "media.insertVideo" | "media.insertAudio";
+  readonly createLocalSource: (file: File) => {
+    readonly src: string;
+    readonly title: string;
+    readonly revoke: () => void;
+  } | null;
+};
+
+function LocalMediaControl(props: LocalMediaControlProps): ReactElement {
+  const [open, setOpen] = useState(false);
+  const [src, setSrc] = useState(props.defaultSrc);
+  const [title, setTitle] = useState(props.defaultTitle);
+  const [error, setError] = useState("");
+  const [stagedLocal, setStagedLocal] = useState<{
+    readonly src: string;
+    readonly title: string;
+    readonly revoke: () => void;
+  } | null>(null);
+  const autoFilledTitleRef = useRef(props.defaultTitle);
+  const stagedLocalRef = useRef(stagedLocal);
+  const insertedRevokersRef = useRef<Array<() => void>>([]);
+
+  useEffect(() => {
+    stagedLocalRef.current = stagedLocal;
+  }, [stagedLocal]);
+
+  useEffect(() => {
+    return () => {
+      stagedLocalRef.current?.revoke();
+      for (const revoke of insertedRevokersRef.current) {
+        revoke();
+      }
+      insertedRevokersRef.current = [];
+    };
+  }, []);
+
+  const discardStagedLocal = (): void => {
+    if (stagedLocal === null) return;
+    stagedLocal.revoke();
+    if (src === stagedLocal.src) {
+      setSrc(props.defaultSrc);
+    }
+    setStagedLocal(null);
+  };
+
+  const handleOpenChange = (nextOpen: boolean): void => {
+    if (!nextOpen) {
+      discardStagedLocal();
+      setError("");
+    }
+    setOpen(nextOpen);
+  };
+
+  const onLocalFile = (event: ChangeEvent<HTMLInputElement>): void => {
+    const file = event.target.files?.[0];
+    if (file === undefined) return;
+    const local = props.createLocalSource(file);
+    if (local === null) {
+      setError("Selected file is empty or has an unsupported media type.");
+      event.target.value = "";
+      return;
+    }
+    stagedLocal?.revoke();
+    setStagedLocal(local);
+    setSrc(local.src);
+    setError("");
+    if (title.trim() === "" || title === autoFilledTitleRef.current) {
+      setTitle(local.title);
+      autoFilledTitleRef.current = local.title;
+    }
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        className="quill-toolbar-trigger"
+        aria-label={props.label}
+        onClick={() => setOpen(true)}
+      >
+        {props.icon}
+      </button>
+      <QuillDialog
+        open={open}
+        onOpenChange={handleOpenChange}
+        aria-label={props.label}
+        className="image-dialog"
+      >
+        <h2>{props.label}</h2>
+        <label className="field">
+          <span>{props.urlLabel}</span>
+          <input
+            type="url"
+            value={src}
+            placeholder={props.urlPlaceholder}
+            onChange={(event) => {
+              if (stagedLocal !== null) {
+                stagedLocal.revoke();
+                setStagedLocal(null);
+              }
+              setError("");
+              setSrc(event.target.value);
+            }}
+          />
+        </label>
+        <label className="field">
+          <span>From computer</span>
+          <input type="file" accept={props.accept} onChange={onLocalFile} />
+        </label>
+        <label className="field">
+          <span>Title (optional)</span>
+          <input
+            type="text"
+            value={title}
+            placeholder={props.titlePlaceholder}
+            onChange={(event) => setTitle(event.target.value)}
+          />
+        </label>
+        {error === "" ? null : <p className="status">{error}</p>}
+        <div className="popover-actions">
+          <button
+            type="button"
+            className="primary"
+            onClick={() => {
+              const targetSrc =
+                stagedLocal !== null ? stagedLocal.src : src.trim();
+              if (targetSrc === "") {
+                setError("Please enter a media URL or choose a local file.");
+                return;
+              }
+              const ok = editor.commands.run(props.commandName, {
+                src: targetSrc,
+                ...(title.trim() === "" ? {} : { title: title.trim() }),
+              });
+              if (!ok) {
+                setError("Unable to insert media: invalid source URL.");
+                return;
+              }
+              if (stagedLocal !== null) {
+                insertedRevokersRef.current.push(stagedLocal.revoke);
+                setStagedLocal(null);
+                setSrc(props.defaultSrc);
+              }
+              setError("");
+              setOpen(false);
+            }}
+          >
+            {props.label}
+          </button>
+          <button type="button" onClick={() => handleOpenChange(false)}>
+            Close
+          </button>
+        </div>
+      </QuillDialog>
+    </>
+  );
+}
+
+function VideoControl(): ReactElement {
+  return (
+    <LocalMediaControl
+      icon="🎬"
+      label="Insert video"
+      urlLabel="Video URL (https://)"
+      urlPlaceholder="https://…/clip.mp4"
+      titlePlaceholder="Video title"
+      accept="video/*"
+      defaultSrc="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
+      defaultTitle="Sample flower video"
+      commandName="media.insertVideo"
+      createLocalSource={createLocalVideoSource}
+    />
+  );
+}
+
+function AudioControl(): ReactElement {
+  return (
+    <LocalMediaControl
+      icon="🔊"
+      label="Insert audio"
+      urlLabel="Audio URL (https://)"
+      urlPlaceholder="https://…/audio.mp3"
+      titlePlaceholder="Audio title"
+      accept="audio/*"
+      defaultSrc="https://interactive-examples.mdn.mozilla.net/media/cc0-audio/t-rex-roar.mp3"
+      defaultTitle="Sample audio clip"
+      commandName="media.insertAudio"
+      createLocalSource={createLocalAudioSource}
+    />
+  );
+}
+
+function ExportPdfControl(): ReactElement {
+  const [open, setOpen] = useState(false);
+  const [format, setFormat] = useState<PdfPageFormat>("A4");
+  const [orientation, setOrientation] =
+    useState<PdfPageOrientation>("portrait");
+  const [margin, setMargin] = useState<PdfMarginPreset>("normal");
+  const [filename, setFilename] = useState("document.pdf");
+  const [isEmbeddedHidden, setIsEmbeddedHidden] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [status, setStatus] = useState("");
+
+  const handleExport = async (): Promise<void> => {
+    setExporting(true);
+    setStatus("");
+    try {
+      const result = await exportPdf(editor, {
+        format,
+        orientation,
+        margin,
+        filename,
+        isEmbeddedHidden,
+        download: true,
+        onError: (err) => {
+          setStatus(err instanceof Error ? err.message : String(err));
+        },
+      });
+      if (result !== null) {
+        setStatus(
+          `Exported ${result.filename} (${String(result.pageCount)} page(s), ${result.format} ${result.orientation}).`,
+        );
+      }
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        className="quill-toolbar-trigger"
+        aria-label="Export PDF"
+        onClick={() => {
+          setStatus("");
+          setOpen(true);
+        }}
+      >
+        ⤓ PDF
+      </button>
+      <QuillDialog
+        open={open}
+        onOpenChange={setOpen}
+        aria-label="Export PDF"
+        className="image-dialog"
+      >
+        <h2>Export PDF</h2>
+        <label className="field">
+          <span>Page format</span>
+          <select
+            value={format}
+            onChange={(event) => setFormat(event.target.value as PdfPageFormat)}
+          >
+            <option value="A4">A4 (210 × 297 mm)</option>
+            <option value="A5">A5 (148 × 210 mm)</option>
+            <option value="A3">A3 (297 × 420 mm)</option>
+            <option value="Letter">Letter (8.5 × 11 in)</option>
+            <option value="Legal">Legal (8.5 × 14 in)</option>
+          </select>
+        </label>
+        <label className="field">
+          <span>Orientation</span>
+          <select
+            value={orientation}
+            onChange={(event) =>
+              setOrientation(event.target.value as PdfPageOrientation)
+            }
+          >
+            <option value="portrait">Portrait</option>
+            <option value="landscape">Landscape</option>
+          </select>
+        </label>
+        <label className="field">
+          <span>Margins</span>
+          <select
+            value={margin}
+            onChange={(event) =>
+              setMargin(event.target.value as PdfMarginPreset)
+            }
+          >
+            <option value="normal">Normal (15mm)</option>
+            <option value="narrow">Narrow (8mm)</option>
+            <option value="wide">Wide (25mm)</option>
+          </select>
+        </label>
+        <label className="field">
+          <span>Filename</span>
+          <input
+            type="text"
+            value={filename}
+            placeholder="document.pdf"
+            onChange={(event) => setFilename(event.target.value)}
+          />
+        </label>
+        <label className="field checkbox-field">
+          <input
+            type="checkbox"
+            checked={isEmbeddedHidden}
+            onChange={(event) => setIsEmbeddedHidden(event.target.checked)}
+          />
+          <span>Hide embedded media (video, audio, PDF)</span>
+        </label>
+        {status === "" ? null : <p className="status">{status}</p>}
+        <div className="popover-actions">
+          <button
+            type="button"
+            className="primary"
+            disabled={exporting}
+            onClick={() => {
+              void handleExport();
+            }}
+          >
+            {exporting ? "Exporting…" : "Export PDF"}
+          </button>
+          <button type="button" onClick={() => setOpen(false)}>
+            Close
+          </button>
+        </div>
+      </QuillDialog>
+    </>
+  );
+}
+
+function PdfControl(): ReactElement {
+  const [open, setOpen] = useState(false);
+  const [src, setSrc] = useState(SAMPLE_PDF_URL);
+  const [title, setTitle] = useState("Sample PDF document");
+  const [page, setPage] = useState("1");
+  const [mode, setMode] = useState<PdfImportMode>("view");
+  const [format, setFormat] = useState<PdfConversionFormat>("html");
+
+  const onFile = async (
+    event: ChangeEvent<HTMLInputElement>,
+  ): Promise<void> => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file === undefined) return;
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (mode === "view") {
+      const localUrl = registerLocalPdf(file.name, bytes);
+      editor.commands.run("pdf.insertEmbed", {
+        src: localUrl,
+        title: file.name,
+        page: 1,
+        zoom: 1,
+      });
+    } else {
+      await importPdfToEditor(editor, bytes, { mode, format });
+    }
+    setOpen(false);
+  };
+
+  const onInsertFromUrl = async (): Promise<void> => {
+    if (src.trim() === "") return;
+    if (mode === "view") {
+      const parsedPage = Number.parseInt(page, 10);
+      editor.commands.run("pdf.insertEmbed", {
+        src: src.trim(),
+        ...(title.trim() === "" ? {} : { title: title.trim() }),
+        page: Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1,
+        zoom: 1,
+      });
+    } else {
+      const controller = new AbortController();
+      const bytes = await loadExamplePdf(src.trim(), controller.signal);
+      await importPdfToEditor(editor, bytes, { mode, format });
+    }
+    setOpen(false);
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        className="quill-toolbar-trigger"
+        aria-label="Insert PDF"
+        onClick={() => setOpen(true)}
+      >
+        📄
+      </button>
+      <QuillDialog
+        open={open}
+        onOpenChange={setOpen}
+        aria-label="Insert PDF"
+        className="image-dialog"
+      >
+        <h2>Import or embed PDF</h2>
+        <label className="field">
+          <span>Mode</span>
+          <select
+            value={mode}
+            onChange={(event) => setMode(event.target.value as PdfImportMode)}
+          >
+            <option value="view">Embed PDF viewer (view)</option>
+            <option value="insert-content">
+              Insert extracted content at caret (insert-content)
+            </option>
+            <option value="replace-content">
+              Replace document content (replace-content)
+            </option>
+          </select>
+        </label>
+        {mode !== "view" ? (
+          <label className="field">
+            <span>Conversion format</span>
+            <select
+              value={format}
+              onChange={(event) =>
+                setFormat(event.target.value as PdfConversionFormat)
+              }
+            >
+              <option value="html">HTML</option>
+              <option value="markdown">Markdown</option>
+              <option value="latex">LaTeX</option>
+            </select>
+          </label>
+        ) : null}
+        <label className="field">
+          <span>Upload a local PDF file</span>
+          <input
+            type="file"
+            accept="application/pdf"
+            onChange={(event) => {
+              void onFile(event);
+            }}
+          />
+        </label>
+        <label className="field">
+          <span>Or PDF URL (https://)</span>
+          <input
+            type="url"
+            value={src}
+            placeholder="https://…/document.pdf"
+            onChange={(event) => setSrc(event.target.value)}
+          />
+        </label>
+        {mode === "view" ? (
+          <>
+            <label className="field">
+              <span>Title (optional)</span>
+              <input
+                type="text"
+                value={title}
+                placeholder="Document title"
+                onChange={(event) => setTitle(event.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span>Initial page</span>
+              <input
+                type="number"
+                min={1}
+                value={page}
+                onChange={(event) => setPage(event.target.value)}
+              />
+            </label>
+          </>
+        ) : null}
+        <div className="popover-actions">
+          <button
+            type="button"
+            className="primary"
+            onClick={() => {
+              void onInsertFromUrl();
+            }}
+          >
+            {mode === "view"
+              ? "Insert PDF"
+              : mode === "insert-content"
+                ? "Insert Content"
+                : "Replace Content"}
+          </button>
+          <button type="button" onClick={() => setOpen(false)}>
+            Close
+          </button>
+        </div>
+      </QuillDialog>
+    </>
+  );
+}
+
+function DatagridControl(): ReactElement {
+  return (
+    <QuillMenu
+      trigger={
+        <button
+          type="button"
+          className="quill-toolbar-trigger"
+          aria-label="Insert Data Grid"
+        >
+          ⊞
+        </button>
+      }
+      label="Insert Data Grid"
+    >
+      <QuillMenuItem command="datagrid.insert">
+        Insert blank 2 × 2 Data Grid
+      </QuillMenuItem>
+      <QuillMenuItem
+        command="datagrid.insert"
+        args={{
+          columns: [
+            { id: "pkg", header: "Package", width: 160 },
+            { id: "version", header: "Version", width: 120 },
+            { id: "status", header: "Status", width: 120 },
+          ],
+          rows: [
+            {
+              id: "r1",
+              cells: {
+                pkg: "@zealakit/quill",
+                version: "1.0.0-beta.1",
+                status: "Ready",
+              },
+            },
+            {
+              id: "r2",
+              cells: {
+                pkg: "@zealakit/datagrid",
+                version: "1.0.0-beta.2",
+                status: "Ready",
+              },
+            },
+            {
+              id: "r3",
+              cells: {
+                pkg: "@zealakit/ui-engine",
+                version: "1.0.0-beta.1",
+                status: "Ready",
+              },
+            },
+          ],
+        }}
+      >
+        Insert sample 3 × 3 Data Grid
+      </QuillMenuItem>
+    </QuillMenu>
+  );
+}
+
+function extractText(node: QuillNode): string {
+  if (typeof node.text === "string") return node.text;
+  return node.content.map(extractText).join(" ");
+}
+
+function countWords(text: string): number {
+  const trimmed = text.trim();
+  return trimmed === "" ? 0 : trimmed.split(/\s+/).length;
+}
+
+function StatusBar(): ReactElement {
+  const selectionKind = useQuillState(editor, (state) => state.selection.kind);
+  const readOnly = useQuillState(editor, (state) => state.readOnly);
+  useQuillState(editor, (state) => state.version);
+  const text = extractText(editor.getJSON().doc);
+  const words = countWords(text);
+
+  return (
+    <div className="status-bar" aria-live="polite">
+      <span>
+        {words} {words === 1 ? "word" : "words"} · {text.length} chars
+      </span>
+      <span>
+        Selection: <code>{selectionKind}</code> ·{" "}
+        {readOnly ? "Read-only" : "Editable"}
+      </span>
+    </div>
+  );
+}
+
 function Inspector(): ReactElement {
   const version = useQuillState(editor, (state) => state.version);
   return (
     <section className="inspector" data-revision={version}>
       <h2>Live output</h2>
       <h3>HTML</h3>
-      <pre>{editor.getHTML()}</pre>
+      <HtmlPreview html={editor.getHTML()} revision={version} />
       <h3>JSON</h3>
       <pre>{JSON.stringify(editor.getJSON(), null, 2)}</pre>
     </section>
+  );
+}
+
+function MediaLayoutGroup(): ReactElement | null {
+  const selectedMedia = useQuillState(editor, (state) => {
+    if (state.selection.kind !== "node") {
+      return null;
+    }
+    const node = findNodeById(state.doc, state.selection.nodeId);
+    if (
+      node === null ||
+      (node.type !== "image" && node.type !== "video" && node.type !== "audio")
+    ) {
+      return null;
+    }
+    const layout =
+      node.attrs["layout"] === "inline" ||
+      node.attrs["layout"] === "wrap" ||
+      node.attrs["layout"] === "break"
+        ? node.attrs["layout"]
+        : "break";
+    const align =
+      layout === "wrap"
+        ? node.attrs["align"] === "right"
+          ? "right"
+          : "left"
+        : null;
+    return {
+      id: node.id ?? "",
+      type: node.type,
+      layout,
+      align,
+    };
+  });
+
+  if (selectedMedia === null) {
+    return null;
+  }
+
+  const command =
+    selectedMedia.type === "image"
+      ? "image.setLayout"
+      : selectedMedia.type === "video"
+        ? "media.setVideoLayout"
+        : "media.setAudioLayout";
+
+  return (
+    <>
+      <QuillToolbarSeparator />
+      <QuillToolbarGroup aria-label="Media layout">
+        <button
+          type="button"
+          className="quill-toolbar-button"
+          data-active={selectedMedia.layout === "inline" ? "true" : undefined}
+          onClick={() =>
+            editor.commands.run(command, {
+              nodeId: selectedMedia.id,
+              layout: "inline",
+            })
+          }
+        >
+          Inline
+        </button>
+        <button
+          type="button"
+          className="quill-toolbar-button"
+          data-active={
+            selectedMedia.layout === "wrap" && selectedMedia.align === "left"
+              ? "true"
+              : undefined
+          }
+          onClick={() =>
+            editor.commands.run(command, {
+              nodeId: selectedMedia.id,
+              layout: "wrap",
+              align: "left",
+            })
+          }
+        >
+          Wrap L
+        </button>
+        <button
+          type="button"
+          className="quill-toolbar-button"
+          data-active={
+            selectedMedia.layout === "wrap" && selectedMedia.align === "right"
+              ? "true"
+              : undefined
+          }
+          onClick={() =>
+            editor.commands.run(command, {
+              nodeId: selectedMedia.id,
+              layout: "wrap",
+              align: "right",
+            })
+          }
+        >
+          Wrap R
+        </button>
+        <button
+          type="button"
+          className="quill-toolbar-button"
+          data-active={selectedMedia.layout === "break" ? "true" : undefined}
+          onClick={() =>
+            editor.commands.run(command, {
+              nodeId: selectedMedia.id,
+              layout: "break",
+            })
+          }
+        >
+          Break
+        </button>
+      </QuillToolbarGroup>
+    </>
   );
 }
 
@@ -445,7 +1157,7 @@ function Toolbar(): ReactElement {
         </QuillToolbarButton>
       </QuillToolbarGroup>
       <QuillToolbarSeparator />
-      <QuillToolbarGroup aria-label="Lists, links, images and tables">
+      <QuillToolbarGroup aria-label="Lists, links, embeds and tables">
         <QuillToolbarButton command="list.toggleBullet" label="Bullet list">
           ••
         </QuillToolbarButton>
@@ -454,6 +1166,11 @@ function Toolbar(): ReactElement {
         </QuillToolbarButton>
         <LinkControl />
         <ImageControl />
+        <VideoControl />
+        <AudioControl />
+        <PdfControl />
+        <ExportPdfControl />
+        <DatagridControl />
         <QuillMenu
           trigger={
             <button
@@ -496,6 +1213,8 @@ function Toolbar(): ReactElement {
       <QuillToolbarGroup aria-label="Document">
         <ReadOnlyToggle />
       </QuillToolbarGroup>
+      <QuillPluginToolbar group="custom" aria-label="Custom plugins" />
+      <MediaLayoutGroup />
     </QuillToolbar>
   );
 }
@@ -527,21 +1246,39 @@ export function App(): ReactElement {
       <header className="intro">
         <h1>Zealakit Quill — React</h1>
         <p>
-          Base Components, engine-backed popovers, dialogs and menus, and every
-          MVP plugin in one runnable editor.
+          Full-featured React editor with every Quill plugin (formatting, lists,
+          tables, image upload, video, audio, PDF previews, and embedded Data
+          Grids) on <code>@zealakit/ui-engine</code>.
         </p>
       </header>
       <Quill instance={editor}>
         <Toolbar />
         <TableContextMenu />
         <QuillBubble>
-          <QuillToolbarButton command="bold.toggle" label="Bold" />
-          <QuillToolbarButton command="italic.toggle" label="Italic" />
-          <QuillToolbarButton command="underline.toggle" label="Underline" />
-          <QuillToolbarButton command="strike.toggle" label="Strikethrough" />
-          <QuillToolbarButton command="code.toggle" label="Inline code" />
+          <QuillToolbarButton command="bold.toggle" label="Bold">
+            <strong>B</strong>
+          </QuillToolbarButton>
+          <QuillToolbarButton command="italic.toggle" label="Italic">
+            <em>I</em>
+          </QuillToolbarButton>
+          <QuillToolbarButton command="underline.toggle" label="Underline">
+            <u>U</u>
+          </QuillToolbarButton>
+          <QuillToolbarButton command="strike.toggle" label="Strikethrough">
+            <s>S</s>
+          </QuillToolbarButton>
+          <QuillToolbarButton command="code.toggle" label="Inline code">
+            {"<>"}
+          </QuillToolbarButton>
+          <QuillToolbarButton
+            command="removeFormat.clear"
+            label="Clear formatting"
+          >
+            ⌫
+          </QuillToolbarButton>
         </QuillBubble>
         <QuillContent placeholder="Start writing…" />
+        <StatusBar />
       </Quill>
       <Inspector />
     </main>

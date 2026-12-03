@@ -514,3 +514,85 @@ test("[EX-1] top-level indentation never adds empty paragraphs to the document",
   });
   assert.equal(docOutline(editor), "p(first),p(second)");
 });
+
+test("[LIST-EXIT] pressing Enter twice at the end of a bullet list exits into an empty paragraph in place without reordering prior blocks", () => {
+  const heading = definePlugin(() => ({
+    name: "heading",
+    schema: {
+      nodes: {
+        heading: {
+          group: "block",
+          content: "inline*",
+          marks: "_",
+          attrs: { level: { default: 2 } },
+        },
+      },
+    },
+    upcast: [{ tag: "h2", node: "heading", attrs: () => ({ level: 2 }) }],
+    downcast: {
+      heading: (_node, children) => ({
+        kind: "element",
+        tag: "h2",
+        attrs: {},
+        children,
+      }),
+    },
+    sanitize: { tags: ["h2"], attrs: { h2: [] } },
+  }));
+  const blockQuote = definePlugin(() => ({
+    name: "blockQuote",
+    schema: {
+      nodes: {
+        blockquote: { group: "block", content: "block+" },
+      },
+    },
+    upcast: [{ tag: "blockquote", node: "blockquote" }],
+    downcast: {
+      blockquote: (_node, children) => ({
+        kind: "element",
+        tag: "blockquote",
+        attrs: {},
+        children,
+      }),
+    },
+    sanitize: { tags: ["blockquote"], attrs: { blockquote: [] } },
+  }));
+
+  const editor = createEditor({
+    plugins: [paragraph(), heading(), blockQuote(), list()],
+    content: `<h2>Zealakit Quill</h2><p>Intro paragraph</p><ul><li>One</li><li>Two</li><li>Three</li></ul><blockquote><p>Quote</p></blockquote>`,
+  });
+
+  const thirdItem = blockWithText(editor, "Three");
+  select(editor, thirdItem, thirdItem.text.length);
+
+  assert.equal(editor.commands.run("list.enter"), true);
+  assert.deepEqual(
+    editor.getJSON().doc.content.map((n) => `${n.type}:${n.content.length}`),
+    ["heading:1", "paragraph:1", "bullet_list:4", "blockquote:1"],
+  );
+
+  assert.equal(editor.commands.run("list.enter"), true);
+  const topLevel = editor.getJSON().doc.content;
+  assert.deepEqual(
+    topLevel.map((n) => `${n.type}:${n.content.length}`),
+    [
+      "heading:1",
+      "paragraph:1",
+      "bullet_list:3",
+      "paragraph:0",
+      "blockquote:1",
+    ],
+  );
+  const intro = topLevel[1];
+  assert.ok(intro !== undefined);
+  assert.equal(getBlockText(intro), "Intro paragraph");
+  const lifted = topLevel[3];
+  assert.ok(lifted !== undefined);
+  const selection = editor.getState().selection;
+  assert.equal(selection.kind, "text");
+  if (selection.kind === "text") {
+    assert.equal(selection.anchor.blockId, lifted.id);
+    assert.equal(selection.anchor.offset, 0);
+  }
+});

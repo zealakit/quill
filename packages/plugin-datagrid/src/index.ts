@@ -60,6 +60,8 @@ export const datagrid: QuillPluginFactory<DatagridPluginConfig> =
       ...config.limits,
     };
 
+    let removeGridFn: ((nodeId: string) => void) | undefined;
+
     const embedPlugin: QuillPlugin = defineEmbed<DatagridEmbedAttrs>({
       kind: "datagrid",
       label: "Data grid",
@@ -68,8 +70,11 @@ export const datagrid: QuillPluginFactory<DatagridPluginConfig> =
       toHTML: datagridToHTML,
       fromHTML: (el) => datagridFromHTML(el, limits),
       mount(host, context): Cleanup {
+        const onRemove = (nodeId: string): void => {
+          removeGridFn?.(nodeId);
+        };
         if (config.createStore !== undefined) {
-          return mountDatagridView(host, context, config.createStore);
+          return mountDatagridView(host, context, config.createStore, onRemove);
         }
         let innerCleanup: Cleanup | null = null;
         let cancelled = false;
@@ -80,6 +85,7 @@ export const datagrid: QuillPluginFactory<DatagridPluginConfig> =
                 host,
                 context,
                 mod.createGridStore,
+                onRemove,
               );
             }
           })
@@ -96,7 +102,84 @@ export const datagrid: QuillPluginFactory<DatagridPluginConfig> =
     return {
       ...embedPlugin.definition,
       name: "datagrid",
+      mount(viewCtx) {
+        removeGridFn = (nodeId) => {
+          const state = viewCtx.getState();
+          if (state.readOnly) {
+            return;
+          }
+          const remaining = state.doc.content.filter(
+            (child) => child.id !== nodeId,
+          );
+          if (remaining.length === state.doc.content.length) {
+            return;
+          }
+          const fallbackId = `dg_p_${Math.random().toString(36).slice(2, 8)}`;
+          const nextContent =
+            remaining.length > 0
+              ? remaining
+              : [
+                  viewCtx.schema.nodes["paragraph"] !== undefined
+                    ? createNode("paragraph", { id: fallbackId, content: [] })
+                    : viewCtx.schema.defaultBlock(() => fallbackId),
+                ];
+          const firstId = nextContent[0]?.id;
+          const tx = createTransaction()
+            .replaceDoc({ ...state.doc, content: nextContent })
+            .setMeta({ origin: "command" });
+          if (firstId !== undefined) {
+            const point = { blockId: firstId, offset: 0 };
+            tx.setSelection({ kind: "text", anchor: point, focus: point });
+          }
+          viewCtx.dispatch(tx.build());
+        };
+        return () => {
+          removeGridFn = undefined;
+        };
+      },
       commands: {
+        "datagrid.remove": {
+          canRun: (state) => !state.readOnly,
+          run: (ctx, args) => {
+            const rawId =
+              typeof args === "object" && args !== null && "nodeId" in args
+                ? (args as { readonly nodeId?: unknown }).nodeId
+                : undefined;
+            const nodeId =
+              typeof rawId === "string"
+                ? rawId
+                : ctx.state.selection.kind === "node"
+                  ? ctx.state.selection.nodeId
+                  : null;
+            if (nodeId === null || ctx.state.readOnly) {
+              return false;
+            }
+            const remaining = ctx.state.doc.content.filter(
+              (child) => child.id !== nodeId,
+            );
+            if (remaining.length === ctx.state.doc.content.length) {
+              return false;
+            }
+            const fallbackId = `dg_p_${Math.random().toString(36).slice(2, 8)}`;
+            const nextContent =
+              remaining.length > 0
+                ? remaining
+                : [
+                    ctx.schema.nodes["paragraph"] !== undefined
+                      ? createNode("paragraph", { id: fallbackId, content: [] })
+                      : ctx.schema.defaultBlock(() => fallbackId),
+                  ];
+            const firstId = nextContent[0]?.id;
+            const tx = createTransaction()
+              .replaceDoc({ ...ctx.state.doc, content: nextContent })
+              .setMeta({ origin: "command" });
+            if (firstId !== undefined) {
+              const point = { blockId: firstId, offset: 0 };
+              tx.setSelection({ kind: "text", anchor: point, focus: point });
+            }
+            return ctx.dispatch(tx.build());
+          },
+        },
         "datagrid.insert": {
           canRun: (state) => !state.readOnly,
           run: (ctx, args) => {
@@ -114,10 +197,12 @@ export const datagrid: QuillPluginFactory<DatagridPluginConfig> =
               id: `dg_${Math.random().toString(36).slice(2, 8)}`,
               attrs: validated,
             });
-            const pos = ctx.state.doc.content.length;
             return ctx.dispatch(
               createTransaction()
-                .replace(pos, pos, [node])
+                .replaceDoc({
+                  ...ctx.state.doc,
+                  content: [...ctx.state.doc.content, node],
+                })
                 .setMeta({ origin: "command" })
                 .build(),
             );

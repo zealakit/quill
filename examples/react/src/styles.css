@@ -37,6 +37,8 @@ body {
 
 .quill {
   position: relative;
+  max-width: 100%;
+  min-width: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -50,7 +52,7 @@ body {
 .quill-toolbar {
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: 30;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -143,6 +145,10 @@ body {
 }
 
 .quill-content {
+  display: flow-root;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
   min-height: 260px;
   padding: 20px 22px 28px;
   outline: none;
@@ -194,8 +200,9 @@ body {
 }
 
 .quill-content table {
-  width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
   margin: 12px 0;
 }
 
@@ -350,7 +357,16 @@ body {
   background: #0f172a;
   color: #e2e8f0;
   font-size: 12px;
+  line-height: 1.55;
   white-space: pre-wrap;
+}
+
+.inspector pre.shiki-preview {
+  white-space: pre;
+  tab-size: 2;
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    "Courier New", monospace;
 }
 
 @media (width <= 640px) {
@@ -374,11 +390,6 @@ body {
   min-height: 1.5em;
 }
 
-.quill-content table {
-  border-collapse: collapse;
-  width: 100%;
-}
-
 .quill-content td,
 .quill-content th {
   border: 1px solid var(--border);
@@ -388,7 +399,7 @@ body {
 
 .quill-bubble {
   position: fixed;
-  z-index: 20;
+  z-index: 40;
   display: flex;
   gap: 4px;
   padding: 4px;
@@ -396,6 +407,10 @@ body {
   border-radius: 8px;
   background: #ffffff;
   box-shadow: 0 6px 20px rgb(0 0 0 / 12%);
+}
+
+.quill-bubble[hidden] {
+  display: none;
 }
 
 [data-quill-image-resize] {
@@ -420,4 +435,119 @@ body {
 .quill-toolbar button[aria-disabled="true"],
 .quill-bubble button[aria-disabled="true"] {
   opacity: 0.45;
+}
+
+.status-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+  background: #f8fafc;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.quill-content [data-quill-embed] {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 12px 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fafafa;
+}
+
+.quill-content [data-quill-embed="video"],
+.quill-content [data-quill-embed="audio"] {
+  width: fit-content;
+  max-width: 100%;
+  position: relative;
+}
+
+.quill-content video,
+.quill-content audio {
+  display: block;
+  max-width: 100%;
+  position: relative;
+  z-index: 1;
+}
+
+.quill-content video {
+  min-width: 240px;
+  min-height: 135px;
+}
+
+.quill-content audio {
+  min-width: 260px;
+  min-height: 40px;
+}
+
+.quill-content img[data-layout="inline"],
+.quill-content [data-quill-embed="video"][data-layout="inline"],
+.quill-content [data-quill-embed="audio"][data-layout="inline"] {
+  display: inline-block;
+  vertical-align: middle;
+  float: none;
+  clear: none;
+  margin: 2px 6px;
+}
+
+.quill-content p:has(+ [data-layout="inline"]),
+.quill-content [data-layout="inline"] + p {
+  display: inline;
+}
+
+.quill-content img[data-layout="wrap"],
+.quill-content [data-quill-embed="video"][data-layout="wrap"],
+.quill-content [data-quill-embed="audio"][data-layout="wrap"] {
+  display: block;
+  float: left;
+  clear: none;
+  margin: 4px 16px 8px 0;
+  max-width: 60%;
+}
+
+.quill-content img[data-layout="wrap"][data-align="right"],
+.quill-content
+  [data-quill-embed="video"][data-layout="wrap"][data-align="right"],
+.quill-content
+  [data-quill-embed="audio"][data-layout="wrap"][data-align="right"] {
+  float: right;
+  margin: 4px 0 8px 16px;
+}
+
+.quill-content img[data-layout="break"],
+.quill-content [data-quill-embed="video"][data-layout="break"],
+.quill-content [data-quill-embed="audio"][data-layout="break"] {
+  display: block;
+  float: none;
+  clear: both;
+  margin: 12px 0;
+}
+
+.quill-content [data-pdf-status] {
+  margin: 8px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.quill-content [data-pdf-status][data-state="error"] {
+  color: var(--danger);
+}
+
+.quill-content [data-pdf-status][hidden] {
+  display: none;
+}
+
+.checkbox-field {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.checkbox-field input[type="checkbox"] {
+  width: auto;
+  margin: 0;
 }

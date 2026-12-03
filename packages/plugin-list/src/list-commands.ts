@@ -223,7 +223,19 @@ function runEnter(context: CommandContext): boolean {
     isBlankTextBlock(listContext.block, schema)
   ) {
     const next = outdentItem(state.doc, listContext, ids);
-    return next === null ? false : applyDocument(context, next);
+    if (next === null) {
+      return false;
+    }
+    const liftedId = listContext.block.id;
+    const liftedPoint =
+      liftedId === undefined ? undefined : { blockId: liftedId, offset: 0 };
+    return applyDocument(
+      context,
+      next,
+      liftedPoint === undefined
+        ? undefined
+        : { kind: "text", anchor: liftedPoint, focus: liftedPoint },
+    );
   }
   const result = splitListItem(
     state.doc,

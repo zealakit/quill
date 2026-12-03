@@ -16,6 +16,8 @@ import {
   createTextNode,
   findNodeById,
   getBlockText,
+  normalizeBlockText,
+  withContent,
 } from "../model/node.js";
 import {
   activeMarksAtPoint,
@@ -28,7 +30,7 @@ import {
 import type { EditorState } from "../model/state.js";
 import { createTransaction } from "../model/transaction.js";
 import type { Transaction } from "../model/transaction.js";
-import type { NodeId, Point, Selection } from "../model/types.js";
+import type { NodeId, Point, QuillNode, Selection } from "../model/types.js";
 import type { CommandBus } from "../commands/types.js";
 import type { PluginRegistry } from "../plugins/registry.js";
 import type {
@@ -103,6 +105,365 @@ function sameSelection(a: Selection, b: Selection): boolean {
   return samePoint(a.anchor, b.anchor) && samePoint(a.focus, b.focus);
 }
 
+function isBlankBlock(node: QuillNode): boolean {
+  return node.content.every(
+    (child) => child.type === "text" && (child.text ?? "") === "",
+  );
+}
+
+type NodePathEntry = { readonly node: QuillNode; readonly childIndex: number };
+
+function findNodePath(
+  root: QuillNode,
+  targetId: NodeId,
+): readonly NodePathEntry[] | null {
+  for (let i = 0; i < root.content.length; i += 1) {
+    const child = root.content[i];
+    if (child === undefined) continue;
+    if (child.id === targetId) {
+      return [
+        { node: root, childIndex: i },
+        { node: child, childIndex: -1 },
+      ];
+    }
+    const sub = findNodePath(child, targetId);
+    if (sub !== null) {
+      return [{ node: root, childIndex: i }, ...sub];
+    }
+  }
+  return null;
+}
+
+function replaceChildInTree(
+  root: QuillNode,
+  targetId: NodeId,
+  replacement: readonly QuillNode[],
+): QuillNode {
+  if (root.content.some((child) => child.id === targetId)) {
+    const nextContent: QuillNode[] = [];
+    for (const child of root.content) {
+      if (child.id === targetId) {
+        nextContent.push(...replacement);
+      } else {
+        nextContent.push(child);
+      }
+    }
+    return withContent(root, nextContent);
+  }
+  return withContent(
+    root,
+    root.content.map((child) =>
+      replaceChildInTree(child, targetId, replacement),
+    ),
+  );
+}
+
+function collectTableCells(table: QuillNode): readonly QuillNode[] {
+  const cells: QuillNode[] = [];
+  for (const row of table.content) {
+    if (row.type !== "table_row") {
+      continue;
+    }
+    for (const cell of row.content) {
+      if (cell.type === "table_cell" || cell.type === "table_header") {
+        cells.push(cell);
+      }
+    }
+  }
+  return cells;
+}
+
+function allTableCellsEmpty(table: QuillNode): boolean {
+  const cells = collectTableCells(table);
+  return cells.every((cell) => cell.content.every(isBlankBlock));
+}
+
+function findEnclosingTable(
+  doc: QuillNode,
+  nodeId: NodeId,
+): QuillNode | undefined {
+  const path = findNodePath(doc, nodeId);
+  if (path === null) {
+    return undefined;
+  }
+  for (let i = path.length - 1; i >= 0; i -= 1) {
+    const entry = path[i];
+    if (entry?.node.type === "table") {
+      return entry.node;
+    }
+  }
+  return undefined;
+}
+
+function sliceInlineRange(
+  content: readonly QuillNode[],
+  from: number,
+  to: number,
+): readonly QuillNode[] {
+  if (to <= from) {
+    return [];
+  }
+  const out: QuillNode[] = [];
+  let cursor = 0;
+  for (const child of content) {
+    if (child.type === "text") {
+      const text = child.text ?? "";
+      const start = cursor;
+      const end = cursor + text.length;
+      cursor = end;
+      if (end <= from || start >= to) {
+        continue;
+      }
+      const sliced = text.slice(Math.max(0, from - start), to - start);
+      if (sliced !== "") {
+        out.push(createTextNode(sliced, child.marks ?? []));
+      }
+    } else {
+      const start = cursor;
+      const end = cursor + 1;
+      cursor = end;
+      if (start >= from && end <= to) {
+        out.push(child);
+      }
+    }
+  }
+  return out;
+}
+
+function removeTableNode(
+  editor: MountEditor,
+  state: EditorState,
+  tableId: NodeId,
+  registry: PluginRegistry,
+  blockNextId: () => NodeId,
+  origin: "input" | "command" = "input",
+): boolean {
+  const positionsBefore = collectBlockPositions(state.doc, registry.schema);
+  const firstTableBlockIdx = positionsBefore.findIndex(
+    (entry) =>
+      entry.block.id !== undefined &&
+      findEnclosingTable(state.doc, entry.block.id)?.id === tableId,
+  );
+  const prevBlock =
+    firstTableBlockIdx > 0
+      ? positionsBefore[firstTableBlockIdx - 1]?.block
+      : undefined;
+
+  const stripped = replaceChildInTree(state.doc, tableId, []);
+  const nextDoc =
+    stripped.content.length > 0
+      ? stripped
+      : createNode("doc", {
+          id: state.doc.id ?? blockNextId(),
+          content: [registry.schema.defaultBlock(blockNextId)],
+        });
+
+  const nextPositions = collectBlockPositions(nextDoc, registry.schema);
+  const targetPoint: Point | null =
+    prevBlock?.id !== undefined &&
+    nextPositions.some((entry) => entry.block.id === prevBlock.id)
+      ? {
+          blockId: prevBlock.id,
+          offset:
+            prevBlock.content.length === 0 ? 0 : getBlockText(prevBlock).length,
+        }
+      : nextPositions[0]?.block.id !== undefined
+        ? { blockId: nextPositions[0].block.id, offset: 0 }
+        : null;
+
+  const tx = createTransaction().replaceDoc(nextDoc).setMeta({ origin });
+  if (targetPoint !== null) {
+    tx.setSelection(caretAt(targetPoint));
+  }
+  return editor.dispatch(tx.build());
+}
+
+function handleBackspaceAtBlockStart(
+  editor: MountEditor,
+  state: EditorState,
+  blockId: NodeId,
+  registry: PluginRegistry,
+  blockNextId: () => NodeId,
+): void {
+  const path = findNodePath(state.doc, blockId);
+  const blockEntry = path?.[path.length - 1];
+  const parentEntry =
+    path !== null && path.length >= 2 ? path[path.length - 2] : undefined;
+  const block = blockEntry?.node;
+  const parent = parentEntry?.node;
+  const childIndex = parentEntry?.childIndex ?? -1;
+
+  if (
+    block !== undefined &&
+    parent !== undefined &&
+    (parent.type === "table_cell" || parent.type === "table_header") &&
+    childIndex === 0
+  ) {
+    const tableNode = findEnclosingTable(state.doc, blockId);
+    if (tableNode?.id !== undefined) {
+      if (allTableCellsEmpty(tableNode)) {
+        removeTableNode(editor, state, tableNode.id, registry, blockNextId);
+        return;
+      }
+      const cells = collectTableCells(tableNode);
+      const cellIdx = cells.indexOf(parent);
+      if (cellIdx > 0) {
+        const prevCell = cells[cellIdx - 1];
+        const targetBlock = prevCell?.content[prevCell.content.length - 1];
+        if (targetBlock?.id !== undefined) {
+          const endOffset =
+            targetBlock.content.length === 0
+              ? 0
+              : getBlockText(targetBlock).length;
+          editor.dispatch(
+            createTransaction()
+              .setSelection(
+                caretAt({ blockId: targetBlock.id, offset: endOffset }),
+              )
+              .setMeta({ origin: "api", addToHistory: false })
+              .build(),
+          );
+        }
+      }
+      return;
+    }
+  }
+
+  if (
+    block !== undefined &&
+    block.type !== "paragraph" &&
+    isBlankBlock(block) &&
+    registry.schema.nodes["paragraph"] !== undefined
+  ) {
+    editor.dispatch(
+      createTransaction()
+        .setNodeType(blockId, "paragraph", {})
+        .setSelection(caretAt({ blockId, offset: 0 }))
+        .setMeta({ origin: "input" })
+        .build(),
+    );
+    return;
+  }
+
+  if (
+    block !== undefined &&
+    parent !== undefined &&
+    parent.id !== undefined &&
+    parent.type === "blockquote" &&
+    childIndex === 0
+  ) {
+    const rest = parent.content.slice(1);
+    const replacement =
+      rest.length === 0 ? [block] : [block, withContent(parent, rest)];
+    const nextDoc = replaceChildInTree(state.doc, parent.id, replacement);
+    editor.dispatch(
+      createTransaction()
+        .replaceDoc(nextDoc)
+        .setSelection(caretAt({ blockId, offset: 0 }))
+        .setMeta({ origin: "input" })
+        .build(),
+    );
+    return;
+  }
+
+  if (block !== undefined && parent !== undefined && childIndex > 0) {
+    const prevSibling = parent.content[childIndex - 1];
+    if (
+      prevSibling !== undefined &&
+      prevSibling.id !== undefined &&
+      (registry.schema.nodes[prevSibling.type]?.atom === true ||
+        registry.embeds.has(prevSibling.type))
+    ) {
+      const nextDoc = replaceChildInTree(state.doc, prevSibling.id, []);
+      editor.dispatch(
+        createTransaction()
+          .replaceDoc(nextDoc)
+          .setSelection(caretAt({ blockId, offset: 0 }))
+          .setMeta({ origin: "input" })
+          .build(),
+      );
+      return;
+    }
+  }
+
+  const positions = collectBlockPositions(state.doc, registry.schema);
+  const index = positions.findIndex(
+    (candidate) => candidate.block.id === blockId,
+  );
+  const previous = index > 0 ? positions[index - 1]?.block : undefined;
+  if (previous?.id === undefined) {
+    return;
+  }
+  const joinAt =
+    previous.content.length === 0 ? 0 : getBlockText(previous).length;
+  const prevPath = findNodePath(state.doc, previous.id);
+  const prevParent =
+    prevPath !== null && prevPath.length >= 2
+      ? prevPath[prevPath.length - 2]?.node
+      : undefined;
+  if (parent !== undefined && prevParent === parent) {
+    const transaction = createTransaction().join(previous.id, blockId);
+    editor.dispatch(
+      transaction
+        .setSelection({
+          kind: "text",
+          anchor: { blockId: previous.id, offset: joinAt },
+          focus: { blockId: previous.id, offset: joinAt },
+        })
+        .setMeta({ origin: "input" })
+        .build(),
+    );
+    return;
+  }
+
+  if (
+    block !== undefined &&
+    (prevParent?.type === "list_item" || prevParent?.type === "blockquote")
+  ) {
+    const mergedPrevious = normalizeBlockText(
+      withContent(previous, [...previous.content, ...block.content]),
+    );
+    let nextDoc = replaceChildInTree(state.doc, previous.id, [mergedPrevious]);
+    if (
+      state.doc.content.length > 1 ||
+      (parent !== undefined && parent.type !== "doc")
+    ) {
+      nextDoc = replaceChildInTree(nextDoc, blockId, []);
+    }
+    editor.dispatch(
+      createTransaction()
+        .replaceDoc(nextDoc)
+        .setSelection({
+          kind: "text",
+          anchor: { blockId: previous.id, offset: joinAt },
+          focus: { blockId: previous.id, offset: joinAt },
+        })
+        .setMeta({ origin: "input" })
+        .build(),
+    );
+    return;
+  }
+
+  if (
+    block !== undefined &&
+    isBlankBlock(block) &&
+    state.doc.content.length > 1
+  ) {
+    const nextDoc = replaceChildInTree(state.doc, blockId, []);
+    editor.dispatch(
+      createTransaction()
+        .replaceDoc(nextDoc)
+        .setSelection({
+          kind: "text",
+          anchor: { blockId: previous.id, offset: joinAt },
+          focus: { blockId: previous.id, offset: joinAt },
+        })
+        .setMeta({ origin: "input" })
+        .build(),
+    );
+  }
+}
+
 function blockTextAt(
   state: EditorState,
   blockId: NodeId,
@@ -141,6 +502,7 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
     root,
     schema: registry.schema,
     nodeViews: registry.nodeViews,
+    downcastMarks: registry.downcastMarks,
     embeds: registry.embeds,
     mountEmbed(meta, host, initialNode) {
       const parentRegion = getOwningRegion(root);
@@ -308,6 +670,17 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
     },
   });
 
+  const appliedRootStyles: string[] = [];
+  const ensureRootStyle = (prop: string, value: string): void => {
+    if (root.style.getPropertyValue(prop) === "") {
+      root.style.setProperty(prop, value);
+      appliedRootStyles.push(prop);
+    }
+  };
+  ensureRootStyle("max-width", "100%");
+  ensureRootStyle("min-width", "0");
+  ensureRootStyle("overflow-x", "auto");
+
   const setAttributes = (): void => {
     const readOnly = editor.getState().readOnly;
     root.setAttribute("contenteditable", readOnly ? "false" : "true");
@@ -449,6 +822,281 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
     return index === -1 ? null : (positions[index + 1]?.block.id ?? null);
   };
 
+  const deleteNonTextSelection = (state: EditorState): boolean => {
+    if (state.readOnly || state.selection.kind === "text") {
+      return false;
+    }
+    if (state.selection.kind === "all") {
+      const blank = registry.schema.defaultBlock(blockNextId);
+      const blankId = blank.id ?? blockNextId();
+      return editor.dispatch(
+        createTransaction()
+          .replaceDoc(
+            createNode("doc", {
+              id: state.doc.id ?? blockNextId(),
+              content: [blank],
+            }),
+          )
+          .setSelection(caretAt({ blockId: blankId, offset: 0 }))
+          .setMeta({ origin: "input" })
+          .build(),
+      );
+    }
+    if (state.selection.kind === "node") {
+      const targetId = state.selection.nodeId;
+      const stripped = replaceChildInTree(state.doc, targetId, []);
+      if (stripped === state.doc) {
+        return false;
+      }
+      const nextDoc =
+        stripped.content.length > 0
+          ? stripped
+          : createNode("doc", {
+              id: state.doc.id ?? blockNextId(),
+              content: [registry.schema.defaultBlock(blockNextId)],
+            });
+      const firstBlock = collectBlockPositions(nextDoc, registry.schema)[0]
+        ?.block;
+      const tx = createTransaction()
+        .replaceDoc(nextDoc)
+        .setMeta({ origin: "input" });
+      if (firstBlock?.id !== undefined) {
+        tx.setSelection(caretAt({ blockId: firstBlock.id, offset: 0 }));
+      }
+      return editor.dispatch(tx.build());
+    }
+    if (state.selection.kind === "cell") {
+      const tableNode = findNodeById(state.doc, state.selection.tableId);
+      if (tableNode?.id === undefined) {
+        return false;
+      }
+      const { anchorCellId, focusCellId } = state.selection;
+      let anchorRow = -1;
+      let anchorCol = -1;
+      let focusRow = -1;
+      let focusCol = -1;
+      tableNode.content.forEach((row, rIdx) => {
+        if (row.type !== "table_row") return;
+        row.content.forEach((cell, cIdx) => {
+          if (cell.id === anchorCellId) {
+            anchorRow = rIdx;
+            anchorCol = cIdx;
+          }
+          if (cell.id === focusCellId) {
+            focusRow = rIdx;
+            focusCol = cIdx;
+          }
+        });
+      });
+      if (anchorRow === -1 || focusRow === -1) {
+        return false;
+      }
+      const minR = Math.min(anchorRow, focusRow);
+      const maxR = Math.max(anchorRow, focusRow);
+      const minC = Math.min(anchorCol, focusCol);
+      const maxC = Math.max(anchorCol, focusCol);
+      const nextRows = tableNode.content.map((row, rIdx) => {
+        if (row.type !== "table_row" || rIdx < minR || rIdx > maxR) {
+          return row;
+        }
+        return withContent(
+          row,
+          row.content.map((cell, cIdx) => {
+            if (cIdx < minC || cIdx > maxC) {
+              return cell;
+            }
+            const firstPara = cell.content[0];
+            const clearedPara =
+              firstPara !== undefined
+                ? withContent(firstPara, [])
+                : registry.schema.defaultBlock(blockNextId);
+            return withContent(cell, [clearedPara]);
+          }),
+        );
+      });
+      const updatedTable = withContent(tableNode, nextRows);
+      if (allTableCellsEmpty(updatedTable)) {
+        return removeTableNode(
+          editor,
+          state,
+          tableNode.id,
+          registry,
+          blockNextId,
+        );
+      }
+      const nextDoc = replaceChildInTree(state.doc, tableNode.id, [
+        updatedTable,
+      ]);
+      const anchorCell = findNodeById(updatedTable, anchorCellId);
+      const anchorBlockId = anchorCell?.content[0]?.id;
+      const tx = createTransaction()
+        .replaceDoc(nextDoc)
+        .setMeta({ origin: "input" });
+      if (anchorBlockId !== undefined) {
+        tx.setSelection(caretAt({ blockId: anchorBlockId, offset: 0 }));
+      }
+      return editor.dispatch(tx.build());
+    }
+    return false;
+  };
+
+  const deleteTextRange = (
+    state: EditorState,
+    from: number,
+    to: number,
+  ): void => {
+    const positions = collectBlockPositions(state.doc, registry.schema);
+    const first = positions[0];
+    const last = positions[positions.length - 1];
+    const docFirst = state.doc.content[0];
+    const docLast = state.doc.content[state.doc.content.length - 1];
+    const firstCoversStart =
+      first !== undefined &&
+      docFirst !== undefined &&
+      (docFirst.id === first.block.id ||
+        findNodeById(docFirst, first.block.id ?? "") !== null);
+    const lastCoversEnd =
+      last !== undefined &&
+      docLast !== undefined &&
+      (docLast.id === last.block.id ||
+        findNodeById(docLast, last.block.id ?? "") !== null);
+    if (
+      first !== undefined &&
+      last !== undefined &&
+      firstCoversStart &&
+      lastCoversEnd &&
+      from <= first.start &&
+      to >= last.end
+    ) {
+      const blank = registry.schema.defaultBlock(blockNextId);
+      const blankId = blank.id ?? blockNextId();
+      editor.dispatch(
+        createTransaction()
+          .replaceDoc(
+            createNode("doc", {
+              id: state.doc.id ?? blockNextId(),
+              content: [blank],
+            }),
+          )
+          .setSelection(caretAt({ blockId: blankId, offset: 0 }))
+          .setMeta({ origin: "input" })
+          .build(),
+      );
+      return;
+    }
+    const startPoint = posToPoint(state.doc, from, registry.schema);
+    const endPoint = posToPoint(state.doc, to, registry.schema);
+    const startTable = findEnclosingTable(state.doc, startPoint.blockId);
+    const endTable = findEnclosingTable(state.doc, endPoint.blockId);
+    if (
+      startPoint.blockId !== endPoint.blockId &&
+      startTable?.id !== undefined &&
+      startTable === endTable
+    ) {
+      const tablePositions = collectBlockPositions(startTable, registry.schema);
+      const sIdx = tablePositions.findIndex(
+        (entry) => entry.block.id === startPoint.blockId,
+      );
+      const eIdx = tablePositions.findIndex(
+        (entry) => entry.block.id === endPoint.blockId,
+      );
+      if (sIdx !== -1 && eIdx !== -1) {
+        const low = Math.min(sIdx, eIdx);
+        const high = Math.max(sIdx, eIdx);
+        const clearedIds = new Set<NodeId>();
+        for (let i = low + 1; i < high; i += 1) {
+          const bId = tablePositions[i]?.block.id;
+          if (bId !== undefined) {
+            clearedIds.add(bId);
+          }
+        }
+        const updateTableBlocks = (node: QuillNode): QuillNode => {
+          if (node.id === startPoint.blockId) {
+            return normalizeBlockText(
+              withContent(
+                node,
+                sliceInlineRange(node.content, 0, startPoint.offset),
+              ),
+            );
+          }
+          if (node.id === endPoint.blockId) {
+            return normalizeBlockText(
+              withContent(
+                node,
+                sliceInlineRange(
+                  node.content,
+                  endPoint.offset,
+                  Number.POSITIVE_INFINITY,
+                ),
+              ),
+            );
+          }
+          if (node.id !== undefined && clearedIds.has(node.id)) {
+            return withContent(node, []);
+          }
+          if (node.content.length === 0) {
+            return node;
+          }
+          return withContent(node, node.content.map(updateTableBlocks));
+        };
+        const updatedTable = updateTableBlocks(startTable);
+        if (allTableCellsEmpty(updatedTable)) {
+          removeTableNode(editor, state, startTable.id, registry, blockNextId);
+          return;
+        }
+        const nextDoc = replaceChildInTree(state.doc, startTable.id, [
+          updatedTable,
+        ]);
+        editor.dispatch(
+          createTransaction()
+            .replaceDoc(nextDoc)
+            .setSelection(caretAt(startPoint))
+            .setMeta({ origin: "input" })
+            .build(),
+        );
+        return;
+      }
+    }
+
+    const applied = editor.dispatch(
+      createTransaction()
+        .replace(from, to, [])
+        .setSelection(caretAt(startPoint))
+        .setMeta({ origin: "input" })
+        .build(),
+    );
+    if (!applied) {
+      const blank = registry.schema.defaultBlock(blockNextId);
+      const blankId = blank.id ?? blockNextId();
+      editor.dispatch(
+        createTransaction()
+          .replaceDoc(
+            createNode("doc", {
+              id: state.doc.id ?? blockNextId(),
+              content: [blank],
+            }),
+          )
+          .setSelection(caretAt({ blockId: blankId, offset: 0 }))
+          .setMeta({ origin: "input" })
+          .build(),
+      );
+      return;
+    }
+    const nextState = editor.getState();
+    const nextPositions = collectBlockPositions(nextState.doc, registry.schema);
+    if (!nextPositions.some((entry) => entry.block.id === startPoint.blockId)) {
+      const fallback = nextPositions[0]?.block.id;
+      if (fallback !== undefined) {
+        editor.dispatch(
+          createTransaction()
+            .setSelection(caretAt({ blockId: fallback, offset: 0 }))
+            .setMeta({ origin: "api", addToHistory: false })
+            .build(),
+        );
+      }
+    }
+  };
+
   const beforeInput = (event: Event): void => {
     if (isForeignRegionEvent(event.target)) {
       return;
@@ -473,6 +1121,53 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
       // Telex/VNI replacement: the target range wins, the selection is the fallback.
       if (controller.handleReplacement(input)) {
         input.preventDefault();
+      }
+      return;
+    }
+    if (
+      (input.inputType === "deleteContentBackward" ||
+        input.inputType === "deleteWordBackward" ||
+        input.inputType === "deleteContentForward") &&
+      state.selection.kind !== "text"
+    ) {
+      if (deleteNonTextSelection(state)) {
+        input.preventDefault();
+      }
+      return;
+    }
+    if (
+      state.selection.kind === "node" &&
+      (input.inputType === "insertText" ||
+        input.inputType === "insertParagraph")
+    ) {
+      const text = input.inputType === "insertText" ? (input.data ?? "") : "";
+      if (input.inputType === "insertText" && text === "") {
+        return;
+      }
+      const selectedNode = findNodeById(state.doc, state.selection.nodeId);
+      if (selectedNode !== null) {
+        input.preventDefault();
+        const paraId = blockNextId();
+        const inline = text === "" ? [] : [createTextNode(text)];
+        const newPara =
+          registry.schema.nodes["paragraph"] !== undefined
+            ? createNode("paragraph", { id: paraId, content: inline })
+            : withContent(
+                registry.schema.defaultBlock(() => paraId),
+                inline,
+              );
+        const nextDoc = replaceChildInTree(state.doc, state.selection.nodeId, [
+          selectedNode,
+          newPara,
+        ]);
+        const targetId = newPara.id ?? paraId;
+        editor.dispatch(
+          createTransaction()
+            .replaceDoc(nextDoc)
+            .setSelection(caretAt({ blockId: targetId, offset: text.length }))
+            .setMeta({ origin: "input" })
+            .build(),
+        );
       }
       return;
     }
@@ -602,14 +1297,7 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
       case "deleteWordBackward": {
         input.preventDefault();
         if (to > from) {
-          const startPoint = posToPoint(state.doc, from, registry.schema);
-          editor.dispatch(
-            createTransaction()
-              .replace(from, to, [])
-              .setSelection(caretAt(startPoint))
-              .setMeta({ origin: "input" })
-              .build(),
-          );
+          deleteTextRange(state, from, to);
           return;
         }
         if (state.selection.kind !== "text") {
@@ -638,38 +1326,19 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
           );
           return;
         }
-        const positions = collectBlockPositions(state.doc, registry.schema);
-        const index = positions.findIndex(
-          (candidate) => candidate.block.id === blockId,
+        handleBackspaceAtBlockStart(
+          editor,
+          state,
+          blockId,
+          registry,
+          blockNextId,
         );
-        const previous = index > 0 ? positions[index - 1]?.block : undefined;
-        if (previous?.id !== undefined) {
-          const joinAt = getBlockText(previous).length;
-          const transaction = createTransaction().join(previous.id, blockId);
-          editor.dispatch(
-            transaction
-              .setSelection({
-                kind: "text",
-                anchor: { blockId: previous.id, offset: joinAt },
-                focus: { blockId: previous.id, offset: joinAt },
-              })
-              .setMeta({ origin: "input" })
-              .build(),
-          );
-        }
         return;
       }
       case "deleteContentForward": {
         input.preventDefault();
         if (to > from) {
-          const startPoint = posToPoint(state.doc, from, registry.schema);
-          editor.dispatch(
-            createTransaction()
-              .replace(from, to, [])
-              .setSelection(caretAt(startPoint))
-              .setMeta({ origin: "input" })
-              .build(),
-          );
+          deleteTextRange(state, from, to);
           return;
         }
         if (state.selection.kind !== "text") {
@@ -733,6 +1402,21 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
       // A key that belongs to an IME composition (including Safari's committing
       // Enter, which arrives after `compositionend`) never runs a plugin command.
       return;
+    }
+    if (
+      (event.key === "Backspace" || event.key === "Delete") &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey
+    ) {
+      const current = editor.getState();
+      if (
+        current.selection.kind !== "text" &&
+        deleteNonTextSelection(current)
+      ) {
+        event.preventDefault();
+        return;
+      }
     }
     // Several plugins may bind one key: `list` binds Tab (indent) and `table` binds
     // Tab (next cell). The first binding whose command can run wins, so a binding
@@ -885,7 +1569,7 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
       );
     },
     caretRect: () => getCaretRect(root, caretCache),
-    getHTML: () => downcastDoc(editor.getState().doc, registry),
+    getHTML: (doc) => downcastDoc(doc ?? editor.getState().doc, registry),
     parseHTML(html) {
       const nodes = parseHtmlToNodesWithFallback(html);
       return upcastHtml(nodes, registry, { nextId: pasteNextId });
@@ -947,6 +1631,9 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
       doc.removeEventListener("selectionchange", selectionChange);
       for (const attribute of BLOCK_ATTRIBUTES) {
         root.removeAttribute(attribute);
+      }
+      for (const prop of appliedRootStyles) {
+        root.style.removeProperty(prop);
       }
       delete root.dataset.focused;
       delete root.dataset.composing;

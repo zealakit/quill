@@ -4,7 +4,10 @@ import {
   defineEmbed,
   definePlugin,
   escapeAttr,
+  findNodeById,
+  placeBlockAtSelection,
   sanitizeUrl,
+  uniqueBlockId,
 } from "@zealakit/quill";
 import type {
   HtmlElementNode,
@@ -17,6 +20,9 @@ export type MediaPluginConfig = {
   readonly allowDataPoster?: boolean;
 };
 
+export type MediaLayout = "inline" | "wrap" | "break";
+export type MediaWrapAlign = "left" | "right";
+
 export type VideoEmbedAttrs = {
   readonly src: string;
   readonly poster?: string;
@@ -24,7 +30,19 @@ export type VideoEmbedAttrs = {
   readonly width?: number;
   readonly height?: number;
   readonly durationMs?: number;
+  readonly layout?: MediaLayout;
+  readonly align?: MediaWrapAlign;
 };
+
+function parseLayout(value: unknown): MediaLayout | undefined {
+  return value === "inline" || value === "wrap" || value === "break"
+    ? value
+    : undefined;
+}
+
+function parseWrapAlign(value: unknown): MediaWrapAlign | undefined {
+  return value === "left" || value === "right" ? value : undefined;
+}
 
 const PROTOTYPE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
@@ -36,12 +54,15 @@ function own(source: Record<string, unknown>, key: string): unknown {
   return Object.hasOwn(source, key) ? source[key] : undefined;
 }
 
-function clampDim(value: unknown): number | undefined | null {
+export const MIN_VIDEO_WIDTH = 240;
+export const MIN_VIDEO_HEIGHT = 135;
+
+function clampDim(value: unknown, min: number): number | undefined | null {
   if (value === undefined) return undefined;
   if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
     return null;
   }
-  return Math.min(4096, Math.max(64, Math.round(value)));
+  return Math.min(4096, Math.max(min, Math.round(value)));
 }
 
 export function validateVideoAttrs(
@@ -56,6 +77,7 @@ export function validateVideoAttrs(
   if (typeof src !== "string" || src === "") return null;
   const checkedSrc = sanitizeUrl(src, {
     allowDataImage: false,
+    allowBlob: true,
     allowProtocolRelative: false,
   });
   if (!checkedSrc.safe) return null;
@@ -79,8 +101,8 @@ export function validateVideoAttrs(
   ) {
     return null;
   }
-  const width = clampDim(own(raw, "width"));
-  const height = clampDim(own(raw, "height"));
+  const width = clampDim(own(raw, "width"), MIN_VIDEO_WIDTH);
+  const height = clampDim(own(raw, "height"), MIN_VIDEO_HEIGHT);
   if (width === null || height === null) return null;
 
   const rawDuration = own(raw, "durationMs");
@@ -93,6 +115,18 @@ export function validateVideoAttrs(
     return null;
   }
 
+  const rawLayout = own(raw, "layout");
+  if (rawLayout !== undefined && parseLayout(rawLayout) === undefined) {
+    return null;
+  }
+  const layout = parseLayout(rawLayout);
+  const rawAlign = own(raw, "align");
+  if (rawAlign !== undefined && parseWrapAlign(rawAlign) === undefined) {
+    return null;
+  }
+  const align =
+    layout === "wrap" ? (parseWrapAlign(rawAlign) ?? "left") : undefined;
+
   return Object.freeze({
     src: checkedSrc.url,
     ...(poster !== undefined ? { poster } : {}),
@@ -100,6 +134,8 @@ export function validateVideoAttrs(
     ...(width !== undefined ? { width } : {}),
     ...(height !== undefined ? { height } : {}),
     ...(rawDuration !== undefined ? { durationMs: rawDuration } : {}),
+    ...(layout !== undefined ? { layout } : {}),
+    ...(align !== undefined ? { align } : {}),
   });
 }
 
@@ -123,6 +159,12 @@ export function videoToHTML(attrs: VideoEmbedAttrs): string {
   if (attrs.durationMs !== undefined) {
     parts.push(`data-video-duration-ms="${String(attrs.durationMs)}"`);
   }
+  if (attrs.layout !== undefined) {
+    parts.push(`data-layout="${attrs.layout}"`);
+    if (attrs.layout === "wrap") {
+      parts.push(`data-align="${attrs.align ?? "left"}"`);
+    }
+  }
   return `<div ${parts.join(" ")}></div>`;
 }
 
@@ -145,9 +187,46 @@ export function videoFromHTML(
       ...(rawWidth !== undefined ? { width: Number(rawWidth) } : {}),
       ...(rawHeight !== undefined ? { height: Number(rawHeight) } : {}),
       ...(rawDur !== undefined ? { durationMs: Number(rawDur) } : {}),
+      ...(el.attrs["data-layout"] !== undefined
+        ? { layout: el.attrs["data-layout"] }
+        : {}),
+      ...(el.attrs["data-align"] !== undefined
+        ? { align: el.attrs["data-align"] }
+        : {}),
     },
     allowDataPoster,
   );
+}
+
+export type LocalMediaSource = {
+  readonly src: string;
+  readonly title: string;
+  readonly revoke: () => void;
+};
+
+/** Extracts a clean default title from a media filename (without its extension). */
+export function titleFromVideoFilename(filename: string): string {
+  const trimmed = filename.trim();
+  if (trimmed === "") return "";
+  const dot = trimmed.lastIndexOf(".");
+  return dot > 0 ? trimmed.slice(0, dot).trim() : trimmed;
+}
+
+/** Validates a local video `File` and creates a revocable `blob:` object URL. */
+export function createLocalVideoSource(file: File): LocalMediaSource | null {
+  if (file.size <= 0) return null;
+  if (file.type !== "" && !file.type.startsWith("video/")) {
+    return null;
+  }
+  const src = URL.createObjectURL(file);
+  const title = titleFromVideoFilename(file.name);
+  return {
+    src,
+    title,
+    revoke: () => {
+      URL.revokeObjectURL(src);
+    },
+  };
 }
 
 /** Registers the `video` embed block and `media.insertVideo` command. */
@@ -164,6 +243,8 @@ export const mediaVideo: QuillPluginFactory<MediaPluginConfig> =
         "data-video-width",
         "data-video-height",
         "data-video-duration-ms",
+        "data-layout",
+        "data-align",
       ],
       validate: (raw) => validateVideoAttrs(raw, allowDataPoster),
       toHTML: videoToHTML,
@@ -182,16 +263,88 @@ export const mediaVideo: QuillPluginFactory<MediaPluginConfig> =
             const validated = validateVideoAttrs(args, allowDataPoster);
             if (validated === null) return false;
             const node = createNode("video", {
-              id: `vid_${Math.random().toString(36).slice(2, 8)}`,
+              id: uniqueBlockId(ctx.state.doc, "vid"),
               attrs: validated,
             });
-            const pos = ctx.state.doc.content.length;
+            const placed = placeBlockAtSelection(ctx.state, ctx.schema, node);
+            const tx = createTransaction()
+              .replaceDoc(placed.doc)
+              .setMeta({ origin: "command" });
+            if (placed.selection !== undefined) {
+              tx.setSelection(placed.selection);
+            }
+            return ctx.dispatch(tx.build());
+          },
+        },
+        "media.setVideoLayout": {
+          canRun: (state) => {
+            if (state.readOnly || state.selection.kind !== "node") {
+              return false;
+            }
+            const node = findNodeById(state.doc, state.selection.nodeId);
+            return node !== null && node.type === "video";
+          },
+          run: (ctx, args) => {
+            if (ctx.state.readOnly || !isRecord(args)) {
+              return false;
+            }
+            const layout = parseLayout(own(args, "layout"));
+            if (layout === undefined) {
+              return false;
+            }
+            const rawNodeId = own(args, "nodeId");
+            const nodeId =
+              typeof rawNodeId === "string" && rawNodeId !== ""
+                ? rawNodeId
+                : ctx.state.selection.kind === "node"
+                  ? ctx.state.selection.nodeId
+                  : null;
+            if (nodeId === null) {
+              return false;
+            }
+            const node = findNodeById(ctx.state.doc, nodeId);
+            if (node === null || node.type !== "video") {
+              return false;
+            }
+            const rawAlign = own(args, "align");
+            const align =
+              layout === "wrap"
+                ? (parseWrapAlign(rawAlign) ?? "left")
+                : undefined;
+            const nextAttrs: Record<string, unknown> = {
+              ...node.attrs,
+              layout,
+            };
+            if (align !== undefined) {
+              nextAttrs["align"] = align;
+            } else {
+              delete nextAttrs["align"];
+            }
+            const validated = validateVideoAttrs(nextAttrs, allowDataPoster);
+            if (validated === null) {
+              return false;
+            }
             return ctx.dispatch(
               createTransaction()
-                .replace(pos, pos, [node])
+                .setNodeAttrs(nodeId, validated)
                 .setMeta({ origin: "command" })
                 .build(),
             );
+          },
+          value: (state) => {
+            if (state.selection.kind !== "node") {
+              return null;
+            }
+            const node = findNodeById(state.doc, state.selection.nodeId);
+            if (node === null || node.type !== "video") {
+              return null;
+            }
+            const layout = parseLayout(node.attrs["layout"]) ?? "break";
+            const align =
+              layout === "wrap"
+                ? (parseWrapAlign(node.attrs["align"]) ?? "left")
+                : null;
+            return { layout, align };
           },
         },
       },

@@ -39,11 +39,15 @@ declare module "@zealakit/pdf/html" {
       readonly signal?: AbortSignal;
     },
   ): Promise<PdfToHtmlResult>;
+  export type PdfPageSizeSpec =
+    | "A4"
+    | "Letter"
+    | { readonly widthPt: number; readonly heightPt: number };
   export function convertHtmlToPdfWithReport(
     input: string,
     options?: {
       readonly title?: string;
-      readonly pageSize?: string;
+      readonly pageSize?: PdfPageSizeSpec;
       readonly orientation?: "portrait" | "landscape";
       readonly headerText?: string;
       readonly footerText?: string;
@@ -71,4 +75,42 @@ declare module "@zealakit/pdf/render" {
       readonly signal?: AbortSignal;
     },
   ): Promise<RenderedPageRgba>;
+}
+
+declare module "@zealakit/pdf/markdown" {
+  import type { PdfDocumentHandle, PdfInput } from "@zealakit/pdf";
+  import type { PdfExportWarning } from "@zealakit/pdf/html";
+  export type PdfToMarkdownResult = {
+    readonly markdown: string;
+    readonly pageCount: number;
+    readonly warnings: readonly PdfExportWarning[];
+  };
+  export function convertPdfToMarkdown(
+    input: PdfInput | PdfDocumentHandle,
+    options?: {
+      readonly normalizeNfc?: boolean;
+      readonly stripHeadersFooters?: boolean;
+      readonly signal?: AbortSignal;
+    },
+  ): Promise<PdfToMarkdownResult>;
+}
+
+declare module "@zealakit/pdf/latex" {
+  import type { PdfDocumentHandle, PdfInput } from "@zealakit/pdf";
+  import type { PdfExportWarning } from "@zealakit/pdf/html";
+  export type PdfToLatexResult = {
+    readonly latex: string;
+    readonly body: string;
+    readonly pageCount: number;
+    readonly warnings: readonly PdfExportWarning[];
+  };
+  export function convertPdfToLatex(
+    input: PdfInput | PdfDocumentHandle,
+    options?: {
+      readonly includePreamble?: boolean;
+      readonly normalizeNfc?: boolean;
+      readonly stripHeadersFooters?: boolean;
+      readonly signal?: AbortSignal;
+    },
+  ): Promise<PdfToLatexResult>;
 }

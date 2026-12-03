@@ -209,7 +209,10 @@ export function outdentItem(
     ...(suffixList === null ? [] : [suffixList]),
   ];
   return replaceNode(doc, parentId, (node) => [
-    withContent(node, spliceContent(node.content, index, 1, replacement)),
+    withContent(
+      node,
+      spliceContent(node.content, index, index + 1, replacement),
+    ),
   ]);
 }
 

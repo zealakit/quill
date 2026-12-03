@@ -26,7 +26,7 @@ import { createTransaction } from "./model/transaction.js";
 import type { Transaction } from "./model/transaction.js";
 import type { DocumentJSON, NodeId, QuillNode } from "./model/types.js";
 import { createPluginRegistry } from "./plugins/registry.js";
-import type { QuillPlugin } from "./plugins/types.js";
+import type { QuillPlugin, ToolbarItemSpec } from "./plugins/types.js";
 import { validateDocumentJSON } from "./sanitize/json-validator.js";
 import { mountView } from "./view/mount-view.js";
 import type { EditorMount } from "./view/mount-view.js";
@@ -46,6 +46,10 @@ export type CreateEditorOptions = {
 export type Editor = {
   readonly schema: Schema;
   readonly commands: CommandBus;
+  readonly toolbar: readonly ToolbarItemSpec[];
+  getPluginStorage<T = Record<string, unknown>>(
+    pluginName: string,
+  ): T | undefined;
   getState(): EditorState;
   subscribe(
     listener: (state: EditorState, previous: EditorState) => void,
@@ -57,6 +61,7 @@ export type Editor = {
   ): () => void;
   dispatch(transaction: Transaction): boolean;
   getHTML(): string;
+  parseHTML(html: string): QuillNode;
   getJSON(): DocumentJSON;
   setContent(content: string | DocumentJSON): void;
   isDirty(): boolean;
@@ -190,9 +195,23 @@ export function createEditor(options: CreateEditorOptions = {}): Editor {
     }
   }
 
+  const registeredPluginNames = new Set(
+    registry.plugins.map((plugin) => plugin.definition.name),
+  );
+  const toolbar = Object.freeze([...registry.toolbar]);
+
   return {
     schema,
     commands,
+    toolbar,
+    getPluginStorage<T = Record<string, unknown>>(
+      pluginName: string,
+    ): T | undefined {
+      if (!registeredPluginNames.has(pluginName)) {
+        return undefined;
+      }
+      return registry.storageFor(pluginName) as T;
+    },
     getState: () => store.getState(),
     subscribe: (listener) => store.subscribe(listener),
     subscribeSelector: (selector, listener, equals) =>
@@ -200,6 +219,8 @@ export function createEditor(options: CreateEditorOptions = {}): Editor {
     dispatch,
     getHTML: () =>
       downcastDoc(store.getState().doc, registry, { onError: report }),
+    parseHTML: (html: string): QuillNode =>
+      upcastHtml(parseHtmlToNodesWithFallback(html), registry, { nextId }),
     getJSON: () => serializeJSON(store.getState().doc, schema.fingerprint),
     setContent(content) {
       if (destroyed) {

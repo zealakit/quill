@@ -10,3 +10,5 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - "oxfmt@0.79.0"
   - "oxlint@1.94.0"
+  - "@zealakit/datagrid@1.0.0-beta.2"
+  - "@zealakit/pdf@1.0.0-beta.1"

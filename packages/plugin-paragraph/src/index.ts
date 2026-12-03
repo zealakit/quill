@@ -1,4 +1,5 @@
 import {
+  applyStep,
   collectBlockPositions,
   createNode,
   createNodeIdGenerator,
@@ -6,6 +7,8 @@ import {
   definePlugin,
   getBlockText,
   pointToPos,
+  uniqueBlockId,
+  withContent,
 } from "@zealakit/quill";
 import type {
   CommandContext,
@@ -319,6 +322,59 @@ export const paragraph = definePlugin(() => {
       }),
     },
     sanitize: { tags: ["p", "br"] },
+    setup(context) {
+      return context.onTransaction({
+        append(transaction, state) {
+          if (
+            transaction.meta?.origin === "history" ||
+            transaction.meta?.initial === true ||
+            (transaction.meta?.origin === "api" &&
+              transaction.meta?.addToHistory === false) ||
+            transaction.steps.length === 0
+          ) {
+            return null;
+          }
+          let nextDoc = state.doc;
+          for (const step of transaction.steps) {
+            const res = applyStep(nextDoc, step, {
+              schema: context.schema,
+              nextId: () => uniqueBlockId(nextDoc, "p_step"),
+            });
+            if (!res.ok) {
+              return null;
+            }
+            nextDoc = res.doc;
+          }
+          const last = nextDoc.content[nextDoc.content.length - 1];
+          if (last !== undefined && last.type === PARAGRAPH_NODE) {
+            return null;
+          }
+          const trailing = createNode(PARAGRAPH_NODE, {
+            id: uniqueBlockId(nextDoc, "p_tail"),
+          });
+          const withTrailing = withContent(nextDoc, [
+            ...nextDoc.content,
+            trailing,
+          ]);
+          const lastStep = transaction.steps[transaction.steps.length - 1];
+          if (lastStep?.kind === "replaceDoc") {
+            const steps = [...transaction.steps];
+            steps[steps.length - 1] = {
+              kind: "replaceDoc",
+              doc: withTrailing,
+            };
+            return { ...transaction, steps };
+          }
+          return {
+            ...transaction,
+            steps: [
+              ...transaction.steps,
+              { kind: "replaceDoc", doc: withTrailing },
+            ],
+          };
+        },
+      });
+    },
   };
 });
 

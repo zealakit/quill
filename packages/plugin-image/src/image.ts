@@ -162,6 +162,32 @@ function isImageSrc(value: unknown, allowDataImage: boolean): boolean {
   return sanitizeUrl(value, { allowDataImage }).safe;
 }
 
+export type MediaLayout = "inline" | "wrap" | "break";
+export type MediaWrapAlign = "left" | "right";
+
+function isLayoutValue(value: unknown): boolean {
+  return (
+    value === null ||
+    value === "inline" ||
+    value === "wrap" ||
+    value === "break"
+  );
+}
+
+function isWrapAlignValue(value: unknown): boolean {
+  return value === null || value === "left" || value === "right";
+}
+
+function parseLayout(value: unknown): MediaLayout | null {
+  return value === "inline" || value === "wrap" || value === "break"
+    ? value
+    : null;
+}
+
+function parseWrapAlign(value: unknown): MediaWrapAlign | null {
+  return value === "left" || value === "right" ? value : null;
+}
+
 function imageNodeSpec(): NodeSpec {
   return {
     group: "block",
@@ -177,6 +203,8 @@ function imageNodeSpec(): NodeSpec {
       srcset: { default: null, validate: isNullableString },
       sizes: { default: null, validate: isNullableString },
       uploadId: { default: null, validate: isNullableString },
+      layout: { default: null, validate: isLayoutValue },
+      align: { default: null, validate: isWrapAlignValue },
     },
   };
 }
@@ -591,12 +619,16 @@ function upcastImageAttrs(
   const height = parseDimension(element.attrs["height"]);
   const srcset = parseNullableString(element.attrs["srcset"]);
   const sizes = parseNullableString(element.attrs["sizes"]);
+  const layout = parseLayout(element.attrs["data-layout"]);
+  const align = parseWrapAlign(element.attrs["data-align"]);
   const attrs: Record<string, unknown> = {
     alt: typeof element.attrs["alt"] === "string" ? element.attrs["alt"] : "",
     width: width.value,
     height: height.value,
     srcset: srcset.value,
     sizes: sizes.value,
+    layout,
+    align: layout === "wrap" ? (align ?? "left") : align,
   };
   const rawSrc = element.attrs["src"];
   if (typeof rawSrc === "string") {
@@ -637,6 +669,13 @@ function downcastImage(node: QuillNode): ReturnType<DowncastRule> {
   }
   if (sizes.value !== null) {
     attrs["sizes"] = sizes.value;
+  }
+  const layout = parseLayout(node.attrs["layout"]);
+  if (layout !== null) {
+    attrs["data-layout"] = layout;
+    if (layout === "wrap") {
+      attrs["data-align"] = parseWrapAlign(node.attrs["align"]) ?? "left";
+    }
   }
   return { kind: "element", tag: "img", attrs, children: [] };
 }
@@ -759,6 +798,67 @@ export const image = definePlugin<ImageConfig>((config) => {
           );
         },
       },
+      "image.setLayout": {
+        run(context: CommandContext, args?: unknown): boolean {
+          if (typeof args !== "object" || args === null) {
+            return false;
+          }
+          const record = args as Record<string, unknown>;
+          const layout = parseLayout(record["layout"]);
+          if (layout === null) {
+            return false;
+          }
+          const rawNodeId = record["nodeId"];
+          const nodeId =
+            typeof rawNodeId === "string" && rawNodeId !== ""
+              ? rawNodeId
+              : selectedImageId(context.state);
+          if (nodeId === null) {
+            return false;
+          }
+          const node = findNodeById(context.state.doc, nodeId);
+          if (node === null || node.type !== IMAGE_NODE) {
+            return false;
+          }
+          const align =
+            layout === "wrap"
+              ? (parseWrapAlign(record["align"]) ?? "left")
+              : null;
+          return context.dispatch(
+            createTransaction()
+              .setNodeAttrs(nodeId, { ...node.attrs, layout, align })
+              .setMeta({ origin: "command" })
+              .build(),
+          );
+        },
+        canRun(state: EditorState): boolean {
+          if (state.readOnly) {
+            return false;
+          }
+          const nodeId = selectedImageId(state);
+          if (nodeId === null) {
+            return false;
+          }
+          const node = findNodeById(state.doc, nodeId);
+          return node !== null && node.type === IMAGE_NODE;
+        },
+        value(state: EditorState): unknown {
+          const nodeId = selectedImageId(state);
+          if (nodeId === null) {
+            return null;
+          }
+          const node = findNodeById(state.doc, nodeId);
+          if (node === null || node.type !== IMAGE_NODE) {
+            return null;
+          }
+          const layout = parseLayout(node.attrs["layout"]) ?? "break";
+          const align =
+            layout === "wrap"
+              ? (parseWrapAlign(node.attrs["align"]) ?? "left")
+              : null;
+          return { layout, align };
+        },
+      },
     },
     mount(context: PluginViewContext) {
       if (!resolved.resizable) {
@@ -773,7 +873,18 @@ export const image = definePlugin<ImageConfig>((config) => {
     downcast: { [IMAGE_NODE]: downcast },
     sanitize: {
       tags: ["img"],
-      attrs: { img: ["src", "alt", "width", "height", "srcset", "sizes"] },
+      attrs: {
+        img: [
+          "src",
+          "alt",
+          "width",
+          "height",
+          "srcset",
+          "sizes",
+          "data-layout",
+          "data-align",
+        ],
+      },
       allowDataImage: resolved.allowDataImage,
     },
   };

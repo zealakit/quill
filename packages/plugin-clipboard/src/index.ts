@@ -5,6 +5,8 @@ import {
   createTextNode,
   createTransaction,
   definePlugin,
+  extractSlice,
+  findNodeById,
   getBlockText,
   pointToPos,
   posToPoint,
@@ -284,6 +286,195 @@ function textBlocks(
 }
 
 /**
+ * Extracts a document containing only the currently selected range, or `null`
+ * when nothing is selected (e.g. a collapsed caret or `kind: "none"`).
+ */
+function sliceDocSelection(
+  state: EditorState,
+  schema: Schema,
+  nextId: () => NodeId,
+): QuillNode | null {
+  const { selection, doc } = state;
+  if (selection.kind === "all") {
+    return doc;
+  }
+  if (selection.kind === "node") {
+    const selected = findNodeById(doc, selection.nodeId);
+    if (selected === null) {
+      return null;
+    }
+    return createNode("doc", {
+      id: doc.id ?? nextId(),
+      content: [selected],
+    });
+  }
+  if (selection.kind !== "text") {
+    return null;
+  }
+
+  let anchorPos: number;
+  let focusPos: number;
+  try {
+    anchorPos = pointToPos(doc, selection.anchor, schema);
+    focusPos = pointToPos(doc, selection.focus, schema);
+  } catch {
+    return null;
+  }
+  const from = Math.min(anchorPos, focusPos);
+  const to = Math.max(anchorPos, focusPos);
+  if (from >= to) {
+    return null;
+  }
+
+  const positions = collectBlockPositions(doc, schema);
+  const startPoint = posToPoint(doc, from, schema);
+  const endPoint = posToPoint(doc, to, schema);
+  const slicedBlocks = new Map<string, QuillNode>();
+  const context = { schema, nextId };
+
+  for (const entry of positions) {
+    const blockId = entry.block.id;
+    if (blockId === undefined) {
+      continue;
+    }
+    const len = blockLength(entry.block);
+    const blockStart = entry.start;
+    const blockEnd = blockStart + len;
+
+    if (len === 0) {
+      const inside =
+        (blockStart > from && blockStart < to) ||
+        blockId === startPoint.blockId ||
+        blockId === endPoint.blockId;
+      if (inside) {
+        slicedBlocks.set(
+          blockId,
+          createNode(entry.block.type, {
+            id: nextId(),
+            attrs: entry.block.attrs,
+            content: [],
+          }),
+        );
+      }
+      continue;
+    }
+
+    if (blockEnd <= from || blockStart >= to) {
+      continue;
+    }
+
+    const localFrom = Math.max(0, from - blockStart);
+    const localTo = Math.min(len, to - blockStart);
+    if (localFrom === 0 && localTo === len) {
+      slicedBlocks.set(blockId, cloneWithNewIds(entry.block, nextId));
+    } else if (localFrom < localTo) {
+      const inline = extractSlice(
+        doc,
+        blockStart + localFrom,
+        blockStart + localTo,
+        context,
+      );
+      slicedBlocks.set(
+        blockId,
+        createNode(entry.block.type, {
+          id: nextId(),
+          attrs: entry.block.attrs,
+          content: inline,
+        }),
+      );
+    }
+  }
+
+  if (slicedBlocks.size === 0) {
+    return null;
+  }
+
+  // When the selection stays strictly within a single `list_item`, serialize it
+  // as a standalone paragraph/block rather than wrapping it in `<ul><li>`.
+  if (startPoint.blockId === endPoint.blockId && slicedBlocks.size === 1) {
+    const singleBlock = slicedBlocks.get(startPoint.blockId);
+    if (singleBlock !== undefined) {
+      const hasListAncestor = (node: QuillNode, targetId: string): boolean => {
+        for (const child of node.content) {
+          if (child.id === targetId) {
+            return node.type === "list_item";
+          }
+          if (hasListAncestor(child, targetId)) {
+            return node.type === "list_item" || true;
+          }
+        }
+        return false;
+      };
+      // Check specifically whether `startPoint.blockId` has a `list_item` ancestor.
+      const findChain = (
+        node: QuillNode,
+        targetId: string,
+        chain: QuillNode[],
+      ): boolean => {
+        if (node.id === targetId) {
+          return true;
+        }
+        for (const child of node.content) {
+          chain.push(node);
+          if (findChain(child, targetId, chain)) {
+            return true;
+          }
+          chain.pop();
+        }
+        return false;
+      };
+      const chain: QuillNode[] = [];
+      if (
+        findChain(doc, startPoint.blockId, chain) &&
+        chain.some((anc) => anc.type === "list_item")
+      ) {
+        return createNode("doc", {
+          id: doc.id ?? nextId(),
+          content: [
+            createNode(
+              schema.nodes["paragraph"] !== undefined
+                ? "paragraph"
+                : singleBlock.type,
+              {
+                id: nextId(),
+                attrs:
+                  schema.nodes["paragraph"] !== undefined
+                    ? {}
+                    : singleBlock.attrs,
+                content: singleBlock.content,
+              },
+            ),
+          ],
+        });
+      }
+      void hasListAncestor;
+    }
+  }
+
+  const sliceContainer = (node: QuillNode): QuillNode | null => {
+    if (node.id !== undefined && slicedBlocks.has(node.id)) {
+      return slicedBlocks.get(node.id) ?? null;
+    }
+    if (node.content.length === 0) {
+      return null;
+    }
+    const children = node.content
+      .map(sliceContainer)
+      .filter((child): child is QuillNode => child !== null);
+    if (children.length === 0) {
+      return null;
+    }
+    return createNode(node.type, {
+      id: node.type === "doc" ? (doc.id ?? nextId()) : nextId(),
+      attrs: node.attrs,
+      content: children,
+    });
+  };
+
+  return sliceContainer(doc);
+}
+
+/**
  * Copy, cut and paste (`Spec §14`, `FR-7.2b`).
  *
  * The DOM listener stays thin: `decidePaste` is pure and the view handle does the
@@ -299,18 +490,20 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
     ? [{ key: "Mod-Shift-v", command: CLIPBOARD_COMMAND_PASTE_PLAIN }]
     : [];
 
-  /** @returns the copy payload for the whole document (`Spec §14`). */
-  const buildPayload = (context: PluginViewContext): ClipboardPayload => {
-    const state = context.getState();
-    const text = collectBlockPositions(state.doc, context.schema)
+  /** @returns the copy payload for a sliced selection document (`Spec §14`). */
+  const buildPayload = (
+    context: PluginViewContext,
+    slicedDoc: QuillNode,
+  ): ClipboardPayload => {
+    const text = collectBlockPositions(slicedDoc, context.schema)
       .map((entry) => getBlockText(entry.block).replace(/\uFFFC/gu, ""))
       .join("\n");
     return {
-      html: context.view.getHTML(),
+      html: context.view.getHTML(slicedDoc),
       text,
       uriList: "",
       json: JSON.stringify(
-        serializeJSON(state.doc, context.schema.fingerprint),
+        serializeJSON(slicedDoc, context.schema.fingerprint),
       ),
       files: [],
     };
@@ -320,44 +513,121 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
     if (event.clipboardData === null) {
       return;
     }
-    context.view.writeClipboard(event.clipboardData, buildPayload(context));
+    const slicedDoc = sliceDocSelection(
+      context.getState(),
+      context.schema,
+      nextId,
+    );
+    if (slicedDoc === null) {
+      return;
+    }
+    context.view.writeClipboard(
+      event.clipboardData,
+      buildPayload(context, slicedDoc),
+    );
     event.preventDefault();
   };
 
   /** Deletes the selection, keeping at least one block in the document. */
   const deleteSelection = (context: PluginViewContext): boolean => {
     const state = context.getState();
+    if (state.readOnly) {
+      return false;
+    }
+    if (state.selection.kind === "node") {
+      const nodeId = state.selection.nodeId;
+      const positions = collectBlockPositions(state.doc, context.schema);
+      const target = positions.find((entry) => entry.block.id === nodeId);
+      if (target !== undefined) {
+        if (positions.length === 1) {
+          const blank = context.schema.defaultBlock(nextId);
+          const blankId = blank.id ?? nextId();
+          const point = { blockId: blankId, offset: 0 };
+          return context.dispatch(
+            createTransaction()
+              .replaceDoc(
+                createNode("doc", {
+                  id: state.doc.id ?? nextId(),
+                  content: [blank],
+                }),
+              )
+              .setSelection({ kind: "text", anchor: point, focus: point })
+              .setMeta({ origin: "command" })
+              .build(),
+          );
+        }
+        const remaining = state.doc.content.filter(
+          (child) => child.id !== nodeId,
+        );
+        if (remaining.length < state.doc.content.length) {
+          const nextDoc = createNode("doc", {
+            id: state.doc.id ?? nextId(),
+            content:
+              remaining.length > 0
+                ? remaining
+                : [context.schema.defaultBlock(nextId)],
+          });
+          const nextPositions = collectBlockPositions(nextDoc, context.schema);
+          const fallbackBlock = nextPositions[0]?.block;
+          const tx = createTransaction()
+            .replaceDoc(nextDoc)
+            .setMeta({ origin: "command" });
+          if (fallbackBlock?.id !== undefined) {
+            const point = { blockId: fallbackBlock.id, offset: 0 };
+            tx.setSelection({ kind: "text", anchor: point, focus: point });
+          }
+          return context.dispatch(tx.build());
+        }
+      }
+    }
     const range = insertionRange(state, context.schema);
     if (range === null) {
       return false;
     }
     if (range.coversAll) {
+      const blank = context.schema.defaultBlock(nextId);
+      const blankId = blank.id ?? nextId();
+      const point = { blockId: blankId, offset: 0 };
       return context.dispatch(
         createTransaction()
           .replaceDoc(
             createNode("doc", {
               id: state.doc.id ?? nextId(),
-              content: [context.schema.defaultBlock(nextId)],
+              content: [blank],
             }),
           )
+          .setSelection({ kind: "text", anchor: point, focus: point })
           .setMeta({ origin: "command" })
           .build(),
       );
     }
+    if (range.from >= range.to) {
+      return false;
+    }
+    const startPoint = posToPoint(state.doc, range.from, context.schema);
     return context.dispatch(
       createTransaction()
         .replace(range.from, range.to, [])
+        .setSelection({ kind: "text", anchor: startPoint, focus: startPoint })
         .setMeta({ origin: "command" })
         .build(),
     );
   };
 
   const cut = (context: PluginViewContext, event: ClipboardEvent): void => {
-    if (event.clipboardData === null) {
+    const state = context.getState();
+    if (event.clipboardData === null || state.readOnly) {
+      return;
+    }
+    const slicedDoc = sliceDocSelection(state, context.schema, nextId);
+    if (slicedDoc === null) {
       return;
     }
     event.preventDefault();
-    context.view.writeClipboard(event.clipboardData, buildPayload(context));
+    context.view.writeClipboard(
+      event.clipboardData,
+      buildPayload(context, slicedDoc),
+    );
     deleteSelection(context);
   };
 
@@ -393,8 +663,139 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
         .build();
     }
 
+    // Merging pasted list items directly into an active list avoids nesting
+    // an extra `<ul>`/`<ol>` inside the current `list_item`.
+    if (
+      hasBlocks &&
+      slices.blocks.every(
+        (b) => b.type === "bullet_list" || b.type === "ordered_list",
+      ) &&
+      state.selection.kind === "text"
+    ) {
+      const pastedItems = slices.blocks
+        .flatMap((listNode) =>
+          listNode.content.filter((child) => child.type === "list_item"),
+        )
+        .map((item) => cloneWithNewIds(item, nextId));
+      if (pastedItems.length > 0) {
+        const anchorId = state.selection.anchor.blockId;
+        const anchorOffset = state.selection.anchor.offset;
+        const findPath = (
+          node: QuillNode,
+          targetId: string,
+          path: QuillNode[],
+        ): boolean => {
+          path.push(node);
+          if (node.id === targetId) {
+            return true;
+          }
+          for (const child of node.content) {
+            if (findPath(child, targetId, path)) {
+              return true;
+            }
+          }
+          path.pop();
+          return false;
+        };
+        const path: QuillNode[] = [];
+        if (findPath(state.doc, anchorId, path)) {
+          let itemIdx = -1;
+          for (let i = path.length - 1; i >= 0; i -= 1) {
+            if (path[i]?.type === "list_item") {
+              itemIdx = i;
+              break;
+            }
+          }
+          const listIdx = itemIdx > 0 ? itemIdx - 1 : -1;
+          const targetItem = itemIdx >= 0 ? path[itemIdx] : undefined;
+          const targetList = listIdx >= 0 ? path[listIdx] : undefined;
+          if (
+            targetItem !== undefined &&
+            targetList !== undefined &&
+            (targetList.type === "bullet_list" ||
+              targetList.type === "ordered_list")
+          ) {
+            const idxInList = targetList.content.indexOf(targetItem);
+            if (idxInList !== -1) {
+              const isEmptyItem = targetItem.content.every(
+                (child) => blockLength(child) === 0,
+              );
+              const nextItems = [...targetList.content];
+              if (isEmptyItem) {
+                nextItems.splice(idxInList, 1, ...pastedItems);
+              } else if (range.from === range.to && anchorOffset === 0) {
+                nextItems.splice(idxInList, 0, ...pastedItems);
+              } else {
+                nextItems.splice(idxInList + 1, 0, ...pastedItems);
+              }
+              let updatedNode: QuillNode = createNode(targetList.type, {
+                id: targetList.id ?? nextId(),
+                attrs: targetList.attrs,
+                content: nextItems,
+              });
+              for (let d = listIdx - 1; d >= 0; d -= 1) {
+                const parent = path[d];
+                const child = path[d + 1];
+                if (parent === undefined || child === undefined) {
+                  continue;
+                }
+                const cIdx = parent.content.indexOf(child);
+                const nextContent = [...parent.content];
+                if (cIdx !== -1) {
+                  nextContent[cIdx] = updatedNode;
+                }
+                updatedNode = createNode(parent.type, {
+                  id: parent.id ?? nextId(),
+                  attrs: parent.attrs,
+                  content: nextContent,
+                });
+              }
+              const lastPasted = pastedItems[pastedItems.length - 1];
+              const lastPositions =
+                lastPasted !== undefined
+                  ? collectBlockPositions(lastPasted, context.schema)
+                  : [];
+              const lastBlock = lastPositions[lastPositions.length - 1]?.block;
+              const tx = createTransaction()
+                .replaceDoc(updatedNode)
+                .setMeta({ origin: "paste" });
+              if (lastBlock?.id !== undefined) {
+                const endPoint = {
+                  blockId: lastBlock.id,
+                  offset: blockLength(lastBlock),
+                };
+                tx.setSelection({
+                  kind: "text",
+                  anchor: endPoint,
+                  focus: endPoint,
+                });
+              }
+              return tx.build();
+            }
+          }
+        }
+      }
+    }
+
+    // A single copied paragraph (e.g. from a single list item) pastes inline
+    // into an existing block rather than splitting it into extra paragraphs.
+    const singleParagraphInline =
+      hasBlocks &&
+      slices.blocks.length === 1 &&
+      slices.blocks[0]?.type === "paragraph" &&
+      (!range.wholeBlocks || !range.multiBlock) &&
+      slices.blocks[0].content.every(
+        (child) =>
+          child.type === "text" ||
+          context.schema.nodes[child.type]?.group === "inline",
+      );
+
     let slice: readonly QuillNode[];
-    if (hasBlocks) {
+    let useBlocks = hasBlocks;
+    if (singleParagraphInline && slices.blocks[0] !== undefined) {
+      slice = slices.blocks[0].content;
+      useBlocks = false;
+    } else if (hasBlocks) {
       slice = slices.blocks;
     } else if (range.wholeBlocks && range.multiBlock) {
       // A whole-block range spanning blocks needs a block slice.
@@ -404,7 +805,7 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
     }
 
     const transaction = createTransaction();
-    if (hasBlocks && !range.wholeBlocks) {
+    if (useBlocks && !range.wholeBlocks) {
       // A block slice cannot replace a partial range: delete, then insert.
       transaction.replace(range.from, range.to, []);
       transaction.replace(range.from, range.from, slice);

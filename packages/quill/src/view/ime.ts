@@ -448,12 +448,28 @@ export function attachIme(options: ImeOptions): ImeController {
     return true;
   }
 
+  function isInsideNonEditable(node: Node, root: HTMLElement): boolean {
+    let current: Node | null = node;
+    while (current !== null && current !== root) {
+      if (current instanceof HTMLElement) {
+        const ce = current.getAttribute("contenteditable");
+        if (ce === "true") return false;
+        if (ce === "false") return true;
+      }
+      current = current.parentNode;
+    }
+    return false;
+  }
+
   observer = new MutationObserver((records) => {
     if (destroyed || paused > 0 || guard.composing || frozenBlockId !== null) {
       return;
     }
     const blockIds = new Set<NodeId>();
     for (const record of records) {
+      if (isInsideNonEditable(record.target, root)) {
+        continue;
+      }
       const blockId = blockIdOf(record.target);
       if (blockId !== null) {
         blockIds.add(blockId);

@@ -4,6 +4,7 @@ import {
   createEditor,
   createNode,
   createTransaction,
+  defineEmbed,
   definePlugin,
   getBlockText,
   pointToPos,
@@ -364,6 +365,592 @@ test("[Phase2-02] mid-paragraph IME commit keeps caret after composed diff", asy
     selection.kind === "text" && selection.anchor.offset === 10,
     "caret should sit after 'Hello bạn ', not at end of paragraph",
   );
+  editor.destroy();
+  root.remove();
+});
+
+test("[MULTI-BLOCK-DELETE] Backspace and Delete over multi-block and void-node selections remove covered blocks cleanly", () => {
+  const richPlugin = definePlugin(() => ({
+    name: "richBlocks",
+    schema: {
+      nodes: {
+        blockquote: { group: "block", content: "block+" },
+        code_block: { group: "block", content: "text*", marks: "" },
+        image: {
+          group: "block",
+          atom: true,
+          attrs: { src: { default: "" } },
+        },
+      },
+    },
+    upcast: [
+      { tag: "blockquote", node: "blockquote" },
+      { tag: "pre", node: "code_block" },
+      {
+        tag: "img",
+        node: "image",
+        getAttrs: (el: {
+          readonly attrs: Readonly<Record<string, string>>;
+        }) => ({
+          src: el.attrs["src"] ?? "",
+        }),
+      },
+    ],
+    downcast: {
+      blockquote: (_n, children) => ({
+        kind: "element",
+        tag: "blockquote",
+        attrs: {},
+        children,
+      }),
+      code_block: (_n, children) => ({
+        kind: "element",
+        tag: "pre",
+        attrs: {},
+        children,
+      }),
+      image: (node) => ({
+        kind: "element",
+        tag: "img",
+        attrs: { src: String(node.attrs["src"] ?? "") },
+        children: [],
+      }),
+    },
+    sanitize: {
+      tags: ["blockquote", "pre", "img"],
+      attrs: { blockquote: [], pre: [], img: ["src"] },
+    },
+  }));
+
+  const editor = createEditor({
+    plugins: [paragraph(), richPlugin()],
+    content:
+      '<p>start</p><blockquote><p>quote</p></blockquote><pre>code</pre><img src="https://example.com/a.png"><p>end</p>',
+  });
+  const root = document.createElement("div");
+  document.body.append(root);
+  editor.mount(root);
+
+  const startPara = editor.getState().doc.content[0];
+  const endPara = editor.getState().doc.content[4];
+  assert.ok(startPara?.id !== undefined && endPara?.id !== undefined);
+
+  editor.dispatch({
+    steps: [],
+    selection: {
+      kind: "text",
+      anchor: { blockId: startPara.id, offset: 2 },
+      focus: { blockId: endPara.id, offset: 1 },
+    },
+  });
+
+  input(root, "deleteContentBackward");
+  assert.equal(editor.getHTML(), "<p>stnd</p>");
+  assert.equal(editor.getState().doc.content.length, 1);
+
+  editor.setContent(
+    '<p>before</p><img src="https://example.com/a.png"><p>after</p>',
+  );
+  const imgNode = editor.getState().doc.content[1];
+  assert.ok(imgNode?.id !== undefined);
+  editor.dispatch({
+    steps: [],
+    selection: { kind: "node", nodeId: imgNode.id },
+  });
+  input(root, "deleteContentForward");
+  assert.equal(editor.getHTML(), "<p>before</p><p>after</p>");
+
+  editor.destroy();
+  root.remove();
+});
+
+test("[IMAGE-AND-LAST-BLOCK-DELETE] Backspace after an image removes it, and deleting the sole image leaves an empty paragraph", () => {
+  const imgPlugin = definePlugin(() => ({
+    name: "imgDeleteTest",
+    schema: {
+      nodes: {
+        image: {
+          group: "block",
+          atom: true,
+          attrs: { src: { default: "" } },
+        },
+      },
+    },
+    upcast: [
+      {
+        tag: "img",
+        node: "image",
+        getAttrs: (el: {
+          readonly attrs: Readonly<Record<string, string>>;
+        }) => ({
+          src: el.attrs["src"] ?? "",
+        }),
+      },
+    ],
+    downcast: {
+      image: (node) => ({
+        kind: "element",
+        tag: "img",
+        attrs: { src: String(node.attrs["src"] ?? "") },
+        children: [],
+      }),
+    },
+    sanitize: { tags: ["img"], attrs: { img: ["src"] } },
+  }));
+
+  const editor = createEditor({
+    plugins: [paragraph(), imgPlugin()],
+    content: '<img src="https://example.com/a.png"><p>hello</p>',
+  });
+  const root = document.createElement("div");
+  document.body.append(root);
+  editor.mount(root);
+
+  const para = editor.getState().doc.content[1];
+  assert.ok(para?.id !== undefined);
+  editor.dispatch({
+    steps: [],
+    selection: {
+      kind: "text",
+      anchor: { blockId: para.id, offset: 0 },
+      focus: { blockId: para.id, offset: 0 },
+    },
+  });
+  input(root, "deleteContentBackward");
+  assert.equal(editor.getHTML(), "<p>hello</p>");
+
+  // Deleting the sole image via node selection leaves a valid empty paragraph.
+  editor.setContent('<img src="https://example.com/a.png">');
+  const soleImg = editor.getState().doc.content[0];
+  assert.ok(soleImg?.id !== undefined);
+  editor.dispatch({
+    steps: [],
+    selection: { kind: "node", nodeId: soleImg.id },
+  });
+  root.dispatchEvent(
+    new KeyboardEvent("keydown", {
+      key: "Backspace",
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+  assert.equal(editor.getHTML(), "<p></p>");
+  const sel = editor.getState().selection;
+  assert.equal(sel.kind, "text");
+  if (sel.kind === "text") {
+    assert.equal(sel.anchor.offset, 0);
+  }
+
+  editor.destroy();
+  root.remove();
+});
+
+test("[IMAGE-DATAGRID-BACKSPACE] Backspace with caret after image before datagrid/table does not delete from following cell 'Feature'", async () => {
+  const imagePlugin = definePlugin(() => ({
+    name: "imageOnlyTest",
+    schema: {
+      nodes: {
+        image: {
+          group: "block",
+          atom: true,
+          attrs: { src: { default: "" } },
+        },
+      },
+    },
+    upcast: [
+      {
+        tag: "img",
+        node: "image",
+        getAttrs: (el: {
+          readonly attrs: Readonly<Record<string, string>>;
+        }) => ({
+          src: el.attrs["src"] ?? "",
+        }),
+      },
+    ],
+    downcast: {
+      image: (node) => ({
+        kind: "element",
+        tag: "img",
+        attrs: { src: String(node.attrs["src"] ?? "") },
+        children: [],
+      }),
+    },
+    sanitize: {
+      tags: ["img"],
+      attrs: { img: ["src"] },
+    },
+  }));
+
+  const gridEmbedPlugin = defineEmbed({
+    kind: "datagrid",
+    label: "Data grid",
+    htmlAttrs: ["data-grid-label"],
+    validate: (raw: unknown) =>
+      typeof raw === "object" && raw !== null
+        ? {
+            label: String(
+              (raw as { readonly label?: unknown }).label ?? "Feature",
+            ),
+          }
+        : null,
+    toHTML: (attrs) =>
+      `<div data-quill-embed="datagrid" data-grid-label="${String(attrs["label"] ?? "Feature")}"></div>`,
+    fromHTML: (el) => ({ label: el.attrs["data-grid-label"] ?? "Feature" }),
+    mount(host: HTMLElement, ctx) {
+      const cell = host.ownerDocument.createElement("div");
+      cell.textContent = String(ctx.getSnapshot().attrs["label"] ?? "Feature");
+      host.append(cell);
+      return () => {
+        host.replaceChildren();
+      };
+    },
+  });
+
+  const editor = createEditor({
+    plugins: [paragraph(), imagePlugin(), gridEmbedPlugin],
+    content:
+      '<img src="https://example.com/a.png"><div data-quill-embed="datagrid" data-grid-label="Feature"></div>',
+  });
+  const root = document.createElement("div");
+  document.body.append(root);
+  editor.mount(root);
+  root.focus();
+
+  const domSelection = window.getSelection();
+  assert.ok(domSelection !== null);
+  const range = document.createRange();
+  range.setStart(root, 1);
+  range.collapse(true);
+  domSelection.removeAllRanges();
+  domSelection.addRange(range);
+  document.dispatchEvent(new Event("selectionchange"));
+  await new Promise((r) => setTimeout(r, 20));
+
+  root.dispatchEvent(
+    new KeyboardEvent("keydown", {
+      key: "Backspace",
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+
+  assert.equal(editor.getState().doc.content.length, 1);
+  assert.equal(editor.getState().doc.content[0]?.type, "datagrid");
+  assert.equal(editor.getState().doc.content[0]?.attrs["label"], "Feature");
+  assert.equal(
+    root.querySelector('[data-quill-embed="datagrid"]')?.textContent,
+    "Feature",
+  );
+
+  editor.destroy();
+  root.remove();
+});
+
+test("[IMAGE-TEXT-BACKSPACE] deleting 'sdsd' after an image removes one character at a time and only removes the image on the 5th Backspace", () => {
+  const inlineImgPlugin = definePlugin(() => ({
+    name: "inlineImgTextTest",
+    schema: {
+      nodes: {
+        image: {
+          group: "inline",
+          atom: true,
+          attrs: { src: { default: "" } },
+        },
+      },
+    },
+    upcast: [
+      {
+        tag: "img",
+        node: "image",
+        getAttrs: (el: {
+          readonly attrs: Readonly<Record<string, string>>;
+        }) => ({
+          src: el.attrs["src"] ?? "",
+        }),
+      },
+    ],
+    downcast: {
+      image: (node) => ({
+        kind: "element",
+        tag: "img",
+        attrs: { src: String(node.attrs["src"] ?? "") },
+        children: [],
+      }),
+    },
+    sanitize: { tags: ["img"], attrs: { img: ["src"] } },
+  }));
+
+  const editor = createEditor({
+    plugins: [paragraph(), inlineImgPlugin()],
+    content: '<p><img src="https://example.com/a.png">sdsd</p>',
+  });
+  const root = document.createElement("div");
+  document.body.append(root);
+  editor.mount(root);
+
+  const para = editor.getState().doc.content[0];
+  assert.ok(para?.id !== undefined);
+  editor.dispatch({
+    steps: [],
+    selection: {
+      kind: "text",
+      anchor: { blockId: para.id, offset: 5 },
+      focus: { blockId: para.id, offset: 5 },
+    },
+  });
+
+  // 4 Backspaces delete "d", "s", "d", "s" while keeping the image and paragraph intact.
+  for (let i = 0; i < 4; i += 1) {
+    input(root, "deleteContentBackward");
+  }
+  assert.equal(editor.getState().doc.content.length, 1);
+  assert.equal(editor.getState().doc.content[0]?.content.length, 1);
+  assert.equal(editor.getState().doc.content[0]?.content[0]?.type, "image");
+  assert.deepEqual(editor.getState().selection, {
+    kind: "text",
+    anchor: { blockId: para.id, offset: 1 },
+    focus: { blockId: para.id, offset: 1 },
+  });
+
+  // 5th Backspace removes the image, leaving the empty paragraph.
+  input(root, "deleteContentBackward");
+  assert.equal(editor.getHTML(), "<p></p>");
+
+  editor.destroy();
+  root.remove();
+});
+
+test("[IMAGE-TEXT-BACKSPACE] deleting 'sdsd' after an image removes one character at a time and only removes the image on the 5th Backspace", () => {
+  const inlineImgPlugin = definePlugin(() => ({
+    name: "inlineImgTextTest",
+    schema: {
+      nodes: {
+        image: {
+          group: "inline",
+          atom: true,
+          attrs: { src: { default: "" } },
+        },
+      },
+    },
+    upcast: [
+      {
+        tag: "img",
+        node: "image",
+        getAttrs: (el: {
+          readonly attrs: Readonly<Record<string, string>>;
+        }) => ({
+          src: el.attrs["src"] ?? "",
+        }),
+      },
+    ],
+    downcast: {
+      image: (node) => ({
+        kind: "element",
+        tag: "img",
+        attrs: { src: String(node.attrs["src"] ?? "") },
+        children: [],
+      }),
+    },
+    sanitize: { tags: ["img"], attrs: { img: ["src"] } },
+  }));
+
+  const editor = createEditor({
+    plugins: [paragraph(), inlineImgPlugin()],
+    content: '<p><img src="https://example.com/a.png">sdsd</p>',
+  });
+  const root = document.createElement("div");
+  document.body.append(root);
+  editor.mount(root);
+
+  const para = editor.getState().doc.content[0];
+  assert.ok(para?.id !== undefined);
+  editor.dispatch({
+    steps: [],
+    selection: {
+      kind: "text",
+      anchor: { blockId: para.id, offset: 5 },
+      focus: { blockId: para.id, offset: 5 },
+    },
+  });
+
+  // 4 Backspaces delete "d", "s", "d", "s" while keeping the image and paragraph intact.
+  for (let i = 0; i < 4; i += 1) {
+    input(root, "deleteContentBackward");
+  }
+  assert.equal(editor.getState().doc.content.length, 1);
+  assert.equal(editor.getState().doc.content[0]?.content.length, 1);
+  assert.equal(editor.getState().doc.content[0]?.content[0]?.type, "image");
+  assert.deepEqual(editor.getState().selection, {
+    kind: "text",
+    anchor: { blockId: para.id, offset: 1 },
+    focus: { blockId: para.id, offset: 1 },
+  });
+
+  // 5th Backspace removes the image, leaving the empty paragraph.
+  input(root, "deleteContentBackward");
+  assert.equal(editor.getHTML(), "<p></p>");
+
+  editor.destroy();
+  root.remove();
+});
+
+test("[IMAGE-NODE-TYPE-AND-BACKSPACE] typing 'sdsd' next to a selected block image creates a following paragraph and 4 Backspaces keep the image intact", () => {
+  const blockImgPlugin = definePlugin(() => ({
+    name: "blockImgTypeTest",
+    schema: {
+      nodes: {
+        image: {
+          group: "block",
+          atom: true,
+          attrs: { src: { default: "" } },
+        },
+      },
+    },
+    upcast: [
+      {
+        tag: "img",
+        node: "image",
+        getAttrs: (el: {
+          readonly attrs: Readonly<Record<string, string>>;
+        }) => ({
+          src: el.attrs["src"] ?? "",
+        }),
+      },
+    ],
+    downcast: {
+      image: (node) => ({
+        kind: "element",
+        tag: "img",
+        attrs: { src: String(node.attrs["src"] ?? "") },
+        children: [],
+      }),
+    },
+    sanitize: { tags: ["img"], attrs: { img: ["src"] } },
+  }));
+
+  const editor = createEditor({
+    plugins: [paragraph(), blockImgPlugin()],
+    content: '<img src="https://example.com/a.png">',
+  });
+  const root = document.createElement("div");
+  document.body.append(root);
+  editor.mount(root);
+
+  const img = editor.getState().doc.content[0];
+  assert.ok(img?.id !== undefined);
+  editor.dispatch({
+    steps: [],
+    selection: { kind: "node", nodeId: img.id },
+  });
+
+  for (const ch of "sdsd") {
+    root.dispatchEvent(
+      new InputEvent("beforeinput", {
+        inputType: "insertText",
+        data: ch,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  }
+  assert.equal(editor.getState().doc.content.length, 2);
+  assert.equal(editor.getState().doc.content[0]?.type, "image");
+  const typedPara = editor.getState().doc.content[1];
+  assert.ok(typedPara !== undefined);
+  assert.equal(getBlockText(typedPara), "sdsd");
+
+  for (let i = 0; i < 4; i += 1) {
+    input(root, "deleteContentBackward");
+  }
+  assert.equal(editor.getState().doc.content.length, 2);
+  assert.equal(editor.getState().doc.content[0]?.type, "image");
+  assert.equal(editor.getState().doc.content[1]?.content.length, 0);
+
+  // 5th Backspace removes the image, leaving the empty paragraph.
+  input(root, "deleteContentBackward");
+  assert.equal(editor.getHTML(), "<p></p>");
+
+  editor.destroy();
+  root.remove();
+});
+
+test("[IMAGE-NODE-TYPE-AND-BACKSPACE] typing 'sdsd' next to a selected block image creates a following paragraph and 4 Backspaces keep the image intact", () => {
+  const blockImgPlugin = definePlugin(() => ({
+    name: "blockImgTypeTest",
+    schema: {
+      nodes: {
+        image: {
+          group: "block",
+          atom: true,
+          attrs: { src: { default: "" } },
+        },
+      },
+    },
+    upcast: [
+      {
+        tag: "img",
+        node: "image",
+        getAttrs: (el: {
+          readonly attrs: Readonly<Record<string, string>>;
+        }) => ({
+          src: el.attrs["src"] ?? "",
+        }),
+      },
+    ],
+    downcast: {
+      image: (node) => ({
+        kind: "element",
+        tag: "img",
+        attrs: { src: String(node.attrs["src"] ?? "") },
+        children: [],
+      }),
+    },
+    sanitize: { tags: ["img"], attrs: { img: ["src"] } },
+  }));
+
+  const editor = createEditor({
+    plugins: [paragraph(), blockImgPlugin()],
+    content: '<img src="https://example.com/a.png">',
+  });
+  const root = document.createElement("div");
+  document.body.append(root);
+  editor.mount(root);
+
+  const img = editor.getState().doc.content[0];
+  assert.ok(img?.id !== undefined);
+  editor.dispatch({
+    steps: [],
+    selection: { kind: "node", nodeId: img.id },
+  });
+
+  for (const ch of "sdsd") {
+    root.dispatchEvent(
+      new InputEvent("beforeinput", {
+        inputType: "insertText",
+        data: ch,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  }
+  assert.equal(editor.getState().doc.content.length, 2);
+  assert.equal(editor.getState().doc.content[0]?.type, "image");
+  const typedPara = editor.getState().doc.content[1];
+  assert.ok(typedPara !== undefined);
+  assert.equal(getBlockText(typedPara), "sdsd");
+
+  for (let i = 0; i < 4; i += 1) {
+    input(root, "deleteContentBackward");
+  }
+  assert.equal(editor.getState().doc.content.length, 2);
+  assert.equal(editor.getState().doc.content[0]?.type, "image");
+  assert.equal(editor.getState().doc.content[1]?.content.length, 0);
+
+  // 5th Backspace removes the image, leaving the empty paragraph.
+  input(root, "deleteContentBackward");
+  assert.equal(editor.getHTML(), "<p></p>");
+
   editor.destroy();
   root.remove();
 });

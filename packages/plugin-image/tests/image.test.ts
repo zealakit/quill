@@ -252,8 +252,10 @@ test("image declares an atom, selectable block with the documented attrs and san
   assert.equal(node.atom, true);
   assert.equal(node.selectable, true);
   assert.deepEqual(Object.keys(node.attrs ?? {}).sort(), [
+    "align",
     "alt",
     "height",
+    "layout",
     "sizes",
     "src",
     "srcset",
@@ -262,9 +264,234 @@ test("image declares an atom, selectable block with the documented attrs and san
   ]);
   assert.deepEqual(definition.sanitize, {
     tags: ["img"],
-    attrs: { img: ["src", "alt", "width", "height", "srcset", "sizes"] },
+    attrs: {
+      img: [
+        "src",
+        "alt",
+        "width",
+        "height",
+        "srcset",
+        "sizes",
+        "data-layout",
+        "data-align",
+      ],
+    },
     allowDataImage: false,
   });
   assert.equal(definition.commands?.["image.insert"] !== undefined, true);
   assert.equal(definition.commands?.["image.setAlt"] !== undefined, true);
+  assert.equal(definition.commands?.["image.setLayout"] !== undefined, true);
+});
+
+test("[MEDIA-LAYOUT] image.setLayout switches between inline, wrap, and break and round-trips HTML", () => {
+  const editor = createEditor({
+    plugins: [paragraph(), image()],
+    content: '<img src="https://example.com/photo.png" alt="Photo">',
+  });
+  const img = editor.getState().doc.content[0];
+  assert.ok(img?.id !== undefined);
+  editor.dispatch({
+    steps: [],
+    selection: { kind: "node", nodeId: img.id },
+  });
+
+  assert.equal(editor.commands.can("image.setLayout"), true);
+  assert.deepEqual(editor.commands.getState("image.setLayout").value, {
+    layout: "break",
+    align: null,
+  });
+
+  assert.equal(
+    editor.commands.run("image.setLayout", { layout: "inline" }),
+    true,
+  );
+  assert.match(editor.getHTML(), /data-layout="inline"/);
+
+  assert.equal(
+    editor.commands.run("image.setLayout", { layout: "wrap", align: "right" }),
+    true,
+  );
+  const wrapHtml = editor.getHTML();
+  assert.match(wrapHtml, /data-layout="wrap"/);
+  assert.match(wrapHtml, /data-align="right"/);
+
+  const restored = createEditor({
+    plugins: [paragraph(), image()],
+    content: wrapHtml,
+  });
+  assert.equal(restored.getState().doc.content[0]?.attrs["layout"], "wrap");
+  assert.equal(restored.getState().doc.content[0]?.attrs["align"], "right");
+
+  assert.equal(
+    editor.commands.run("image.setLayout", { layout: "break" }),
+    true,
+  );
+  assert.match(editor.getHTML(), /data-layout="break"/);
+  assert.equal(editor.getHTML().includes("data-align"), false);
+});
+
+test("[IMAGE-DOM-LAYOUT] mount syncs dataset.layout, dataset.align, and inline/wrap/break CSSOM styles on img", () => {
+  const editor = createEditor({
+    plugins: [paragraph(), image()],
+    content: `<p>Before</p><img src="${DATA_IMAGE}" alt="pic" /><p>After</p>`,
+  });
+  const root = document.createElement("div");
+  document.body.append(root);
+  const handle = editor.mount(root);
+
+  try {
+    const imgNode = editor.getState().doc.content[1];
+    assert.ok(imgNode?.id !== undefined);
+    editor.dispatch({
+      steps: [],
+      selection: { kind: "node", nodeId: imgNode.id },
+    });
+
+    const imgEl = root.querySelector("img");
+    assert.ok(imgEl !== null);
+
+    // Initial layout attr is unset until explicitly set
+    assert.equal(imgEl.dataset["layout"], undefined);
+    assert.equal(imgEl.dataset["align"], undefined);
+    assert.equal(imgEl.style.display, "");
+    assert.equal(imgEl.style.float, "");
+    assert.equal(imgEl.style.clear, "");
+
+    // Switch to inline
+    assert.equal(
+      editor.commands.run("image.setLayout", { layout: "inline" }),
+      true,
+    );
+    assert.equal(imgEl.dataset["layout"], "inline");
+    assert.equal(imgEl.dataset["align"], undefined);
+    assert.equal(imgEl.style.display, "inline-block");
+    assert.equal(imgEl.style.float, "none");
+    assert.equal(imgEl.style.clear, "none");
+    assert.equal(imgEl.style.verticalAlign, "middle");
+    assert.equal(imgEl.style.textAlign, "");
+
+    // Switch to wrap right
+    assert.equal(
+      editor.commands.run("image.setLayout", {
+        layout: "wrap",
+        align: "right",
+      }),
+      true,
+    );
+    assert.equal(imgEl.dataset["layout"], "wrap");
+    assert.equal(imgEl.dataset["align"], "right");
+    assert.equal(imgEl.style.display, "block");
+    assert.equal(imgEl.style.float, "right");
+    assert.equal(imgEl.style.clear, "none");
+    assert.equal(imgEl.style.textAlign, "");
+
+    // Switch back to inline to ensure float/block styles are cleared
+    assert.equal(
+      editor.commands.run("image.setLayout", { layout: "inline" }),
+      true,
+    );
+    assert.equal(imgEl.dataset["layout"], "inline");
+    assert.equal(imgEl.dataset["align"], undefined);
+    assert.equal(imgEl.style.display, "inline-block");
+    assert.equal(imgEl.style.float, "none");
+    assert.equal(imgEl.style.clear, "none");
+
+    // Switch to break
+    assert.equal(
+      editor.commands.run("image.setLayout", { layout: "break" }),
+      true,
+    );
+    assert.equal(imgEl.dataset["layout"], "break");
+    assert.equal(imgEl.dataset["align"], undefined);
+    assert.equal(imgEl.style.display, "block");
+    assert.equal(imgEl.style.float, "none");
+    assert.equal(imgEl.style.clear, "both");
+  } finally {
+    handle.destroy();
+    editor.destroy();
+    root.remove();
+  }
+});
+
+test("[IMAGE-DOM-LAYOUT] mount syncs dataset.layout, dataset.align, and inline/wrap/break CSSOM styles on img", () => {
+  const editor = createEditor({
+    plugins: [paragraph(), image()],
+    content: `<p>Before</p><img src="${DATA_IMAGE}" alt="pic" /><p>After</p>`,
+  });
+  const root = document.createElement("div");
+  document.body.append(root);
+  const handle = editor.mount(root);
+
+  try {
+    const imgNode = editor.getState().doc.content[1];
+    assert.ok(imgNode?.id !== undefined);
+    editor.dispatch({
+      steps: [],
+      selection: { kind: "node", nodeId: imgNode.id },
+    });
+
+    const imgEl = root.querySelector("img");
+    assert.ok(imgEl !== null);
+
+    // Initial layout attr is unset until explicitly set
+    assert.equal(imgEl.dataset["layout"], undefined);
+    assert.equal(imgEl.dataset["align"], undefined);
+    assert.equal(imgEl.style.display, "");
+    assert.equal(imgEl.style.float, "");
+    assert.equal(imgEl.style.clear, "");
+
+    // Switch to inline
+    assert.equal(
+      editor.commands.run("image.setLayout", { layout: "inline" }),
+      true,
+    );
+    assert.equal(imgEl.dataset["layout"], "inline");
+    assert.equal(imgEl.dataset["align"], undefined);
+    assert.equal(imgEl.style.display, "inline-block");
+    assert.equal(imgEl.style.float, "none");
+    assert.equal(imgEl.style.clear, "none");
+    assert.equal(imgEl.style.verticalAlign, "middle");
+    assert.equal(imgEl.style.textAlign, "");
+
+    // Switch to wrap right
+    assert.equal(
+      editor.commands.run("image.setLayout", {
+        layout: "wrap",
+        align: "right",
+      }),
+      true,
+    );
+    assert.equal(imgEl.dataset["layout"], "wrap");
+    assert.equal(imgEl.dataset["align"], "right");
+    assert.equal(imgEl.style.display, "block");
+    assert.equal(imgEl.style.float, "right");
+    assert.equal(imgEl.style.clear, "none");
+    assert.equal(imgEl.style.textAlign, "");
+
+    // Switch back to inline to ensure float/block styles are cleared
+    assert.equal(
+      editor.commands.run("image.setLayout", { layout: "inline" }),
+      true,
+    );
+    assert.equal(imgEl.dataset["layout"], "inline");
+    assert.equal(imgEl.dataset["align"], undefined);
+    assert.equal(imgEl.style.display, "inline-block");
+    assert.equal(imgEl.style.float, "none");
+    assert.equal(imgEl.style.clear, "none");
+
+    // Switch to break
+    assert.equal(
+      editor.commands.run("image.setLayout", { layout: "break" }),
+      true,
+    );
+    assert.equal(imgEl.dataset["layout"], "break");
+    assert.equal(imgEl.dataset["align"], undefined);
+    assert.equal(imgEl.style.display, "block");
+    assert.equal(imgEl.style.float, "none");
+    assert.equal(imgEl.style.clear, "both");
+  } finally {
+    handle.destroy();
+    editor.destroy();
+    root.remove();
+  }
 });

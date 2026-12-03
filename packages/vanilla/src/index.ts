@@ -19,6 +19,14 @@ export type {
   AttachQuillToolbarOptions,
   QuillToolbarOrientation,
 } from "./attach-toolbar.js";
+export { attachQuillPluginToolbar } from "./attach-plugin-toolbar.js";
+export type { AttachQuillPluginToolbarOptions } from "./attach-plugin-toolbar.js";
+export { createVanillaNodeView } from "./node-view.js";
+export type {
+  CreateVanillaNodeViewOptions,
+  VanillaNodeViewContext,
+  VanillaNodeViewHandlers,
+} from "./node-view.js";
 export { attachQuillToolbarButton } from "./attach-toolbar-button.js";
 export type { AttachQuillToolbarButtonOptions } from "./attach-toolbar-button.js";
 export { attachQuillPopover } from "./attach-popover.js";

@@ -315,11 +315,7 @@ function crossBlockReplace(
 ): { ok: true; doc: QuillNode } | { ok: false; error: QuillError } {
   const parent = startLocated.ancestors[startLocated.ancestors.length - 1];
   const endParent = endLocated.ancestors[endLocated.ancestors.length - 1];
-  if (
-    parent === undefined ||
-    endParent === undefined ||
-    parent.node !== endParent.node
-  ) {
+  if (parent === undefined || endParent === undefined) {
     return {
       ok: false,
       error: new QuillError(
@@ -328,19 +324,47 @@ function crossBlockReplace(
       ),
     };
   }
-  const startText = getBlockText(startLocated.block);
-  const endText = getBlockText(endLocated.block);
-  const low = Math.min(parent.index, endParent.index);
-  const high = Math.max(parent.index, endParent.index);
-  const content = [...parent.node.content];
+  if (parent.node === endParent.node) {
+    const endText = getBlockText(endLocated.block);
+    const low = Math.min(parent.index, endParent.index);
+    const high = Math.max(parent.index, endParent.index);
+    const content = [...parent.node.content];
 
-  if (startOffset === 0 && endOffset === endText.length) {
-    content.splice(low, high - low + 1, ...slice);
+    if (startOffset === 0 && endOffset === endText.length) {
+      content.splice(low, high - low + 1, ...slice);
+      return {
+        ok: true,
+        doc: rebuildFrom(startLocated, () => withContent(parent.node, content)),
+      };
+    }
+    if (hasBlock(slice, schema)) {
+      return {
+        ok: false,
+        error: new QuillError(
+          QUILL_ERROR.invalidStep,
+          "A block slice needs a whole-block delete range",
+        ),
+      };
+    }
+    const merged = withContent(
+      startLocated.block,
+      segmentsToContent([
+        ...sliceSegments(segmentsOf(startLocated.block), 0, startOffset),
+        ...inlineSegments(slice),
+        ...sliceSegments(
+          segmentsOf(endLocated.block),
+          endOffset,
+          Number.POSITIVE_INFINITY,
+        ),
+      ]),
+    );
+    content.splice(low, high - low + 1, merged);
     return {
       ok: true,
       doc: rebuildFrom(startLocated, () => withContent(parent.node, content)),
     };
   }
+
   if (hasBlock(slice, schema)) {
     return {
       ok: false,
@@ -350,6 +374,32 @@ function crossBlockReplace(
       ),
     };
   }
+
+  // Find the lowest common ancestor shared by startLocated and endLocated.
+  let lcaDepth = -1;
+  const minAncestors = Math.min(
+    startLocated.ancestors.length,
+    endLocated.ancestors.length,
+  );
+  for (let d = 0; d < minAncestors; d += 1) {
+    if (startLocated.ancestors[d]?.node === endLocated.ancestors[d]?.node) {
+      lcaDepth = d;
+    } else {
+      break;
+    }
+  }
+  const lca = lcaDepth >= 0 ? startLocated.ancestors[lcaDepth] : undefined;
+  const endLca = lcaDepth >= 0 ? endLocated.ancestors[lcaDepth] : undefined;
+  if (lca === undefined || endLca === undefined) {
+    return {
+      ok: false,
+      error: new QuillError(
+        QUILL_ERROR.invalidStep,
+        "A cross-block replace needs a common parent",
+      ),
+    };
+  }
+
   const merged = withContent(
     startLocated.block,
     segmentsToContent([
@@ -362,12 +412,50 @@ function crossBlockReplace(
       ),
     ]),
   );
-  void startText;
-  content.splice(low, high - low + 1, merged);
-  return {
-    ok: true,
-    doc: rebuildFrom(startLocated, () => withContent(parent.node, content)),
-  };
+
+  let startBranch: QuillNode = merged;
+  for (let d = startLocated.ancestors.length - 1; d > lcaDepth; d -= 1) {
+    const anc = startLocated.ancestors[d];
+    if (anc === undefined) {
+      continue;
+    }
+    startBranch = withContent(anc.node, [
+      ...anc.node.content.slice(0, anc.index),
+      startBranch,
+    ]);
+  }
+
+  let endBranch: QuillNode | null = null;
+  for (let d = endLocated.ancestors.length - 1; d > lcaDepth; d -= 1) {
+    const anc = endLocated.ancestors[d];
+    if (anc === undefined) {
+      continue;
+    }
+    const tail = anc.node.content.slice(anc.index + 1);
+    const nextContent: readonly QuillNode[] =
+      endBranch === null ? tail : [endBranch, ...tail];
+    endBranch =
+      nextContent.length === 0 ? null : withContent(anc.node, nextContent);
+  }
+
+  const startIdx = lca.index;
+  const endIdx = endLca.index;
+  let updated: QuillNode = withContent(lca.node, [
+    ...lca.node.content.slice(0, startIdx),
+    startBranch,
+    ...(endBranch === null ? [] : [endBranch]),
+    ...lca.node.content.slice(endIdx + 1),
+  ]);
+  for (let d = lcaDepth - 1; d >= 0; d -= 1) {
+    const anc = startLocated.ancestors[d];
+    if (anc === undefined) {
+      continue;
+    }
+    const content = [...anc.node.content];
+    content[anc.index] = updated;
+    updated = withContent(anc.node, content);
+  }
+  return { ok: true, doc: updated };
 }
 
 function replaceInBlock(
@@ -942,6 +1030,18 @@ export function invertStep(
     case "replaceDoc":
       return { kind: "replaceDoc", doc: prevDoc };
     case "replace": {
+      if (step.to > step.from) {
+        const startPoint = posToPoint(prevDoc, step.from, context.schema);
+        const endPoint = posToPoint(prevDoc, step.to, context.schema);
+        if (
+          startPoint.blockId !== endPoint.blockId ||
+          hasBlock(step.slice, context.schema)
+        ) {
+          return { kind: "replaceDoc", doc: prevDoc };
+        }
+      } else if (hasBlock(step.slice, context.schema)) {
+        return { kind: "replaceDoc", doc: prevDoc };
+      }
       const previous = extractSlice(prevDoc, step.from, step.to, context);
       const insertedSize = step.slice.reduce(
         (size, node) => size + nodeSize(node),

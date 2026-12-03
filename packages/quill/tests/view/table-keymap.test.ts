@@ -151,3 +151,78 @@ test("[TABLE-KEY] the list Tab binding does not shadow table.nextCell", () => {
     destroy();
   }
 });
+
+test("[TABLE-BACKSPACE-RTL] Backspace steps through table cells right-to-left, bottom-to-top, and removes table only when all cells are empty", () => {
+  const editor = makeEditor();
+  editor.setContent(
+    "<table><tbody><tr><td><p>11</p></td><td><p>12</p></td></tr><tr><td><p>21</p></td><td><p></p></td></tr></tbody></table>",
+  );
+  const mounted = mountEditor(editor);
+  const fireBackspace = (): void => {
+    mounted.root.dispatchEvent(
+      new InputEvent("beforeinput", {
+        inputType: "deleteContentBackward",
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  };
+
+  try {
+    const tableNode = editor.getState().doc.content[0];
+    assert.ok(tableNode !== undefined);
+    const c11 = tableNode.content[0]?.content[0]?.content[0];
+    const c12 = tableNode.content[0]?.content[1]?.content[0];
+    const c21 = tableNode.content[1]?.content[0]?.content[0];
+    const c22 = tableNode.content[1]?.content[1]?.content[0];
+    assert.ok(c11?.id && c12?.id && c21?.id && c22?.id);
+
+    // Backspace at empty (2, 2) steps to end of (2, 1) without deleting cell/row.
+    editor.dispatch({
+      steps: [],
+      selection: {
+        kind: "text",
+        anchor: { blockId: c22.id, offset: 0 },
+        focus: { blockId: c22.id, offset: 0 },
+      },
+    });
+    fireBackspace();
+    assert.equal(editor.getState().doc.content[0]?.type, "table");
+    assert.equal(editor.getState().doc.content[0]?.content.length, 2);
+    let sel = editor.getState().selection;
+    assert.equal(sel.kind, "text");
+    if (sel.kind === "text") {
+      assert.equal(sel.anchor.blockId, c21.id);
+      assert.equal(sel.anchor.offset, 2);
+    }
+
+    // Clear (2, 1) and press Backspace at offset 0 -> steps to end of (1, 2).
+    fireBackspace();
+    fireBackspace();
+    fireBackspace();
+    sel = editor.getState().selection;
+    assert.equal(sel.kind, "text");
+    if (sel.kind === "text") {
+      assert.equal(sel.anchor.blockId, c12.id);
+      assert.equal(sel.anchor.offset, 2);
+    }
+
+    // Clear (1, 2) -> Backspace steps to (1, 1) -> clear (1, 1) -> Backspace removes table and leaves empty paragraph.
+    fireBackspace();
+    fireBackspace();
+    fireBackspace();
+    sel = editor.getState().selection;
+    assert.equal(sel.kind, "text");
+    if (sel.kind === "text") {
+      assert.equal(sel.anchor.blockId, c11.id);
+      assert.equal(sel.anchor.offset, 2);
+    }
+
+    fireBackspace();
+    fireBackspace();
+    fireBackspace();
+    assert.equal(editor.getHTML(), "<p></p>");
+  } finally {
+    mounted.destroy();
+  }
+});

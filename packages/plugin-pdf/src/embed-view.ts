@@ -65,9 +65,13 @@ export function mountPdfView(
   nextBtn.type = "button";
   nextBtn.textContent = "Next";
 
+  const statusEl = doc.createElement("div");
+  statusEl.dataset.pdfStatus = "true";
+  statusEl.hidden = true;
+
   const canvas = doc.createElement("canvas");
   toolbar.append(prevBtn, pageLabel, nextBtn);
-  host.append(toolbar, canvas);
+  host.append(toolbar, statusEl, canvas);
 
   let destroyed = false;
   let activeHandle: PdfDocumentHandle | null = null;
@@ -81,6 +85,9 @@ export function mountPdfView(
     const signal = controller.signal;
     try {
       pageLabel.textContent = `Page ${String(attrs.page)}`;
+      statusEl.hidden = false;
+      statusEl.dataset.state = "loading";
+      statusEl.textContent = "Loading PDF…";
       if (loadedSrc !== attrs.src || activeHandle === null) {
         const prior = activeHandle;
         activeHandle = null;
@@ -124,9 +131,16 @@ export function mountPdfView(
           0,
         );
       }
+      statusEl.hidden = true;
+      statusEl.textContent = "";
+      delete statusEl.dataset.state;
       announce(`Page ${String(attrs.page)}`, { politeness: "polite" });
     } catch (error) {
       if (!signal.aborted && !destroyed) {
+        statusEl.hidden = false;
+        statusEl.dataset.state = "error";
+        statusEl.textContent =
+          error instanceof Error ? error.message : "Failed to load PDF";
         context.reportError(error);
       }
     }
