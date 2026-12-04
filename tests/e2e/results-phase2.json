@@ -1,0 +1,1589 @@
+{
+  "plan": "06-step-6.2",
+  "generatedAt": "2026-11-27T09:53:42.554Z",
+  "playwright": "1.65.1",
+  "command": "MOZ_DISABLE_CONTENT_SANDBOX=1 node tests/e2e/e2e-quill-phase2.mjs",
+  "runs": [
+    {
+      "browser": "chromium",
+      "example": "react",
+      "url": "http://127.0.0.1:54323",
+      "checks": [
+        {
+          "id": "1-heading-exclusive",
+          "title": "Mutually exclusive H1/H2/H3 aria-pressed in the <h2>",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "aria-pressed",
+              "value": {
+                "h1": "false",
+                "h2": "true",
+                "h3": "false"
+              }
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "2-typing-inside-bold",
+          "title": "Typing XY inside the bold run stays bold in DOM and HTML",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "editor strong",
+              "value": "ReXYact"
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "3-alignment-and-indent",
+          "title": "Alignment is exclusive, indent buttons are never pressed",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "4-live-dom-matches-html",
+          "title": "Live DOM (align center, indent 1) matches the inspector HTML",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "block",
+              "value": {
+                "textAlign": "center",
+                "indent": "1",
+                "paddingInlineStart": 32,
+                "outer": "<p data-quill-id=\"n4\" data-quill-type=\"paragraph\" style=\"text-align: center; --quill-indent: 1;\" data-indent=\"1\">A headless rich text editor with a <strong>React</strong> adapter built directly on\n<code>@zealakit/ui-engi"
+              }
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "5-heading-toggles",
+          "title": "H2 -> H1 -> P -> H2 keeps blocks, ids, and getJSON length",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "blocks",
+              "value": {
+                "before": {
+                  "count": 7,
+                  "tags": ["H2", "P", "UL", "BLOCKQUOTE", "OL", "IMG", "TABLE"],
+                  "lastTag": "TABLE",
+                  "lastId": "n32",
+                  "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
+                },
+                "after": {
+                  "count": 7,
+                  "tags": ["H2", "P", "UL", "BLOCKQUOTE", "OL", "IMG", "TABLE"],
+                  "lastTag": "TABLE",
+                  "lastId": "n32",
+                  "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
+                },
+                "beforeJson": 7,
+                "afterJson": 7,
+                "ids": {
+                  "total": 39,
+                  "duplicates": []
+                }
+              }
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "6-enter-from-heading",
+          "title": "Enter at the heading end starts a <p> with a sentinel <br>",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "blocks after Enter",
+              "value": [
+                {
+                  "tag": "H2",
+                  "text": "Zealakit Quill"
+                },
+                {
+                  "tag": "P",
+                  "text": "Next"
+                },
+                {
+                  "tag": "P",
+                  "text": "A headless rich text editor with a React adapter built directly on @zealakit/ui-engine. Select some text and try italic, underline, a link or a colour."
+                },
+                {
+                  "tag": "UL",
+                  "text": "Bold, italic, underline, strike and inline codeHeadings, quotes, code blocks, lists and tablesImages through an upload adapter with progress and retry"
+                },
+                {
+                  "tag": "BLOCKQUOTE",
+                  "text": "Every floating surface is an engine layer, not a bespoke popover."
+                },
+                {
+                  "tag": "OL",
+                  "text": "Open the colour popover and pick a swatch.Right-click inside a table for the row/column menu."
+                },
+                {
+                  "tag": "IMG",
+                  "text": ""
+                },
+                {
+                  "tag": "TABLE",
+                  "text": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
+                }
+              ]
+            },
+            {
+              "message": "heading outerHTML after Enter",
+              "value": "<h2 data-quill-id=\"n3\" data-quill-type=\"heading\">Zealakit Quill</h2>"
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "7-backspace-delete",
+          "title": "Backspace/Delete caret stability yields hello quill",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "8-collapsed-bold",
+          "title": "Collapsed-caret Bold keeps the caret, types <strong>abc</strong>",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "9-bubble",
+          "title": "QuillBubble opens on selection, applies Italic, hides on collapse",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "10-image-and-table-resize",
+          "title": "Image resize and table column resize (pointer and keyboard)",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "11-ime-bold",
+          "title": "Vietnamese IME composition keeps the bold mark",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        }
+      ],
+      "errors": []
+    },
+    {
+      "browser": "chromium",
+      "example": "vanilla",
+      "url": "http://127.0.0.1:54324",
+      "checks": [
+        {
+          "id": "1-heading-exclusive",
+          "title": "Mutually exclusive H1/H2/H3 aria-pressed in the <h2>",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "aria-pressed",
+              "value": {
+                "h1": "false",
+                "h2": "true",
+                "h3": "false"
+              }
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "2-typing-inside-bold",
+          "title": "Typing XY inside the bold run stays bold in DOM and HTML",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "editor strong",
+              "value": "boXYld"
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "3-alignment-and-indent",
+          "title": "Alignment is exclusive, indent buttons are never pressed",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "4-live-dom-matches-html",
+          "title": "Live DOM (align center, indent 1) matches the inspector HTML",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "block",
+              "value": {
+                "textAlign": "center",
+                "indent": "1",
+                "paddingInlineStart": 32,
+                "outer": "<p data-quill-id=\"n4\" data-quill-type=\"paragraph\" style=\"text-align: center; --quill-indent: 1;\" data-indent=\"1\">A headless editor assembled entirely with <code>attachQuill*</code> helpers.\nTry <strong>bold</strong>, <em"
+              }
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "5-heading-toggles",
+          "title": "H2 -> H1 -> P -> H2 keeps blocks, ids, and getJSON length",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "blocks",
+              "value": {
+                "before": {
+                  "count": 6,
+                  "tags": ["H2", "P", "BLOCKQUOTE", "UL", "IMG", "TABLE"],
+                  "lastTag": "TABLE",
+                  "lastId": "n27",
+                  "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
+                },
+                "after": {
+                  "count": 6,
+                  "tags": ["H2", "P", "BLOCKQUOTE", "UL", "IMG", "TABLE"],
+                  "lastTag": "TABLE",
+                  "lastId": "n27",
+                  "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
+                },
+                "beforeJson": 6,
+                "afterJson": 6,
+                "ids": {
+                  "total": 34,
+                  "duplicates": []
+                }
+              }
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "6-enter-from-heading",
+          "title": "Enter at the heading end starts a <p> with a sentinel <br>",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "blocks after Enter",
+              "value": [
+                {
+                  "tag": "H2",
+                  "text": "Zealakit Quill — Vanilla"
+                },
+                {
+                  "tag": "P",
+                  "text": "Next"
+                },
+                {
+                  "tag": "P",
+                  "text": "A headless editor assembled entirely with attachQuill* helpers. Try bold, italic, underline, strike and inline code. Select text and open the link popover."
+                },
+                {
+                  "tag": "BLOCKQUOTE",
+                  "text": "Every floating surface is an engine layer, not a bespoke popover."
+                },
+                {
+                  "tag": "UL",
+                  "text": "Headings, quotes and nested listsUndo and redo with Mod+ZRead-only mode from the checkbox below"
+                },
+                {
+                  "tag": "IMG",
+                  "text": ""
+                },
+                {
+                  "tag": "TABLE",
+                  "text": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
+                }
+              ]
+            },
+            {
+              "message": "heading outerHTML after Enter",
+              "value": "<h2 data-quill-id=\"n3\" data-quill-type=\"heading\">Zealakit Quill — Vanilla</h2>"
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "7-backspace-delete",
+          "title": "Backspace/Delete caret stability yields hello quill",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "8-collapsed-bold",
+          "title": "Collapsed-caret Bold keeps the caret, types <strong>abc</strong>",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "9-bubble",
+          "title": "QuillBubble opens on selection, applies Italic, hides on collapse",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "10-image-and-table-resize",
+          "title": "Image resize and table column resize (pointer and keyboard)",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "11-ime-bold",
+          "title": "Vietnamese IME composition keeps the bold mark",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        }
+      ],
+      "errors": []
+    },
+    {
+      "browser": "firefox",
+      "example": "react",
+      "url": "http://127.0.0.1:54323",
+      "checks": [
+        {
+          "id": "1-heading-exclusive",
+          "title": "Mutually exclusive H1/H2/H3 aria-pressed in the <h2>",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "aria-pressed",
+              "value": {
+                "h1": "false",
+                "h2": "true",
+                "h3": "false"
+              }
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "2-typing-inside-bold",
+          "title": "Typing XY inside the bold run stays bold in DOM and HTML",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "editor strong",
+              "value": "ReXYact"
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "3-alignment-and-indent",
+          "title": "Alignment is exclusive, indent buttons are never pressed",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "4-live-dom-matches-html",
+          "title": "Live DOM (align center, indent 1) matches the inspector HTML",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "block",
+              "value": {
+                "textAlign": "center",
+                "indent": "1",
+                "paddingInlineStart": 32,
+                "outer": "<p data-quill-id=\"n4\" data-quill-type=\"paragraph\" style=\"text-align: center; --quill-indent: 1;\" data-indent=\"1\">A headless rich text editor with a <strong>React</strong> adapter built directly on\n<code>@zealakit/ui-engi"
+              }
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "5-heading-toggles",
+          "title": "H2 -> H1 -> P -> H2 keeps blocks, ids, and getJSON length",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "blocks",
+              "value": {
+                "before": {
+                  "count": 7,
+                  "tags": ["H2", "P", "UL", "BLOCKQUOTE", "OL", "IMG", "TABLE"],
+                  "lastTag": "TABLE",
+                  "lastId": "n32",
+                  "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
+                },
+                "after": {
+                  "count": 7,
+                  "tags": ["H2", "P", "UL", "BLOCKQUOTE", "OL", "IMG", "TABLE"],
+                  "lastTag": "TABLE",
+                  "lastId": "n32",
+                  "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
+                },
+                "beforeJson": 7,
+                "afterJson": 7,
+                "ids": {
+                  "total": 39,
+                  "duplicates": []
+                }
+              }
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "6-enter-from-heading",
+          "title": "Enter at the heading end starts a <p> with a sentinel <br>",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "blocks after Enter",
+              "value": [
+                {
+                  "tag": "H2",
+                  "text": "Zealakit Quill"
+                },
+                {
+                  "tag": "P",
+                  "text": "Next"
+                },
+                {
+                  "tag": "P",
+                  "text": "A headless rich text editor with a React adapter built directly on @zealakit/ui-engine. Select some text and try italic, underline, a link or a colour."
+                },
+                {
+                  "tag": "UL",
+                  "text": "Bold, italic, underline, strike and inline codeHeadings, quotes, code blocks, lists and tablesImages through an upload adapter with progress and retry"
+                },
+                {
+                  "tag": "BLOCKQUOTE",
+                  "text": "Every floating surface is an engine layer, not a bespoke popover."
+                },
+                {
+                  "tag": "OL",
+                  "text": "Open the colour popover and pick a swatch.Right-click inside a table for the row/column menu."
+                },
+                {
+                  "tag": "IMG",
+                  "text": ""
+                },
+                {
+                  "tag": "TABLE",
+                  "text": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
+                }
+              ]
+            },
+            {
+              "message": "heading outerHTML after Enter",
+              "value": "<h2 data-quill-id=\"n3\" data-quill-type=\"heading\">Zealakit Quill</h2>"
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "7-backspace-delete",
+          "title": "Backspace/Delete caret stability yields hello quill",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "8-collapsed-bold",
+          "title": "Collapsed-caret Bold keeps the caret, types <strong>abc</strong>",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "9-bubble",
+          "title": "QuillBubble opens on selection, applies Italic, hides on collapse",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "10-image-and-table-resize",
+          "title": "Image resize and table column resize (pointer and keyboard)",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "11-ime-bold",
+          "title": "Vietnamese IME composition keeps the bold mark",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        }
+      ],
+      "errors": []
+    },
+    {
+      "browser": "firefox",
+      "example": "vanilla",
+      "url": "http://127.0.0.1:54324",
+      "checks": [
+        {
+          "id": "1-heading-exclusive",
+          "title": "Mutually exclusive H1/H2/H3 aria-pressed in the <h2>",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "aria-pressed",
+              "value": {
+                "h1": "false",
+                "h2": "true",
+                "h3": "false"
+              }
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "2-typing-inside-bold",
+          "title": "Typing XY inside the bold run stays bold in DOM and HTML",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "editor strong",
+              "value": "boXYld"
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "3-alignment-and-indent",
+          "title": "Alignment is exclusive, indent buttons are never pressed",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "4-live-dom-matches-html",
+          "title": "Live DOM (align center, indent 1) matches the inspector HTML",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "block",
+              "value": {
+                "textAlign": "center",
+                "indent": "1",
+                "paddingInlineStart": 32,
+                "outer": "<p data-quill-id=\"n4\" data-quill-type=\"paragraph\" style=\"text-align: center; --quill-indent: 1;\" data-indent=\"1\">A headless editor assembled entirely with <code>attachQuill*</code> helpers.\nTry <strong>bold</strong>, <em"
+              }
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "5-heading-toggles",
+          "title": "H2 -> H1 -> P -> H2 keeps blocks, ids, and getJSON length",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "blocks",
+              "value": {
+                "before": {
+                  "count": 6,
+                  "tags": ["H2", "P", "BLOCKQUOTE", "UL", "IMG", "TABLE"],
+                  "lastTag": "TABLE",
+                  "lastId": "n27",
+                  "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
+                },
+                "after": {
+                  "count": 6,
+                  "tags": ["H2", "P", "BLOCKQUOTE", "UL", "IMG", "TABLE"],
+                  "lastTag": "TABLE",
+                  "lastId": "n27",
+                  "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
+                },
+                "beforeJson": 6,
+                "afterJson": 6,
+                "ids": {
+                  "total": 34,
+                  "duplicates": []
+                }
+              }
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "6-enter-from-heading",
+          "title": "Enter at the heading end starts a <p> with a sentinel <br>",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "blocks after Enter",
+              "value": [
+                {
+                  "tag": "H2",
+                  "text": "Zealakit Quill — Vanilla"
+                },
+                {
+                  "tag": "P",
+                  "text": "Next"
+                },
+                {
+                  "tag": "P",
+                  "text": "A headless editor assembled entirely with attachQuill* helpers. Try bold, italic, underline, strike and inline code. Select text and open the link popover."
+                },
+                {
+                  "tag": "BLOCKQUOTE",
+                  "text": "Every floating surface is an engine layer, not a bespoke popover."
+                },
+                {
+                  "tag": "UL",
+                  "text": "Headings, quotes and nested listsUndo and redo with Mod+ZRead-only mode from the checkbox below"
+                },
+                {
+                  "tag": "IMG",
+                  "text": ""
+                },
+                {
+                  "tag": "TABLE",
+                  "text": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
+                }
+              ]
+            },
+            {
+              "message": "heading outerHTML after Enter",
+              "value": "<h2 data-quill-id=\"n3\" data-quill-type=\"heading\">Zealakit Quill — Vanilla</h2>"
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "7-backspace-delete",
+          "title": "Backspace/Delete caret stability yields hello quill",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "8-collapsed-bold",
+          "title": "Collapsed-caret Bold keeps the caret, types <strong>abc</strong>",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "9-bubble",
+          "title": "QuillBubble opens on selection, applies Italic, hides on collapse",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "10-image-and-table-resize",
+          "title": "Image resize and table column resize (pointer and keyboard)",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "11-ime-bold",
+          "title": "Vietnamese IME composition keeps the bold mark",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        }
+      ],
+      "errors": []
+    },
+    {
+      "browser": "webkit",
+      "example": "react",
+      "url": "http://127.0.0.1:54323",
+      "checks": [
+        {
+          "id": "1-heading-exclusive",
+          "title": "Mutually exclusive H1/H2/H3 aria-pressed in the <h2>",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "aria-pressed",
+              "value": {
+                "h1": "false",
+                "h2": "true",
+                "h3": "false"
+              }
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "2-typing-inside-bold",
+          "title": "Typing XY inside the bold run stays bold in DOM and HTML",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "editor strong",
+              "value": "ReXYact"
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "3-alignment-and-indent",
+          "title": "Alignment is exclusive, indent buttons are never pressed",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "4-live-dom-matches-html",
+          "title": "Live DOM (align center, indent 1) matches the inspector HTML",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "block",
+              "value": {
+                "textAlign": "center",
+                "indent": "1",
+                "paddingInlineStart": 32,
+                "outer": "<p data-quill-id=\"n4\" data-quill-type=\"paragraph\" style=\"text-align: center; --quill-indent: 1;\" data-indent=\"1\">A headless rich text editor with a <strong>React</strong> adapter built directly on\n<code>@zealakit/ui-engi"
+              }
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "5-heading-toggles",
+          "title": "H2 -> H1 -> P -> H2 keeps blocks, ids, and getJSON length",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "blocks",
+              "value": {
+                "before": {
+                  "count": 7,
+                  "tags": ["H2", "P", "UL", "BLOCKQUOTE", "OL", "IMG", "TABLE"],
+                  "lastTag": "TABLE",
+                  "lastId": "n32",
+                  "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
+                },
+                "after": {
+                  "count": 7,
+                  "tags": ["H2", "P", "UL", "BLOCKQUOTE", "OL", "IMG", "TABLE"],
+                  "lastTag": "TABLE",
+                  "lastId": "n32",
+                  "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
+                },
+                "beforeJson": 7,
+                "afterJson": 7,
+                "ids": {
+                  "total": 39,
+                  "duplicates": []
+                }
+              }
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "6-enter-from-heading",
+          "title": "Enter at the heading end starts a <p> with a sentinel <br>",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "blocks after Enter",
+              "value": [
+                {
+                  "tag": "H2",
+                  "text": "Zealakit Quill"
+                },
+                {
+                  "tag": "P",
+                  "text": "Next"
+                },
+                {
+                  "tag": "P",
+                  "text": "A headless rich text editor with a React adapter built directly on @zealakit/ui-engine. Select some text and try italic, underline, a link or a colour."
+                },
+                {
+                  "tag": "UL",
+                  "text": "Bold, italic, underline, strike and inline codeHeadings, quotes, code blocks, lists and tablesImages through an upload adapter with progress and retry"
+                },
+                {
+                  "tag": "BLOCKQUOTE",
+                  "text": "Every floating surface is an engine layer, not a bespoke popover."
+                },
+                {
+                  "tag": "OL",
+                  "text": "Open the colour popover and pick a swatch.Right-click inside a table for the row/column menu."
+                },
+                {
+                  "tag": "IMG",
+                  "text": ""
+                },
+                {
+                  "tag": "TABLE",
+                  "text": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
+                }
+              ]
+            },
+            {
+              "message": "heading outerHTML after Enter",
+              "value": "<h2 data-quill-id=\"n3\" data-quill-type=\"heading\">Zealakit Quill</h2>"
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "7-backspace-delete",
+          "title": "Backspace/Delete caret stability yields hello quill",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "8-collapsed-bold",
+          "title": "Collapsed-caret Bold keeps the caret, types <strong>abc</strong>",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "9-bubble",
+          "title": "QuillBubble opens on selection, applies Italic, hides on collapse",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "10-image-and-table-resize",
+          "title": "Image resize and table column resize (pointer and keyboard)",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "11-ime-bold",
+          "title": "Vietnamese IME composition keeps the bold mark",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        }
+      ],
+      "errors": []
+    },
+    {
+      "browser": "webkit",
+      "example": "vanilla",
+      "url": "http://127.0.0.1:54324",
+      "checks": [
+        {
+          "id": "1-heading-exclusive",
+          "title": "Mutually exclusive H1/H2/H3 aria-pressed in the <h2>",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "aria-pressed",
+              "value": {
+                "h1": "false",
+                "h2": "true",
+                "h3": "false"
+              }
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "2-typing-inside-bold",
+          "title": "Typing XY inside the bold run stays bold in DOM and HTML",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "editor strong",
+              "value": "boXYld"
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "3-alignment-and-indent",
+          "title": "Alignment is exclusive, indent buttons are never pressed",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "4-live-dom-matches-html",
+          "title": "Live DOM (align center, indent 1) matches the inspector HTML",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "block",
+              "value": {
+                "textAlign": "center",
+                "indent": "1",
+                "paddingInlineStart": 32,
+                "outer": "<p data-quill-id=\"n4\" data-quill-type=\"paragraph\" style=\"text-align: center; --quill-indent: 1;\" data-indent=\"1\">A headless editor assembled entirely with <code>attachQuill*</code> helpers.\nTry <strong>bold</strong>, <em"
+              }
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "5-heading-toggles",
+          "title": "H2 -> H1 -> P -> H2 keeps blocks, ids, and getJSON length",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "blocks",
+              "value": {
+                "before": {
+                  "count": 6,
+                  "tags": ["H2", "P", "BLOCKQUOTE", "UL", "IMG", "TABLE"],
+                  "lastTag": "TABLE",
+                  "lastId": "n27",
+                  "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
+                },
+                "after": {
+                  "count": 6,
+                  "tags": ["H2", "P", "BLOCKQUOTE", "UL", "IMG", "TABLE"],
+                  "lastTag": "TABLE",
+                  "lastId": "n27",
+                  "lastText": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
+                },
+                "beforeJson": 6,
+                "afterJson": 6,
+                "ids": {
+                  "total": 34,
+                  "duplicates": []
+                }
+              }
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "6-enter-from-heading",
+          "title": "Enter at the heading end starts a <p> with a sentinel <br>",
+          "status": "PASS",
+          "failures": [],
+          "notes": [
+            {
+              "message": "blocks after Enter",
+              "value": [
+                {
+                  "tag": "H2",
+                  "text": "Zealakit Quill — Vanilla"
+                },
+                {
+                  "tag": "P",
+                  "text": "Next"
+                },
+                {
+                  "tag": "P",
+                  "text": "A headless editor assembled entirely with attachQuill* helpers. Try bold, italic, underline, strike and inline code. Select text and open the link popover."
+                },
+                {
+                  "tag": "BLOCKQUOTE",
+                  "text": "Every floating surface is an engine layer, not a bespoke popover."
+                },
+                {
+                  "tag": "UL",
+                  "text": "Headings, quotes and nested listsUndo and redo with Mod+ZRead-only mode from the checkbox below"
+                },
+                {
+                  "tag": "IMG",
+                  "text": ""
+                },
+                {
+                  "tag": "TABLE",
+                  "text": "FeatureShortcutStatusBoldMod+BReadyListsMod+Shift+8Ready"
+                }
+              ]
+            },
+            {
+              "message": "heading outerHTML after Enter",
+              "value": "<h2 data-quill-id=\"n3\" data-quill-type=\"heading\">Zealakit Quill — Vanilla</h2>"
+            }
+          ],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "7-backspace-delete",
+          "title": "Backspace/Delete caret stability yields hello quill",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "8-collapsed-bold",
+          "title": "Collapsed-caret Bold keeps the caret, types <strong>abc</strong>",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "9-bubble",
+          "title": "QuillBubble opens on selection, applies Italic, hides on collapse",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "10-image-and-table-resize",
+          "title": "Image resize and table column resize (pointer and keyboard)",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        },
+        {
+          "id": "11-ime-bold",
+          "title": "Vietnamese IME composition keeps the bold mark",
+          "status": "PASS",
+          "failures": [],
+          "notes": [],
+          "notRun": [],
+          "consoleErrors": [],
+          "screenshot": null,
+          "error": null
+        }
+      ],
+      "errors": []
+    }
+  ],
+  "diagnostics": [
+    {
+      "id": "ime-replace-bold-run",
+      "browser": "chromium",
+      "example": "react",
+      "status": "PASS",
+      "expected": "<strong>Tiếng Việt</strong> after replacing the whole bold run",
+      "actual": {
+        "text": "Tiếng Việt",
+        "html": "<h2>Zealakit Quill</h2><p>A headless rich text editor with a <strong>Tiếng Việt</strong> adapter built directly on\n<code>@zealakit/ui-engine</code>. Select some text and try <em>italic</em>,\n<u>underline</u>, a <a href=\"https://example.com\">link</a> or a colou"
+      }
+    },
+    {
+      "id": "table-initial-upcast",
+      "browser": "chromium",
+      "example": "react",
+      "status": "PASS",
+      "expected": {
+        "rows": 3
+      },
+      "actual": {
+        "rows": 3,
+        "hasThead": false,
+        "hasTbody": false
+      }
+    },
+    {
+      "id": "sample-image-intrinsic",
+      "browser": "chromium",
+      "example": "react",
+      "status": "PASS",
+      "expected": {
+        "naturalWidth": 160,
+        "naturalHeight": 90
+      },
+      "actual": {
+        "width": "160",
+        "height": "90",
+        "naturalWidth": 160,
+        "naturalHeight": 90,
+        "rectWidth": 160,
+        "rectHeight": 90
+      }
+    },
+    {
+      "id": "ime-replace-bold-run",
+      "browser": "chromium",
+      "example": "vanilla",
+      "status": "PASS",
+      "expected": "<strong>Tiếng Việt</strong> after replacing the whole bold run",
+      "actual": {
+        "text": "Tiếng Việt",
+        "html": "<h2>Zealakit Quill — Vanilla</h2><p>A headless editor assembled entirely with <code>attachQuill*</code> helpers.\nTry <strong>Tiếng Việt</strong>, <em>italic</em>, <u>underline</u>, <s>strike</s> and\ninline <code>code</code>. Select text and open the link popov"
+      }
+    },
+    {
+      "id": "table-initial-upcast",
+      "browser": "chromium",
+      "example": "vanilla",
+      "status": "PASS",
+      "expected": {
+        "rows": 3
+      },
+      "actual": {
+        "rows": 3,
+        "hasThead": false,
+        "hasTbody": false
+      }
+    },
+    {
+      "id": "sample-image-intrinsic",
+      "browser": "chromium",
+      "example": "vanilla",
+      "status": "PASS",
+      "expected": {
+        "naturalWidth": 160,
+        "naturalHeight": 90
+      },
+      "actual": {
+        "width": "160",
+        "height": "90",
+        "naturalWidth": 160,
+        "naturalHeight": 90,
+        "rectWidth": 160,
+        "rectHeight": 90
+      }
+    },
+    {
+      "id": "ime-replace-bold-run",
+      "browser": "firefox",
+      "example": "react",
+      "status": "PASS",
+      "expected": "<strong>Tiếng Việt</strong> after replacing the whole bold run",
+      "actual": {
+        "text": "Tiếng Việt",
+        "html": "<h2>Zealakit Quill</h2><p>A headless rich text editor with a <strong>Tiếng Việt</strong> adapter built directly on\n<code>@zealakit/ui-engine</code>. Select some text and try <em>italic</em>,\n<u>underline</u>, a <a href=\"https://example.com\">link</a> or a colou"
+      }
+    },
+    {
+      "id": "table-initial-upcast",
+      "browser": "firefox",
+      "example": "react",
+      "status": "PASS",
+      "expected": {
+        "rows": 3
+      },
+      "actual": {
+        "rows": 3,
+        "hasThead": false,
+        "hasTbody": false
+      }
+    },
+    {
+      "id": "sample-image-intrinsic",
+      "browser": "firefox",
+      "example": "react",
+      "status": "PASS",
+      "expected": {
+        "naturalWidth": 160,
+        "naturalHeight": 90
+      },
+      "actual": {
+        "width": "160",
+        "height": "90",
+        "naturalWidth": 160,
+        "naturalHeight": 90,
+        "rectWidth": 160,
+        "rectHeight": 90
+      }
+    },
+    {
+      "id": "ime-replace-bold-run",
+      "browser": "firefox",
+      "example": "vanilla",
+      "status": "PASS",
+      "expected": "<strong>Tiếng Việt</strong> after replacing the whole bold run",
+      "actual": {
+        "text": "Tiếng Việt",
+        "html": "<h2>Zealakit Quill — Vanilla</h2><p>A headless editor assembled entirely with <code>attachQuill*</code> helpers.\nTry <strong>Tiếng Việt</strong>, <em>italic</em>, <u>underline</u>, <s>strike</s> and\ninline <code>code</code>. Select text and open the link popov"
+      }
+    },
+    {
+      "id": "table-initial-upcast",
+      "browser": "firefox",
+      "example": "vanilla",
+      "status": "PASS",
+      "expected": {
+        "rows": 3
+      },
+      "actual": {
+        "rows": 3,
+        "hasThead": false,
+        "hasTbody": false
+      }
+    },
+    {
+      "id": "sample-image-intrinsic",
+      "browser": "firefox",
+      "example": "vanilla",
+      "status": "PASS",
+      "expected": {
+        "naturalWidth": 160,
+        "naturalHeight": 90
+      },
+      "actual": {
+        "width": "160",
+        "height": "90",
+        "naturalWidth": 160,
+        "naturalHeight": 90,
+        "rectWidth": 160,
+        "rectHeight": 90
+      }
+    },
+    {
+      "id": "ime-replace-bold-run",
+      "browser": "webkit",
+      "example": "react",
+      "status": "PASS",
+      "expected": "<strong>Tiếng Việt</strong> after replacing the whole bold run",
+      "actual": {
+        "text": "Tiếng Việt",
+        "html": "<h2>Zealakit Quill</h2><p>A headless rich text editor with a <strong>Tiếng Việt</strong> adapter built directly on\n<code>@zealakit/ui-engine</code>. Select some text and try <em>italic</em>,\n<u>underline</u>, a <a href=\"https://example.com\">link</a> or a colou"
+      }
+    },
+    {
+      "id": "table-initial-upcast",
+      "browser": "webkit",
+      "example": "react",
+      "status": "PASS",
+      "expected": {
+        "rows": 3
+      },
+      "actual": {
+        "rows": 3,
+        "hasThead": false,
+        "hasTbody": false
+      }
+    },
+    {
+      "id": "sample-image-intrinsic",
+      "browser": "webkit",
+      "example": "react",
+      "status": "PASS",
+      "expected": {
+        "naturalWidth": 160,
+        "naturalHeight": 90
+      },
+      "actual": {
+        "width": "160",
+        "height": "90",
+        "naturalWidth": 160,
+        "naturalHeight": 90,
+        "rectWidth": 160,
+        "rectHeight": 90
+      }
+    },
+    {
+      "id": "ime-replace-bold-run",
+      "browser": "webkit",
+      "example": "vanilla",
+      "status": "PASS",
+      "expected": "<strong>Tiếng Việt</strong> after replacing the whole bold run",
+      "actual": {
+        "text": "Tiếng Việt",
+        "html": "<h2>Zealakit Quill — Vanilla</h2><p>A headless editor assembled entirely with <code>attachQuill*</code> helpers.\nTry <strong>Tiếng Việt</strong>, <em>italic</em>, <u>underline</u>, <s>strike</s> and\ninline <code>code</code>. Select text and open the link popov"
+      }
+    },
+    {
+      "id": "table-initial-upcast",
+      "browser": "webkit",
+      "example": "vanilla",
+      "status": "PASS",
+      "expected": {
+        "rows": 3
+      },
+      "actual": {
+        "rows": 3,
+        "hasThead": false,
+        "hasTbody": false
+      }
+    },
+    {
+      "id": "sample-image-intrinsic",
+      "browser": "webkit",
+      "example": "vanilla",
+      "status": "PASS",
+      "expected": {
+        "naturalWidth": 160,
+        "naturalHeight": 90
+      },
+      "actual": {
+        "width": "160",
+        "height": "90",
+        "naturalWidth": 160,
+        "naturalHeight": 90,
+        "rectWidth": 160,
+        "rectHeight": 90
+      }
+    }
+  ],
+  "summary": {
+    "pass": 66,
+    "fail": 0,
+    "notRun": 0,
+    "total": 66,
+    "exitCode": 0
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "name": "@zealakit/quill",
+  "version": "1.0.0-beta.1",
+  "license": "MIT",
+  "author": "nqhed - Huy Ed. Nguyen",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zealakit/quill.git",
+    "directory": "packages/quill"
+  },
+  "homepage": "https://github.com/zealakit/quill#readme",
+  "bugs": {
+    "url": "https://github.com/zealakit/quill/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "private": false,
+  "description": "Headless, accessible rich text editor core: immutable document model, schema, transactions, commands and plugins.",
+  "keywords": [
+    "editor",
+    "rich-text",
+    "wysiwyg",
+    "headless",
+    "accessibility",
+    "zealakit",
+    "core",
+    "typescript"
+  ],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tests/tsconfig.json --noEmit",
+    "test": "pnpm build && node --test \"tests/*.test.ts\" && node --import ./tests/setup.ts --test \"tests/view/**/*.test.ts\"",
+    "clean": "rm -rf dist",
+    "prepack": "pnpm run build"
+  },
+  "peerDependencies": {
+    "@zealakit/ui-engine": "^1.0.0-beta.1"
+  },
+  "devDependencies": {
+    "@zealakit/ui-engine": "^1.0.0-beta.1",
+    "fast-check": "^4.10.3",
+    "happy-dom": "^21.0.4"
+  }
+}

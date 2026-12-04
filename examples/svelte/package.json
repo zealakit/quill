@@ -1,0 +1,27 @@
+{
+  "name": "@zealakit/quill-svelte-example",
+  "version": "1.0.0-beta.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "svelte-check --tsconfig ./tsconfig.json && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@zealakit/quill": "workspace:^",
+    "@zealakit/quill-plugin-basic-styles": "workspace:^",
+    "@zealakit/quill-plugin-heading": "workspace:^",
+    "@zealakit/quill-plugin-history": "workspace:^",
+    "@zealakit/quill-plugin-paragraph": "workspace:^",
+    "@zealakit/quill-svelte": "workspace:^",
+    "svelte": "^5.57.3"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^6.2.1",
+    "rollup": "4.68.2",
+    "svelte-check": "^4.7.8",
+    "typescript": "^6.0.3",
+    "vite": "^7.1.12"
+  }
+}

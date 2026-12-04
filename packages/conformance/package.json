@@ -1,0 +1,59 @@
+{
+  "name": "@zealakit/quill-conformance",
+  "version": "1.0.0-beta.1",
+  "license": "MIT",
+  "author": "nqhed - Huy Ed. Nguyen",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zealakit/quill.git",
+    "directory": "packages/conformance"
+  },
+  "homepage": "https://github.com/zealakit/quill#readme",
+  "bugs": {
+    "url": "https://github.com/zealakit/quill/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "private": true,
+  "description": "Shared conformance suite for Zealakit Quill adapters. Never published.",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "peerDependencies": {
+    "@zealakit/quill": "^1.0.0-beta.1"
+  },
+  "devDependencies": {
+    "@zealakit/quill": "workspace:^",
+    "@zealakit/quill-plugin-audio": "workspace:^",
+    "@zealakit/quill-plugin-basic-styles": "workspace:^",
+    "@zealakit/quill-plugin-block-quote": "workspace:^",
+    "@zealakit/quill-plugin-code-block": "workspace:^",
+    "@zealakit/quill-plugin-datagrid": "workspace:^",
+    "@zealakit/quill-plugin-history": "workspace:^",
+    "@zealakit/quill-plugin-image": "workspace:^",
+    "@zealakit/quill-plugin-paragraph": "workspace:^",
+    "@zealakit/quill-plugin-pdf": "workspace:^",
+    "@zealakit/quill-plugin-video": "workspace:^",
+    "@zealakit/ui-engine": "^1.0.0-beta.1",
+    "happy-dom": "^21.0.4"
+  }
+}

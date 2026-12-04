@@ -1,0 +1,37 @@
+---
+description: Zealakit Quill monorepo conventions — public core, domain boundaries, engine usage, SSR and security
+alwaysApply: true
+---
+
+# Zealakit Quill conventions
+
+- **Protected branches:** never edit or commit on `main`, `develop`, `staging`, or a detached
+  `HEAD`. Work on the active feature branch (e.g. `feat/quill-phase-2`); never merge, rebase, push, tag, or check out the protected
+  branches.
+- **Engine grounding:** before writing `import ... from "@zealakit/ui-engine..."`, verify the
+  symbol and signature in `_plans-quill-02/00-ui-engine-ref.md`. Phase 2 exposes `/drag`,
+  `/clipboard`, `/keyboard` separator keys and root `createModalBackground`; `/dnd` and
+  `createActiveDescendant` do not exist. Never import `@zealakit/overlay` or
+  `@zealakit/omniselect` (`X36`, `Q-B7`). Overlay DOM is body-mounted with
+  `data-quill-ui="true"` and CSSOM-only styles (`NS3`).
+- **`Q-B1`:** `@zealakit/quill` is public and a peer dependency (`^1.0.0-beta.1`) of every
+  plugin and adapter. `@zealakit/ui-engine` is a peer (`^1.0.0-beta.1`, or exact
+  `1.0.0-beta.1` when importing `/internal`).
+- **Domain boundaries:** `model/`, `commands/`, `plugins/`, `convert/`, `sanitize/`, and
+  `history/` are DOM-free and never import `view/` or `dom/`. Dependency direction is
+  `adapter → plugin → @zealakit/quill → @zealakit/ui-engine`; no cycles, no adapter-to-adapter
+  imports. `check:domains` enforces both.
+- **Zero runtime dependencies:** every published package has no `"dependencies"`; cross-package
+  contracts are `peerDependencies`, with `workspace:^` or `link:` only in `devDependencies`.
+- **Security:** no HTML sinks anywhere except the inert `DOMParser` in
+  `packages/quill/src/dom/html-parse.ts` (`NS8`). URLs pass `isSafeUrl` (`NS9`); untrusted JSON
+  passes the prototype-safe validator (`NS10`).
+- **SSR:** `createEditor()` builds the model only. `mount()` is a separate call. No browser
+  global is read at import time or during a framework render.
+- **TypeScript:** strict flags from `tsconfig.base.json`, `type` aliases, `import type`,
+  explicit `.js` specifiers, `kebab-case` files, no `any`/`!` in `src/**`.
+- **Tests:** Node test runner; fail-first for every module, plugin, or rule. Never weaken a
+  test to pass.
+- **Commits:** conventional subject ≤ 72 chars, no trailers of any kind, staged by explicit
+  path, only after every check exits 0.
+- Load the relevant `.agents/skills/*/SKILL.md` before code, test, docs, or release work.

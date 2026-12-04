@@ -1,0 +1,101 @@
+{
+  "note": "gzip bytes of each published entry (X31). Regenerate with size:baseline.",
+  "packages": {
+    "@zealakit/quill": {
+      "gzip": 79089
+    },
+    "@zealakit/quill-react": {
+      "gzip": 15252
+    },
+    "@zealakit/quill-vanilla": {
+      "gzip": 10382
+    },
+    "@zealakit/quill-plugin-alignment": {
+      "gzip": 2338
+    },
+    "@zealakit/quill-plugin-autolink": {
+      "gzip": 1461
+    },
+    "@zealakit/quill-plugin-basic-styles": {
+      "gzip": 2969
+    },
+    "@zealakit/quill-plugin-block-quote": {
+      "gzip": 1211
+    },
+    "@zealakit/quill-plugin-clipboard": {
+      "gzip": 6913
+    },
+    "@zealakit/quill-plugin-code-block": {
+      "gzip": 6265
+    },
+    "@zealakit/quill-plugin-font": {
+      "gzip": 4959
+    },
+    "@zealakit/quill-plugin-heading": {
+      "gzip": 1946
+    },
+    "@zealakit/quill-plugin-history": {
+      "gzip": 1278
+    },
+    "@zealakit/quill-plugin-horizontal-line": {
+      "gzip": 1756
+    },
+    "@zealakit/quill-plugin-image": {
+      "gzip": 20080
+    },
+    "@zealakit/quill-plugin-image-upload": {
+      "gzip": 4802
+    },
+    "@zealakit/quill-plugin-indent": {
+      "gzip": 2108
+    },
+    "@zealakit/quill-plugin-link": {
+      "gzip": 4571
+    },
+    "@zealakit/quill-plugin-list": {
+      "gzip": 7656
+    },
+    "@zealakit/quill-plugin-paragraph": {
+      "gzip": 2711
+    },
+    "@zealakit/quill-plugin-placeholder": {
+      "gzip": 837
+    },
+    "@zealakit/quill-plugin-remove-format": {
+      "gzip": 1802
+    },
+    "@zealakit/quill-plugin-table": {
+      "gzip": 11891
+    },
+    "@zealakit/quill-svelte": {
+      "gzip": 2167
+    },
+    "@zealakit/quill-vue": {
+      "gzip": 13233
+    },
+    "@zealakit/quill-plugin-datagrid": {
+      "gzip": 16548
+    },
+    "@zealakit/quill-plugin-media": {
+      "gzip": 16652
+    },
+    "@zealakit/quill-plugin-pdf": {
+      "gzip": 11475
+    },
+    "@zealakit/quill-plugin-audio": {
+      "gzip": 5360
+    },
+    "@zealakit/quill-plugin-video": {
+      "gzip": 5126
+    },
+    "@zealakit/quill-plugin-merge-field": {
+      "gzip": 6039
+    },
+    "@zealakit/quill-plugin-slash-menu": {
+      "gzip": 4553
+    },
+    "@zealakit/quill-plugin-task-list": {
+      "gzip": 4759
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "name": "@zealakit/quill-vanilla-example",
+  "version": "1.0.0-beta.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node dev.mjs",
+    "build": "tsc -p tsconfig.json --noEmit && node build.mjs",
+    "preview": "node serve.mjs"
+  },
+  "dependencies": {
+    "@zealakit/datagrid": "^1.0.0-beta.2",
+    "@zealakit/quill": "workspace:^",
+    "@zealakit/quill-plugin-alignment": "workspace:^",
+    "@zealakit/quill-plugin-basic-styles": "workspace:^",
+    "@zealakit/quill-plugin-block-quote": "workspace:^",
+    "@zealakit/quill-plugin-code-block": "workspace:^",
+    "@zealakit/quill-plugin-datagrid": "workspace:^",
+    "@zealakit/quill-plugin-font": "workspace:^",
+    "@zealakit/quill-plugin-heading": "workspace:^",
+    "@zealakit/quill-plugin-history": "workspace:^",
+    "@zealakit/quill-plugin-horizontal-line": "workspace:^",
+    "@zealakit/quill-plugin-image": "workspace:^",
+    "@zealakit/quill-plugin-indent": "workspace:^",
+    "@zealakit/quill-plugin-link": "workspace:^",
+    "@zealakit/quill-plugin-list": "workspace:^",
+    "@zealakit/quill-plugin-paragraph": "workspace:^",
+    "@zealakit/quill-plugin-placeholder": "workspace:^",
+    "@zealakit/quill-vanilla": "workspace:^"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "typescript": "^6.0.3"
+  }
+}

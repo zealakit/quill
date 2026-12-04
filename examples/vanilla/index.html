@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Zealakit Quill — Vanilla</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, sans-serif;
+      }
+      body {
+        max-width: 760px;
+        margin: 40px auto;
+        padding: 0 16px;
+        line-height: 1.5;
+      }
+      .quill-content [data-indent] {
+        padding-inline-start: calc(var(--quill-indent, 0) * 2rem);
+      }
+      .quill-content p,
+      .quill-content h1,
+      .quill-content h2,
+      .quill-content h3,
+      .quill-content h4,
+      .quill-content h5,
+      .quill-content h6 {
+        min-height: 1.5em;
+        margin: 0.4em 0;
+      }
+      .quill-content table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      .quill-content td,
+      .quill-content th {
+        border: 1px solid #d4d4d8;
+        padding: 6px 8px;
+        vertical-align: top;
+      }
+      .quill-content [data-quill-embed="datagrid"] {
+        max-width: 100%;
+        overflow-x: auto;
+        margin: 12px 0;
+      }
+      .quill-content [data-quill-embed="datagrid"] [role="grid"] {
+        border: 1px solid #d4d4d8;
+        border-radius: 6px;
+        background: #ffffff;
+        overflow: hidden;
+        outline: none;
+        font-size: 14px;
+      }
+      .quill-content [data-quill-embed="datagrid"] [role="columnheader"],
+      .quill-content [data-quill-embed="datagrid"] [role="rowheader"],
+      .quill-content [data-quill-embed="datagrid"] [role="gridcell"] {
+        padding: 7px 10px;
+        min-height: 34px;
+        border-right: 1px solid #d4d4d8;
+        border-bottom: 1px solid #d4d4d8;
+        box-sizing: border-box;
+      }
+      .quill-content [data-quill-embed="datagrid"] [role="row"] > :last-child {
+        border-right: 0;
+      }
+      .quill-content [data-quill-embed="datagrid"] [role="row"]:last-child > * {
+        border-bottom: 0;
+      }
+      .quill-content [data-quill-embed="datagrid"] [role="columnheader"],
+      .quill-content
+        [data-quill-embed="datagrid"]
+        [role="rowheader"][data-header-column="true"] {
+        background: #f8fafc;
+        font-weight: 600;
+      }
+      .quill-content
+        [data-quill-embed="datagrid"]
+        [role="gridcell"][aria-selected="true"] {
+        background: #eff6ff;
+      }
+      .quill-content [data-quill-embed="datagrid"] [data-active-cell="true"] {
+        box-shadow: inset 0 0 0 2px #2563eb;
+      }
+      .quill-content [data-quill-embed="datagrid"] [role="gridcell"] input,
+      .quill-content [data-quill-embed="datagrid"] [role="rowheader"] input {
+        border: 0;
+        outline: none;
+        padding: 0;
+        background: transparent;
+        font: inherit;
+      }
+      .quill-datagrid-properties-popover input,
+      .quill-datagrid-properties-popover select,
+      .quill-datagrid-properties-popover button {
+        padding: 4px 8px;
+        border: 1px solid #d4d4d8;
+        border-radius: 4px;
+        font-size: 12px;
+      }
+      .quill-datagrid-properties-popover
+        button[data-datagrid-prop-action="apply"] {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #ffffff;
+      }
+      .quill-content blockquote {
+        border-inline-start: 3px solid #a1a1aa;
+        margin: 0.6em 0;
+        padding-inline-start: 12px;
+        color: #52525b;
+      }
+      .quill-bubble {
+        position: fixed;
+        z-index: 20;
+        display: flex;
+        gap: 4px;
+        padding: 4px;
+        border: 1px solid #d4d4d8;
+        border-radius: 8px;
+        background: #ffffff;
+        box-shadow: 0 6px 20px rgb(0 0 0 / 12%);
+      }
+      .quill-toolbar button[aria-pressed="true"],
+      .quill-bubble button[aria-pressed="true"] {
+        background: #2563eb;
+        color: #ffffff;
+      }
+      .quill-toolbar button[aria-disabled="true"],
+      .quill-bubble button[aria-disabled="true"] {
+        opacity: 0.45;
+      }
+      [data-quill-image-resize] {
+        border: 1px solid #2563eb;
+        pointer-events: none;
+      }
+      [data-quill-image-resize] > * {
+        pointer-events: auto;
+        width: 10px;
+        height: 10px;
+        border: 1px solid #ffffff;
+        background: #2563eb;
+      }
+      [data-quill-col-resize] {
+        background: #2563eb;
+        width: 4px;
+        cursor: col-resize;
+      }
+      #app {
+        border: 1px solid #d4d4d8;
+        border-radius: 10px;
+        padding: 12px;
+      }
+      #app[data-focused] {
+        border-color: #2563eb;
+      }
+      .quill-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #e4e4e7;
+        margin-bottom: 12px;
+      }
+      .quill-toolbar [role="group"] {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin-right: 6px;
+      }
+      .quill-toolbar button {
+        min-width: 30px;
+        padding: 4px 8px;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      .quill-toolbar button:hover {
+        background: #f4f4f5;
+      }
+      .quill-toolbar button[data-active] {
+        background: #dbeafe;
+        border-color: #93c5fd;
+        color: #1e3a8a;
+      }
+      .quill-toolbar button[data-disabled] {
+        opacity: 0.45;
+        cursor: default;
+      }
+      .quill-toolbar input[type="url"] {
+        width: 150px;
+        padding: 4px 6px;
+        border: 1px solid #d4d4d8;
+        border-radius: 6px;
+        font: inherit;
+      }
+      .quill-toolbar input[type="color"] {
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border: 1px solid #d4d4d8;
+        border-radius: 6px;
+        background: transparent;
+        cursor: pointer;
+      }
+      .quill-toolbar [role="separator"] {
+        width: 1px;
+        height: 20px;
+        background: #e4e4e7;
+        margin: 0 4px;
+      }
+      .quill-content {
+        min-height: 220px;
+        padding: 8px;
+        border-radius: 8px;
+        outline: none;
+      }
+      .quill-content[data-empty]::before {
+        content: attr(data-placeholder);
+        color: #a1a1aa;
+        pointer-events: none;
+      }
+      .quill-content blockquote {
+        margin: 12px 0;
+        padding-left: 12px;
+        border-left: 3px solid #d4d4d8;
+        color: #52525b;
+      }
+      .quill-popover {
+        z-index: 1000;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        padding: 8px;
+        border: 1px solid #d4d4d8;
+        border-radius: 8px;
+        background: white;
+        box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+      }
+      .quill-popover[hidden] {
+        display: none;
+      }
+      .quill-popover input {
+        min-width: 220px;
+        padding: 4px 6px;
+        font: inherit;
+      }
+      .controls {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        margin-top: 16px;
+        color: #52525b;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Zealakit Quill</h1>
+    <div id="app">
+      <div class="quill-toolbar" id="toolbar"></div>
+      <div class="quill-bubble" id="bubble" hidden></div>
+      <div class="quill-content" id="content"></div>
+      <div class="quill-popover" id="link-popover">
+        <label for="link-url">URL</label>
+        <input id="link-url" type="url" placeholder="https://example.com" />
+        <button type="button" id="link-apply">Apply</button>
+        <button type="button" id="link-clear">Clear</button>
+      </div>
+      <div class="controls">
+        <label>
+          <input type="checkbox" id="readonly" />
+          Read only
+        </label>
+      </div>
+    </div>
+    <p>Prefer React? Open the <code>examples/react</code> package.</p>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
