@@ -385,6 +385,27 @@ export const basicStyles = definePlugin<BasicStylesConfig>(
               styles: [...spanStyles],
             },
       toolbar,
+      contextMenu: [
+        {
+          id: "basic-styles",
+          priority: 20,
+          targets: ["text"],
+          resolve: () => [
+            {
+              id: "text-format",
+              priority: 20,
+              items: enabled.map((blueprint) => ({
+                kind: "action" as const,
+                id: blueprint.name,
+                label: blueprint.label,
+                icon: blueprint.icon,
+                shortcut: blueprint.key,
+                command: `${blueprint.name}.toggle`,
+              })),
+            },
+          ],
+        },
+      ],
       setup(context) {
         ref.current = context.schema;
       },

@@ -394,7 +394,7 @@ and debounce large HTML documents so basic rich-text editing pays zero Shiki sta
 ## 8. Cross-Adapter Conformance (`@zealakit/quill-conformance`)
 
 Every framework adapter (`react`, `vue`, `svelte`, `vanilla`) runs the shared
-`runQuillConformanceSuite(driver)` (`[QL-CONF-1]` through `[QL-CONF-10]` in
+`runQuillConformanceSuite(driver)` (`[QL-CONF-1]` through `[QL-CONF-14]` in
 `packages/conformance/src/index.ts`), verifying:
 
 - Roving toolbar focus, `Alt+F10`, `Escape`, and selection preservation (`[QL-CONF-1]`–`[QL-CONF-2]`)
@@ -404,3 +404,12 @@ Every framework adapter (`react`, `vue`, `svelte`, `vanilla`) runs the shared
 - Two-way HTML Source Mode sync & malformed HTML safety (`[QL-CONF-8]`)
 - `ResourceStoreManager` routing, secret guard & local URL teardown (`[QL-CONF-9]`)
 - PDF export page formats (`A4`/`A5`/`A3`/`Letter`/`Legal`) and `isEmbeddedHidden` behavior (`[QL-CONF-10]`)
+- Code block inline language `<select>`, datagrid popovers, toolbar icon registry, and dual-mode contextual UI (`[QL-CONF-11]`–`[QL-CONF-14]`)
+
+---
+
+## 9. Dual-Mode Contextual UI (`bubble` vs `contextmenu`), Slash Commands & Task Lists
+
+- **Configurable Contextual Trigger**: Pass `popupMode: "bubble" | "contextmenu" | false` (or per-target overrides `{ text, node, embed, byNodeType, byEmbedKind }`) to `createEditor(...)` and switch dynamically via `editor.setPopupMode(...)`. Adapter components (`QuillBubble`, `attachQuillBubble`) also accept `triggerMode?: "bubble" | "contextmenu"`.
+- **Slash Commands (`@zealakit/quill-plugin-slash-menu`)**: Typing `/` opens a keyboard-navigable `@zealakit/ui-engine` command palette dynamically filtered by commands registered in the editor.
+- **Task Lists (`@zealakit/quill-plugin-task-list`)**: Opt-in `task_list` / `task_item` checklist nodes with `[] ` / `[x] ` input rules and undoable checkbox toggling.

@@ -677,6 +677,65 @@ export const codeBlock = definePlugin<CodeBlockConfig>((config) => {
         group: "block",
       },
     ],
+    contextMenu: [
+      {
+        id: "code-block",
+        priority: 22,
+        targets: ["node", "text"],
+        resolve: (ctx) => {
+          if (ctx.target.readOnly) {
+            return [];
+          }
+          const block = selectedBlock(ctx.state);
+          const targetNode =
+            ctx.target.node?.type === "code_block"
+              ? ctx.target.node
+              : block?.type === "code_block"
+                ? block
+                : null;
+          if (targetNode === null) {
+            return [];
+          }
+          const currentLang = tagLanguage(targetNode.attrs["language"]);
+          return [
+            {
+              id: "code-block-actions",
+              priority: 22,
+              items: [
+                {
+                  kind: "submenu",
+                  id: "code-block-language",
+                  label: "Language",
+                  icon: "code-block",
+                  items: CODE_BLOCK_LANGUAGES.map((opt) => ({
+                    kind: "action" as const,
+                    id: `lang-${opt.value === "" ? "plain" : opt.value}`,
+                    label: opt.label,
+                    active: currentLang === opt.value,
+                    command: "codeBlock.setLanguage",
+                    args: { language: opt.value },
+                  })),
+                },
+                {
+                  kind: "action",
+                  id: "code-block-exit",
+                  label: "Exit code block",
+                  command: "codeBlock.exit",
+                },
+                {
+                  kind: "action",
+                  id: "code-block-remove",
+                  label: "Remove code block",
+                  icon: "trash",
+                  danger: true,
+                  command: "codeBlock.toggle",
+                },
+              ],
+            },
+          ];
+        },
+      },
+    ],
     setup(context) {
       pluginDispatch = context.dispatch;
       return () => {

@@ -43,7 +43,7 @@ onScopeDispose(() => editor.destroy());
 - `useQuillSelection(editor)`: reactive `Readonly<Ref<Selection>>`.
 - `useQuillCommand(editor, name, args?)`: returns `{ run, active, disabled, value }`.
 - `useQuillEditable(editor, enabled?)`: callback ref used internally by `QuillContent`.
-- Base Components: `Quill`, `QuillContent`, `QuillToolbar`, `QuillToolbarGroup`, `QuillToolbarButton`, `QuillToolbarSeparator`, `QuillPopover`, `QuillBubble`, `QuillDialog`, `QuillMenu`, `QuillMenuItem`.
+- Base Components: `Quill`, `QuillContent`, `QuillToolbar`, `QuillToolbarGroup`, `QuillToolbarButton`, `QuillToolbarSeparator`, `QuillPopover`, `QuillBubble` (`triggerMode?: "bubble" | "contextmenu"`), `QuillDialog`, `QuillMenu`, `QuillMenuItem`. Core contextual menus follow `editor.setPopupMode("bubble" | "contextmenu")`.
 
 ## Domain Embed Plugins (Datagrid, PDF, Media), Resource Store & HTML Source Mode
 

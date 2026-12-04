@@ -467,6 +467,67 @@ export const font = definePlugin<FontConfig>(
         styles: ["color", "background-color"],
       },
       toolbar,
+      contextMenu: [
+        {
+          id: "font",
+          priority: 15,
+          targets: ["text"],
+          resolve: (ctx) => [
+            {
+              id: "text-color",
+              priority: 15,
+              items: [
+                {
+                  kind: "submenu",
+                  id: "font-color",
+                  label: "Text color",
+                  icon: "text-color",
+                  disabled: ctx.target.readOnly,
+                  items: [
+                    ...colors.map((c) => ({
+                      kind: "action" as const,
+                      id: `color-${c}`,
+                      label: c,
+                      command: "font.setColor",
+                      args: { value: c },
+                    })),
+                    { kind: "separator" },
+                    {
+                      kind: "action",
+                      id: "unset-color",
+                      label: "Reset text color",
+                      command: "font.unsetColor",
+                    },
+                  ],
+                },
+                {
+                  kind: "submenu",
+                  id: "font-background",
+                  label: "Highlight",
+                  icon: "highlight",
+                  disabled: ctx.target.readOnly,
+                  items: [
+                    ...highlights.map((c) => ({
+                      kind: "action" as const,
+                      id: `highlight-${c}`,
+                      label: c,
+                      command: "font.setBackground",
+                      args: { value: c },
+                    })),
+                    { kind: "separator" },
+                    {
+                      kind: "action",
+                      id: "unset-background",
+                      label: "Reset highlight",
+                      command: "font.unsetBackground",
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
       setup(context) {
         ref.current = context.schema;
       },

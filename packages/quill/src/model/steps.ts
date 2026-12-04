@@ -828,7 +828,10 @@ export function applyStep(
         const content = [...parent.node.content];
         content.splice(low, high - low + 1, merged);
         const joinedAt =
-          absoluteStart(doc, first, schema) + getBlockText(first.block).length;
+          absoluteStart(doc, first, schema) +
+          (first.block.content.length === 0
+            ? 0
+            : getBlockText(first.block).length);
         return {
           ok: true,
           doc: rebuildFrom(first, () => withContent(parent.node, content)),
@@ -1102,7 +1105,9 @@ export function invertStep(
         kind: "split",
         at:
           absoluteStart(prevDoc, located, context.schema) +
-          getBlockText(located.block).length,
+          (located.block.content.length === 0
+            ? 0
+            : getBlockText(located.block).length),
         targetType: second.block.type,
         targetAttrs: second.block.attrs,
         secondId: step.nodeIdB,

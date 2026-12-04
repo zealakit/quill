@@ -54,6 +54,8 @@ packages your app needs in `createEditor({ plugins: [...] })`, and every package
 | `@zealakit/quill-plugin-placeholder` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-placeholder/README.md) |
 | `@zealakit/quill-plugin-datagrid` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-datagrid/README.md) |
 | `@zealakit/quill-plugin-merge-field` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-merge-field/README.md) |
+| `@zealakit/quill-plugin-task-list` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-task-list/README.md) |
+| `@zealakit/quill-plugin-slash-menu` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-slash-menu/README.md) |
 | `@zealakit/quill-plugin-pdf` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-pdf/README.md) |
 | `@zealakit/quill-plugin-image` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-image/README.md) |
 | `@zealakit/quill-plugin-video` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-video/README.md) |
@@ -87,11 +89,13 @@ pnpm add @zealakit/quill-vanilla
 
 ## Examples
 
-The repository ships five runnable examples: [Vanilla](https://github.com/zealakit/quill/tree/main/examples/vanilla),
+The repository ships runnable examples: [Vanilla](https://github.com/zealakit/quill/tree/main/examples/vanilla),
 [React](https://github.com/zealakit/quill/tree/main/examples/react),
 [Vue](https://github.com/zealakit/quill/tree/main/examples/vue),
-[Svelte](https://github.com/zealakit/quill/tree/main/examples/svelte), and
-[Next.js](https://github.com/zealakit/quill/tree/main/examples/nextjs).
+[Svelte](https://github.com/zealakit/quill/tree/main/examples/svelte),
+[Next.js](https://github.com/zealakit/quill/tree/main/examples/nextjs),
+[Markdown](https://github.com/zealakit/quill/tree/main/examples/markdown), and
+[OneNote Workspace](https://github.com/zealakit/quill/tree/main/examples/onenote).
 
 ```bash
 pnpm install --offline
@@ -100,10 +104,11 @@ pnpm dev:react
 pnpm dev:vue
 pnpm dev:svelte
 pnpm dev:nextjs
+pnpm dev:markdown
+pnpm dev:onenote
 ```
 
-Phase 2 adds a floating selection toolbar (`QuillBubble` / `attachQuillBubble`), interactive
-image resize, table column resize, and engine-backed modal backgrounds.
+Quill supports dual-mode contextual UI (`popupMode: "bubble" | "contextmenu"` via `createEditor` and `triggerMode` on `QuillBubble` / `attachQuillBubble`), interactive image resize & editing, table column resize, `/` slash commands, interactive task lists, and engine-backed modal backgrounds.
 
 All examples build with `pnpm --filter "./examples/**" build`.
 

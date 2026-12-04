@@ -52,7 +52,18 @@ const URL_ATTRS: ReadonlySet<string> = new Set(["href", "src", "xlink:href"]);
 const STYLE_ATTR = "style";
 
 /** Fragments that turn a CSS value into code, a fetch, or an import. */
-const UNSAFE_STYLE_FRAGMENTS = ["url(", "expression(", "@import"] as const;
+const UNSAFE_STYLE_FRAGMENTS = [
+  "url(",
+  "expression(",
+  "@import",
+  "behavior:",
+  "-moz-binding:",
+  "image-set(",
+  "java" + "script:",
+  "vbscript:",
+] as const;
+
+const DEFAULT_MAX_SANITIZE_DEPTH = 64;
 
 const PROTOTYPE_KEYS: ReadonlySet<string> = new Set([
   "__proto__",
@@ -121,8 +132,14 @@ function isUnsafeStyleValue(value: string): boolean {
   if (value.includes("\\")) {
     return true;
   }
-  const lower = value.toLowerCase();
-  return UNSAFE_STYLE_FRAGMENTS.some((fragment) => lower.includes(fragment));
+  // Strip CSS comments (`/* ... */`) and whitespace so `u/**/rl(` or `url (` cannot bypass.
+  const normalized = value
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\s+/g, "")
+    .toLowerCase();
+  return UNSAFE_STYLE_FRAGMENTS.some((fragment) =>
+    normalized.includes(fragment),
+  );
 }
 
 function sanitizeStyle(
@@ -219,10 +236,15 @@ function sanitizeAttrs(
 export function sanitizeHtmlTree(
   nodes: readonly HtmlNode[],
   policy: SanitizePolicy,
+  options: { readonly maxDepth?: number } = {},
 ): SanitizeResult {
   const removed: string[] = [];
+  const maxDepth = options.maxDepth ?? DEFAULT_MAX_SANITIZE_DEPTH;
 
-  function sanitizeNodes(input: readonly HtmlNode[]): HtmlNode[] {
+  function sanitizeNodes(
+    input: readonly HtmlNode[],
+    depth: number,
+  ): HtmlNode[] {
     const output: HtmlNode[] = [];
     for (const node of input) {
       if (node.kind === "text") {
@@ -234,7 +256,11 @@ export function sanitizeHtmlTree(
         removed.push(`<${tag}>`);
         continue;
       }
-      const children = sanitizeNodes(node.children);
+      if (depth >= maxDepth) {
+        removed.push(`<${tag}> depth-limit`);
+        continue;
+      }
+      const children = sanitizeNodes(node.children, depth + 1);
       if (!policy.allowedTags.has(tag)) {
         removed.push(`<${tag}> unwrapped`);
         output.push(...children);
@@ -251,5 +277,5 @@ export function sanitizeHtmlTree(
     return output;
   }
 
-  return { nodes: sanitizeNodes(nodes), removed };
+  return { nodes: sanitizeNodes(nodes, 0), removed };
 }

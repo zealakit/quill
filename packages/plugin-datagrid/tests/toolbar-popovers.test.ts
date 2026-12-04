@@ -110,25 +110,26 @@ test("contextual toolbar, Column/Row menus, properties popovers, undo, and Escap
     const grid = root.querySelector<HTMLElement>('[role="grid"]');
     assert.ok(grid !== null);
 
-    // Clicking a cell opens the contextual floating toolbar
+    // Clicking a cell opens the contextual floating bubble in default "bubble" mode
     const firstCell = grid.querySelector<HTMLElement>('[role="gridcell"]');
     assert.ok(firstCell !== null);
     firstCell.click();
+    firstCell.focus();
 
     const toolbar = document.body.querySelector<HTMLElement>(
-      '[data-datagrid-toolbar="true"]',
+      '[data-quill-bubble="true"]',
     );
     assert.ok(toolbar !== null);
     assert.equal(toolbar.dataset.quillUi, "true");
 
     // Column menu: toggle Header column & insert column right
     const colBtn = toolbar.querySelector<HTMLButtonElement>(
-      '[data-datagrid-action="column-menu"]',
+      '[data-context-item-id="datagrid-column"]',
     );
     assert.ok(colBtn !== null);
     colBtn.click();
     const headerColSwitch = document.body.querySelector<HTMLButtonElement>(
-      '[data-datagrid-menu-action="toggle-header-column"]',
+      '[data-context-item-id="dg-header-col"]',
     );
     assert.ok(headerColSwitch !== null);
     headerColSwitch.click();
@@ -139,28 +140,28 @@ test("contextual toolbar, Column/Row menus, properties popovers, undo, and Escap
 
     colBtn.click();
     const insertColBtn = document.body.querySelector<HTMLButtonElement>(
-      '[data-datagrid-menu-action="insert-col-after"]',
+      '[data-context-item-id="dg-col-right"]',
     );
     assert.ok(insertColBtn !== null);
     insertColBtn.click();
     assert.equal(grid.getAttribute("aria-colcount"), "3");
 
     // Row menu: toggle Header row
-    const rowBtn = toolbar.querySelector<HTMLButtonElement>(
-      '[data-datagrid-action="row-menu"]',
+    const rowBtn = document.body.querySelector<HTMLButtonElement>(
+      '[data-context-item-id="datagrid-row"]',
     );
     assert.ok(rowBtn !== null);
     rowBtn.click();
     const headerRowSwitch = document.body.querySelector<HTMLButtonElement>(
-      '[data-datagrid-menu-action="toggle-header-row"]',
+      '[data-context-item-id="dg-header-row"]',
     );
     assert.ok(headerRowSwitch !== null);
     headerRowSwitch.click();
     assert.equal(grid.querySelectorAll('[role="columnheader"]').length, 0);
 
     // Open Grid/Table properties popover & apply background color
-    const tablePropsBtn = toolbar.querySelector<HTMLButtonElement>(
-      '[data-datagrid-action="table-properties"]',
+    const tablePropsBtn = document.body.querySelector<HTMLButtonElement>(
+      '[data-context-item-id="dg-table-props"]',
     );
     assert.ok(tablePropsBtn !== null);
     tablePropsBtn.click();
@@ -178,39 +179,51 @@ test("contextual toolbar, Column/Row menus, properties popovers, undo, and Escap
       ?.click();
     assert.equal(grid.style.getPropertyValue("background-color"), "#f8fafc");
 
-    // Open Cell properties popover, verify aria-expanded & toggle-close on second click, then test Escape
-    const cellPropsBtn = toolbar.querySelector<HTMLButtonElement>(
-      '[data-datagrid-action="cell-properties"]',
+    // Switch to "contextmenu" mode: cell click opens zero floating bubble, while right-click opens contextmenu
+    editor.setPopupMode("contextmenu");
+    assert.equal(
+      document.body.querySelector('[data-quill-bubble="true"]'),
+      null,
+    );
+    const cellAfterSwitch =
+      grid.querySelector<HTMLElement>('[role="gridcell"]');
+    assert.ok(cellAfterSwitch !== null);
+    cellAfterSwitch.click();
+    assert.equal(
+      document.body.querySelector('[data-quill-bubble="true"]'),
+      null,
+    );
+
+    const liveCell = grid.querySelector<HTMLElement>('[role="gridcell"]');
+    assert.ok(liveCell !== null);
+    liveCell.dispatchEvent(
+      new MouseEvent("contextmenu", {
+        bubbles: true,
+        cancelable: true,
+        clientX: 90,
+        clientY: 90,
+      }),
+    );
+    const contextMenu = document.body.querySelector<HTMLElement>(
+      '[data-quill-context-menu="true"]',
+    );
+    assert.ok(contextMenu !== null);
+    const cellPropsBtn = contextMenu.querySelector<HTMLButtonElement>(
+      '[data-context-item-id="dg-cell-props"]',
     );
     assert.ok(cellPropsBtn !== null);
-    assert.equal(cellPropsBtn.getAttribute("aria-expanded"), "false");
     cellPropsBtn.click();
-    assert.equal(cellPropsBtn.getAttribute("aria-expanded"), "true");
     assert.ok(
       document.body.querySelector(
         '[data-datagrid-properties-popover="cell"]',
       ) !== null,
     );
-    // Clicking the same trigger toggles the popover closed
-    cellPropsBtn.click();
-    assert.equal(cellPropsBtn.getAttribute("aria-expanded"), "false");
-    assert.equal(
-      document.body.querySelector('[data-datagrid-properties-popover="cell"]'),
-      null,
-    );
-    // Re-open and verify Escape closes only the popover
-    cellPropsBtn.click();
-    assert.equal(cellPropsBtn.getAttribute("aria-expanded"), "true");
     document.dispatchEvent(
       new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
     );
-    assert.equal(cellPropsBtn.getAttribute("aria-expanded"), "false");
     assert.equal(
       document.body.querySelector('[data-datagrid-properties-popover="cell"]'),
       null,
-    );
-    assert.ok(
-      document.body.querySelector('[data-datagrid-toolbar="true"]') !== null,
     );
 
     // Undo restores previous table background
@@ -230,9 +243,11 @@ test("contextual toolbar, Column/Row menus, properties popovers, undo, and Escap
         }),
       );
       assert.equal(
-        document.body.querySelector('[data-datagrid-toolbar="true"]') === null,
+        document.body.querySelector('[data-quill-bubble="true"]') === null &&
+          document.body.querySelector('[data-quill-context-menu="true"]') ===
+            null,
         true,
-        "outside pointerdown closes the datagrid toolbar",
+        "outside pointerdown closes the datagrid contextual popup",
       );
       assert.equal(
         document.activeElement === grid,

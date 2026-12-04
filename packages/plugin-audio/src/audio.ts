@@ -398,6 +398,38 @@ export const mediaAudio: QuillPluginFactory<Record<string, never>> =
             return { layout, align };
           },
         },
+        "media.removeAudio": {
+          canRun: (state) => !state.readOnly && state.selection.kind === "node",
+          run: (ctx, args) => {
+            if (ctx.state.readOnly) return false;
+            const rawId = isRecord(args) ? own(args, "nodeId") : undefined;
+            const nodeId =
+              typeof rawId === "string" && rawId !== ""
+                ? rawId
+                : ctx.state.selection.kind === "node"
+                  ? ctx.state.selection.nodeId
+                  : null;
+            if (nodeId === null) return false;
+            const remaining = ctx.state.doc.content.filter(
+              (child) => child.id !== nodeId,
+            );
+            if (remaining.length === ctx.state.doc.content.length) return false;
+            const fallbackId = uniqueBlockId(ctx.state.doc, "p");
+            const nextContent =
+              remaining.length > 0
+                ? remaining
+                : [ctx.schema.defaultBlock(() => fallbackId)];
+            const firstId = nextContent[0]?.id;
+            const tx = createTransaction()
+              .replaceDoc({ ...ctx.state.doc, content: nextContent })
+              .setMeta({ origin: "command" });
+            if (firstId !== undefined) {
+              const point = { blockId: firstId, offset: 0 };
+              tx.setSelection({ kind: "text", anchor: point, focus: point });
+            }
+            return ctx.dispatch(tx.build());
+          },
+        },
       },
       toolbar: [
         {
@@ -405,6 +437,87 @@ export const mediaAudio: QuillPluginFactory<Record<string, never>> =
           label: "Insert audio",
           icon: "audio",
           group: "insert",
+        },
+      ],
+      contextMenu: [
+        {
+          id: "media-audio",
+          priority: 25,
+          targets: ["node", "embed"],
+          nodeTypes: ["audio"],
+          embedKinds: ["audio"],
+          resolve: (ctx) => {
+            if (ctx.target.readOnly || ctx.target.nodeId === undefined) {
+              return [];
+            }
+            const nodeId = ctx.target.nodeId;
+            const node = ctx.target.node ?? findNodeById(ctx.state.doc, nodeId);
+            if (node === null || node.type !== "audio") return [];
+            const layout = parseLayout(node.attrs["layout"]) ?? "break";
+            const align =
+              layout === "wrap"
+                ? (parseWrapAlign(node.attrs["align"]) ?? "left")
+                : null;
+            return [
+              {
+                id: "media-layout",
+                priority: 25,
+                items: [
+                  {
+                    kind: "action",
+                    id: "audio-inline",
+                    label: "Inline",
+                    icon: "align-left",
+                    active: layout === "inline",
+                    command: "media.setAudioLayout",
+                    args: { nodeId, layout: "inline" },
+                  },
+                  {
+                    kind: "action",
+                    id: "audio-wrap-left",
+                    label: "Wrap L",
+                    icon: "align-left",
+                    active: layout === "wrap" && align === "left",
+                    command: "media.setAudioLayout",
+                    args: { nodeId, layout: "wrap", align: "left" },
+                  },
+                  {
+                    kind: "action",
+                    id: "audio-wrap-right",
+                    label: "Wrap R",
+                    icon: "align-right",
+                    active: layout === "wrap" && align === "right",
+                    command: "media.setAudioLayout",
+                    args: { nodeId, layout: "wrap", align: "right" },
+                  },
+                  {
+                    kind: "action",
+                    id: "audio-break",
+                    label: "Break",
+                    icon: "align-center",
+                    active: layout === "break",
+                    command: "media.setAudioLayout",
+                    args: { nodeId, layout: "break" },
+                  },
+                ],
+              },
+              {
+                id: "media-actions",
+                priority: 20,
+                items: [
+                  {
+                    kind: "action",
+                    id: "audio-remove",
+                    label: "Remove audio",
+                    icon: "trash",
+                    danger: true,
+                    command: "media.removeAudio",
+                    args: { nodeId },
+                  },
+                ],
+              },
+            ];
+          },
         },
       ],
     };

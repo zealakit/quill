@@ -1,3 +1,4 @@
+import { sanitizeUrl } from "../sanitize/url.js";
 import { definePlugin } from "./define-plugin.js";
 import type { QuillPluginFactory } from "./types.js";
 
@@ -82,6 +83,24 @@ const FORBIDDEN_SECRET_KEYS = [
   "apiSecret",
 ] as const;
 
+function assertSafeStoreUrl(url: string, fieldName: string): string {
+  const result = sanitizeUrl(url, {
+    allowDataImage: false,
+    allowBlob: false,
+    allowProtocolRelative: false,
+  });
+  if (!result.safe) {
+    throw new Error(`Refusing unsafe ${fieldName}: ${result.reason}`);
+  }
+  const lower = result.url.toLowerCase();
+  if (lower.startsWith("mailto:") || lower.startsWith("tel:")) {
+    throw new Error(
+      `Refusing non-HTTP(S) ${fieldName}: scheme is not allowed for store endpoints.`,
+    );
+  }
+  return result.url;
+}
+
 /**
  * Guards against accidentally embedding raw cloud credentials in client-side
  * store configs; callers must use presigned URLs or a backend relay endpoint.
@@ -96,6 +115,9 @@ export function assertSafeResourceStoreConfig(
         `Refusing raw credential field "${key}" in client ResourceStoreConfig; use a presigned or backend relay endpoint instead.`,
       );
     }
+  }
+  if (typeof config.endpoint === "string" && config.endpoint !== "") {
+    assertSafeStoreUrl(config.endpoint, "endpoint");
   }
 }
 
@@ -228,8 +250,16 @@ export function createPresignedResourceStore(
         ) {
           throw new Error("Presign response missing uploadUrl or publicUrl.");
         }
+        const safeUploadUrl = assertSafeStoreUrl(
+          presign.uploadUrl,
+          "presign.uploadUrl",
+        );
+        const safePublicUrl = assertSafeStoreUrl(
+          presign.publicUrl,
+          "presign.publicUrl",
+        );
         ctx.onProgress(0.4);
-        const putResp = await fetchImpl(presign.uploadUrl, {
+        const putResp = await fetchImpl(safeUploadUrl, {
           method: presign.method ?? "PUT",
           headers: {
             ...(file.type !== "" ? { "content-type": file.type } : {}),
@@ -243,7 +273,7 @@ export function createPresignedResourceStore(
         }
         ctx.onProgress(1);
         return {
-          url: presign.publicUrl,
+          url: safePublicUrl,
           ...(presign.key !== undefined ? { key: presign.key } : {}),
           size: file.size,
           mimeType: file.type,
@@ -276,9 +306,10 @@ export function createPresignedResourceStore(
       if (typeof payload.url !== "string" || payload.url === "") {
         throw new Error("Store upload response missing url.");
       }
+      const safeUrl = assertSafeStoreUrl(payload.url, "upload response url");
       ctx.onProgress(1);
       return {
-        url: payload.url,
+        url: safeUrl,
         ...(payload.key !== undefined ? { key: payload.key } : {}),
         size: file.size,
         mimeType: file.type,

@@ -110,3 +110,55 @@ test("[Plan01-02] vanilla bubble reopens on a different node selection after Esc
     editor.destroy();
   }
 });
+
+test('[DUAL-MODE] attachQuillBubble with triggerMode="contextmenu" opens only on right-click and closes on Escape', () => {
+  const editor = createEditor({
+    plugins: [paragraph()],
+    content: "<p>Right click vanilla</p>",
+    popupMode: false,
+  });
+  const surface = document.createElement("div");
+  const element = document.createElement("div");
+  document.body.append(surface, element);
+  const cleanup = attachQuillBubble(element, editor, {
+    triggerMode: "contextmenu",
+    root: surface,
+  });
+  try {
+    const blockId = editor.getState().doc.content[0]?.id ?? "";
+    editor.dispatch(
+      createTransaction()
+        .setSelection({
+          kind: "text",
+          anchor: { blockId, offset: 0 },
+          focus: { blockId, offset: 5 },
+        })
+        .build(),
+    );
+    assert.equal(element.dataset.open, undefined);
+
+    surface.dispatchEvent(
+      new MouseEvent("contextmenu", {
+        bubbles: true,
+        cancelable: true,
+        clientX: 30,
+        clientY: 50,
+      }),
+    );
+    assert.equal(element.dataset.open, "");
+
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    assert.equal(element.dataset.open, undefined);
+  } finally {
+    cleanup();
+    surface.remove();
+    element.remove();
+    editor.destroy();
+  }
+});

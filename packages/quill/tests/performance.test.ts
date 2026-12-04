@@ -126,3 +126,133 @@ test("store selector subscriptions avoid redundant notifications on unrelated ed
     editor.destroy();
   }
 });
+
+test("[PERF-1] editing 1 block inside a 1,000-block document mutates 0 sibling root DOM nodes", () => {
+  const win = new Window();
+  const root = win.document.createElement("div") as unknown as HTMLElement;
+  const html = Array.from(
+    { length: 1000 },
+    (_, i) => `<p>Row ${String(i)}</p>`,
+  ).join("");
+  const editor = createEditor({
+    plugins: [perfParagraph()],
+    content: html,
+  });
+  const reconciler = createReconciler({ root, schema: editor.schema });
+
+  try {
+    const initialDoc = editor.getState().doc;
+    reconciler.render(initialDoc);
+    assert.equal(root.childNodes.length, 1000);
+
+    const sampleBefore = [0, 250, 499, 501, 999].map((idx) => {
+      const id = initialDoc.content[idx]?.id ?? "";
+      return [id, reconciler.elementFor(id)] as const;
+    });
+
+    const targetId = initialDoc.content[500]?.id ?? "";
+    const pos = pointToPos(
+      initialDoc,
+      { blockId: targetId, offset: 0 },
+      editor.schema,
+    );
+    editor.dispatch(
+      createTransaction()
+        .replace(pos, pos, [createTextNode("Updated: ")])
+        .setMeta({ origin: "input" })
+        .build(),
+    );
+    reconciler.render(editor.getState().doc);
+
+    assert.equal(root.childNodes.length, 1000);
+    for (const [id, elBefore] of sampleBefore) {
+      assert.equal(
+        reconciler.elementFor(id),
+        elBefore,
+        `sibling block ${id} must retain exact DOM identity`,
+      );
+    }
+    assert.match(
+      reconciler.elementFor(targetId)?.textContent ?? "",
+      /^Updated: Row 500/,
+    );
+  } finally {
+    reconciler.destroy();
+    editor.destroy();
+    void win.happyDOM.close();
+  }
+});
+
+test("[PERF-2] CommandBus subscribeState avoids redundant notifications across 20 subscribers and 100 text edits", () => {
+  const multiCmdPlugin = definePlugin(() => {
+    const commands: Record<
+      string,
+      {
+        readonly run: () => boolean;
+        readonly isActive: () => boolean;
+        readonly canRun: () => boolean;
+      }
+    > = {};
+    for (let i = 0; i < 20; i += 1) {
+      commands[`perf.cmd${String(i)}`] = {
+        run: () => true,
+        isActive: () => false,
+        canRun: () => true,
+      };
+    }
+    return {
+      name: "perf-commands",
+      commands,
+    };
+  });
+
+  const editor = createEditor({
+    plugins: [perfParagraph(), multiCmdPlugin()],
+    content: "<p>Hello</p>",
+  });
+
+  let notifications = 0;
+  const unsubs: Array<() => void> = [];
+  for (let i = 0; i < 20; i += 1) {
+    unsubs.push(
+      editor.commands.subscribeState(`perf.cmd${String(i)}`, () => {
+        notifications += 1;
+      }),
+    );
+  }
+
+  try {
+    const blockId = editor.getState().doc.content[0]?.id ?? "";
+    for (let i = 0; i < 100; i += 1) {
+      const pos = pointToPos(
+        editor.getState().doc,
+        { blockId, offset: 0 },
+        editor.schema,
+      );
+      editor.dispatch(
+        createTransaction()
+          .replace(pos, pos, [createTextNode("a")])
+          .setMeta({ origin: "input" })
+          .build(),
+      );
+    }
+    assert.equal(notifications, 0);
+  } finally {
+    for (const unsub of unsubs) {
+      unsub();
+    }
+    editor.destroy();
+  }
+});
+
+test("[PERF-3] HTML parser and sanitizer handle pathological inputs linearly without stack overflow", async () => {
+  const { createSanitizePolicy, parseHtmlNodes, sanitizeHtmlTree } =
+    await import("../dist/index.js");
+  const policy = createSanitizePolicy([{ tags: ["p", "strong"] }]);
+
+  // 2,000 unclosed tags + 5,000 malformed entity-like tokens
+  const hostile = `${"<p>".repeat(2000)}${"&notanentity".repeat(5000)}<strong>ok</strong>`;
+  const parsed = parseHtmlNodes(hostile);
+  const sanitized = sanitizeHtmlTree(parsed, policy);
+  assert.ok(sanitized.nodes.length >= 1);
+});

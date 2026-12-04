@@ -122,7 +122,9 @@ export const mergeField: QuillPluginFactory<MergeFieldConfig> =
       } while (findNodeById(doc, candidate) !== null);
       return candidate;
     };
-    let openPickerFn: ((anchor?: HTMLElement) => boolean) | undefined;
+    let openPickerFn:
+      | ((anchor?: HTMLElement, replaceNodeId?: string) => boolean)
+      | undefined;
 
     const embedPlugin: QuillPlugin = defineEmbed<MergeFieldAttrs>({
       kind: MERGE_FIELD_NODE,
@@ -239,7 +241,7 @@ export const mergeField: QuillPluginFactory<MergeFieldConfig> =
         const doc = viewCtx.root.ownerDocument;
         let picker: MergeFieldPickerController | null = null;
 
-        openPickerFn = (explicitAnchor) => {
+        openPickerFn = (explicitAnchor, replaceNodeId) => {
           const state = viewCtx.getState();
           if (state.readOnly || fields.length === 0) {
             return false;
@@ -261,6 +263,21 @@ export const mergeField: QuillPluginFactory<MergeFieldConfig> =
               picker = null;
               const current = viewCtx.getState();
               if (current.readOnly) return;
+              const attrs = validateMergeFieldAttrs(item);
+              if (attrs === null) return;
+              if (replaceNodeId !== undefined) {
+                const existing = findNodeById(current.doc, replaceNodeId);
+                if (existing !== null && existing.type === MERGE_FIELD_NODE) {
+                  viewCtx.root.focus({ preventScroll: true });
+                  viewCtx.dispatch(
+                    createTransaction()
+                      .setNodeAttrs(replaceNodeId, attrs)
+                      .setMeta({ origin: "command" })
+                      .build(),
+                  );
+                  return;
+                }
+              }
               const preferredSelection =
                 savedSelection.kind === "text" &&
                 findNodeById(current.doc, savedSelection.anchor.blockId) !==
@@ -275,8 +292,6 @@ export const mergeField: QuillPluginFactory<MergeFieldConfig> =
                 current.selection,
               );
               if (range === null) return;
-              const attrs = validateMergeFieldAttrs(item);
-              if (attrs === null) return;
               const id = uniqueMergeFieldId(current.doc);
               const node = createNode(MERGE_FIELD_NODE, { id, attrs });
               const startPoint = posToPoint(
@@ -331,9 +346,66 @@ export const mergeField: QuillPluginFactory<MergeFieldConfig> =
                   HTMLElement
                   ? (args as { readonly anchor: HTMLElement }).anchor
                   : undefined;
-              return openPickerFn(anchor);
+              const replaceNodeId =
+                typeof args === "object" &&
+                args !== null &&
+                "replaceNodeId" in args &&
+                typeof (args as { readonly replaceNodeId?: unknown })
+                  .replaceNodeId === "string"
+                  ? (args as { readonly replaceNodeId: string }).replaceNodeId
+                  : undefined;
+              return openPickerFn(anchor, replaceNodeId);
             }
             return !ctx.state.readOnly && fields.length > 0;
+          },
+        },
+        "mergeField.remove": {
+          canRun: (state) => !state.readOnly,
+          run: (ctx, args) => {
+            if (ctx.state.readOnly) return false;
+            const rawId =
+              typeof args === "object" && args !== null && "nodeId" in args
+                ? (args as { readonly nodeId?: unknown }).nodeId
+                : undefined;
+            const nodeId = typeof rawId === "string" ? rawId : null;
+            if (nodeId === null) return false;
+            const visit = (
+              node: QuillNode,
+            ): { readonly doc: QuillNode; readonly found: boolean } => {
+              const idx = node.content.findIndex((c) => c.id === nodeId);
+              if (idx !== -1) {
+                const nextContent = [
+                  ...node.content.slice(0, idx),
+                  ...node.content.slice(idx + 1),
+                ];
+                return {
+                  doc: { ...node, content: nextContent },
+                  found: true,
+                };
+              }
+              for (let i = 0; i < node.content.length; i += 1) {
+                const child = node.content[i];
+                if (child === undefined || child.type === "text") continue;
+                const sub = visit(child);
+                if (sub.found) {
+                  const nextContent = [...node.content];
+                  nextContent[i] = sub.doc;
+                  return {
+                    doc: { ...node, content: nextContent },
+                    found: true,
+                  };
+                }
+              }
+              return { doc: node, found: false };
+            };
+            const res = visit(ctx.state.doc);
+            if (!res.found) return false;
+            return ctx.dispatch(
+              createTransaction()
+                .replaceDoc(res.doc)
+                .setMeta({ origin: "command" })
+                .build(),
+            );
           },
         },
       },
@@ -343,6 +415,51 @@ export const mergeField: QuillPluginFactory<MergeFieldConfig> =
           label: "Insert field",
           icon: "merge-field",
           group: "insert",
+        },
+      ],
+      contextMenu: [
+        {
+          id: "merge-field",
+          priority: 25,
+          targets: ["embed", "node"],
+          embedKinds: [MERGE_FIELD_NODE],
+          nodeTypes: [MERGE_FIELD_NODE],
+          resolve: (ctx) => {
+            if (ctx.target.readOnly || ctx.target.nodeId === undefined) {
+              return [];
+            }
+            const nodeId = ctx.target.nodeId;
+            return [
+              {
+                id: "merge-field-actions",
+                priority: 25,
+                items: [
+                  {
+                    kind: "popover-trigger",
+                    id: "merge-field-change",
+                    label: "Change field",
+                    icon: "merge-field",
+                    disabled: fields.length === 0,
+                    openPopover: (popCtx) => {
+                      popCtx.runCommand("mergeField.openPicker", {
+                        anchor: popCtx.anchor,
+                        replaceNodeId: nodeId,
+                      });
+                    },
+                  },
+                  {
+                    kind: "action",
+                    id: "merge-field-remove",
+                    label: "Remove field",
+                    icon: "trash",
+                    danger: true,
+                    command: "mergeField.remove",
+                    args: { nodeId },
+                  },
+                ],
+              },
+            ];
+          },
         },
       ],
     };

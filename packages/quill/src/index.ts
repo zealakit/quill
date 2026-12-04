@@ -103,8 +103,14 @@ export type {
   ResourceStoreUploadContext,
   ResourceStoreUploadResult,
 } from "./plugins/resource-store.js";
-export { createPluginRegistry } from "./plugins/registry.js";
-export type { PluginRegistry } from "./plugins/registry.js";
+export {
+  createPluginRegistry,
+  resolvePopupModeForTarget,
+} from "./plugins/registry.js";
+export type {
+  ContextMenuResolutionRuntime,
+  PluginRegistry,
+} from "./plugins/registry.js";
 export {
   createToolbarIconElement,
   DEFAULT_TOOLBAR_ICONS,
@@ -118,6 +124,19 @@ export type {
   ToolbarIconOverrides,
 } from "./plugins/toolbar-icons.js";
 export type {
+  ContextMenuActionContext,
+  ContextMenuContributor,
+  ContextMenuGroupSpec,
+  ContextMenuItemSpec,
+  ContextMenuPointer,
+  ContextMenuPopoverContext,
+  ContextMenuResolveContext,
+  ContextMenuTarget,
+  ContextMenuTargetEnricher,
+  ContextMenuTargetKind,
+  ContextualPopupConfig,
+  ContextualPopupMode,
+  ContextualPopupOption,
   DowncastRule,
   InputRule,
   KeyBinding,

@@ -159,6 +159,41 @@ export const pdf: QuillPluginFactory<PdfPluginConfig> =
             );
           },
         },
+        "pdf.removeEmbed": {
+          canRun: (state) => !state.readOnly && state.selection.kind === "node",
+          run: (ctx, args) => {
+            if (ctx.state.readOnly) return false;
+            const rawId =
+              typeof args === "object" && args !== null && "nodeId" in args
+                ? (args as { readonly nodeId?: unknown }).nodeId
+                : undefined;
+            const nodeId =
+              typeof rawId === "string" && rawId !== ""
+                ? rawId
+                : ctx.state.selection.kind === "node"
+                  ? ctx.state.selection.nodeId
+                  : null;
+            if (nodeId === null) return false;
+            const remaining = ctx.state.doc.content.filter(
+              (child) => child.id !== nodeId,
+            );
+            if (remaining.length === ctx.state.doc.content.length) return false;
+            const fallbackId = `pdf_p_${Math.random().toString(36).slice(2, 8)}`;
+            const nextContent =
+              remaining.length > 0
+                ? remaining
+                : [ctx.schema.defaultBlock(() => fallbackId)];
+            const firstId = nextContent[0]?.id;
+            const tx = createTransaction()
+              .replaceDoc({ ...ctx.state.doc, content: nextContent })
+              .setMeta({ origin: "command" });
+            if (firstId !== undefined) {
+              const point = { blockId: firstId, offset: 0 };
+              tx.setSelection({ kind: "text", anchor: point, focus: point });
+            }
+            return ctx.dispatch(tx.build());
+          },
+        },
       },
       toolbar: [
         {
@@ -166,6 +201,62 @@ export const pdf: QuillPluginFactory<PdfPluginConfig> =
           label: "Insert PDF",
           icon: "pdf",
           group: "insert",
+        },
+      ],
+      contextMenu: [
+        {
+          id: "pdf",
+          priority: 25,
+          targets: ["embed", "node"],
+          embedKinds: ["pdf"],
+          nodeTypes: ["pdf"],
+          resolve: (ctx) => {
+            if (ctx.target.readOnly || ctx.target.nodeId === undefined) {
+              return [];
+            }
+            const node = ctx.target.node;
+            const rawPage = node?.attrs["page"];
+            const page =
+              typeof rawPage === "number" && Number.isFinite(rawPage)
+                ? Math.max(1, Math.trunc(rawPage))
+                : 1;
+            const nodeId = ctx.target.nodeId;
+            return [
+              {
+                id: "pdf-actions",
+                priority: 25,
+                items: [
+                  {
+                    kind: "action",
+                    id: "pdf-prev-page",
+                    label: "Previous page",
+                    icon: "pdf",
+                    disabled: page <= 1,
+                    command: "pdf.setPage",
+                    args: page - 1,
+                  },
+                  {
+                    kind: "action",
+                    id: "pdf-next-page",
+                    label: "Next page",
+                    icon: "pdf",
+                    command: "pdf.setPage",
+                    args: page + 1,
+                  },
+                  { kind: "separator" },
+                  {
+                    kind: "action",
+                    id: "pdf-remove",
+                    label: "Remove PDF",
+                    icon: "trash",
+                    danger: true,
+                    command: "pdf.removeEmbed",
+                    args: { nodeId },
+                  },
+                ],
+              },
+            ];
+          },
         },
       ],
     };

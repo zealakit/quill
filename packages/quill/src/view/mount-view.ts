@@ -35,9 +35,11 @@ import type { CommandBus } from "../commands/types.js";
 import type { PluginRegistry } from "../plugins/registry.js";
 import type {
   Cleanup,
+  ContextualPopupOption,
   PluginViewContext,
   PluginViewHandle,
 } from "../plugins/types.js";
+import { mountContextualPopupHost } from "./contextual-popup-host.js";
 import { applyModelSelection, readModelSelection } from "./dom-selection.js";
 import { attachIme } from "./ime.js";
 import type { ImeController } from "./ime.js";
@@ -56,6 +58,12 @@ export type MountEditor = {
   readonly nextId?: () => NodeId;
   /** Error sink for embed mount/cleanup exceptions. */
   readonly onError?: (error: unknown) => void;
+  /** Contextual popup mode getter; defaults to `"bubble"`. */
+  readonly getPopupMode?: () => ContextualPopupOption;
+  /** Subscribes to runtime `popupMode` updates. */
+  readonly subscribePopupMode?: (
+    listener: (mode: ContextualPopupOption) => void,
+  ) => Cleanup;
 };
 
 export type EditorMount = {
@@ -1739,6 +1747,10 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
       view,
       getState: () => editor.getState(),
       subscribe: (listener) => editor.subscribe(listener),
+      canCommand: (name, args) => editor.commands.can(name, args),
+      runCommand: (name, args) => editor.commands.run(name, args),
+      registerContextMenuEnricher: (enricher) =>
+        registry.registerContextMenuEnricher(enricher),
     };
     const cleanup = definition.mount(context);
     if (typeof cleanup === "function") {
@@ -1746,8 +1758,23 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
     }
   }
 
+  const popupHost = mountContextualPopupHost({
+    root,
+    registry,
+    commands: editor.commands,
+    getState: () => editor.getState(),
+    dispatch: (transaction) => editor.dispatch(transaction),
+    subscribe: (listener) => editor.subscribe(listener),
+    getPopupMode: editor.getPopupMode ?? (() => "bubble"),
+    subscribePopupMode: editor.subscribePopupMode ?? (() => () => undefined),
+    caretRect: () => getCaretRect(root, caretCache),
+    focusRoot: () => root.focus(),
+    ...(editor.onError !== undefined ? { onError: editor.onError } : {}),
+  });
+
   setAttributes();
   render();
+  popupHost.syncBubble();
 
   return {
     element: root,
@@ -1759,6 +1786,7 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
         return;
       }
       destroyed = true;
+      popupHost.destroy();
       for (const cleanup of [...mountCleanups].reverse()) {
         cleanup();
       }

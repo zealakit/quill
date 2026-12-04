@@ -54,7 +54,7 @@ Create the editor with `createQuillEditor()` and destroy it in `onDestroy(() => 
 ## Runes & Overlays
 
 - `quillState(editor, selector, equals?)`, `quillSelection(editor)`, `quillCommand(editor, name, args?)`, `quillEditable`.
-- Overlays use Svelte 5 snippets for triggers (`{#snippet trigger(triggerProps)}...{/snippet}`) and `bind:open`: `QuillPopover`, `QuillBubble`, `QuillDialog`, `QuillMenu`, `QuillMenuItem`.
+- Overlays use Svelte 5 snippets for triggers (`{#snippet trigger(triggerProps)}...{/snippet}`) and `bind:open`: `QuillPopover`, `QuillBubble` (`triggerMode?: "bubble" | "contextmenu"`), `QuillDialog`, `QuillMenu`, `QuillMenuItem`. Core contextual menus follow `editor.setPopupMode("bubble" | "contextmenu")`.
 
 ## Domain Embed Plugins (Datagrid, PDF, Media), Resource Store & HTML Source Mode
 

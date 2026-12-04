@@ -346,3 +346,49 @@ test("inserting a merge field mid-document via picker keeps caret immediately af
     root.remove();
   }
 });
+
+test("[SEC-MF] rejects unsafe keys and escapes HTML/attribute injection payloads in label, group, and previewValue", () => {
+  const editor = createEditor({
+    plugins: [
+      paragraph(),
+      mergeField({
+        fields: [
+          {
+            key: "guest.name",
+            label: '<img src=x onerror=alert(1)> "quote"',
+            group: '<b>Group"</b>',
+            previewValue: "<script>alert(1)</script>",
+          },
+        ],
+      }),
+    ],
+    content: "<p>Hi </p>",
+  });
+  try {
+    // Unsafe characters in key are rejected outright
+    assert.equal(
+      editor.commands.run("mergeField.insert", {
+        key: 'k" onclick="alert(1)',
+        label: "Bad",
+      }),
+      false,
+    );
+
+    // Valid key with hostile label/group/previewValue is safely escaped
+    assert.equal(
+      editor.commands.run("mergeField.insert", {
+        key: "guest.name",
+        label: '<img src=x onerror=alert(1)> "quote"',
+        group: '<b>Group"</b>',
+        previewValue: "<script>alert(1)</script>",
+      }),
+      true,
+    );
+    const html = editor.getHTML();
+    assert.doesNotMatch(html, /<script>alert\(1\)<\/script>/i);
+    assert.doesNotMatch(html, /onclick="alert\(1\)"/i);
+    assert.doesNotMatch(html, /<img src=x/i);
+  } finally {
+    editor.destroy();
+  }
+});

@@ -14,9 +14,12 @@ import type { HighlighterCore } from "shiki/core";
 import {
   applyHtmlSource,
   assertSafeResourceStoreConfig,
-  findNodeById,
 } from "@zealakit/quill";
-import type { QuillNode, ResourceStoreType } from "@zealakit/quill";
+import type {
+  ContextualPopupMode,
+  QuillNode,
+  ResourceStoreType,
+} from "@zealakit/quill";
 import {
   createLocalAudioSource,
   uploadAudioToStore,
@@ -27,7 +30,6 @@ import {
 } from "@zealakit/quill-plugin-video";
 import {
   Quill,
-  QuillBubble,
   QuillContent,
   QuillDialog,
   QuillMenu,
@@ -1287,113 +1289,40 @@ function Inspector(): ReactElement {
   );
 }
 
-function MediaLayoutGroup(): ReactElement | null {
-  const htmlMode = useContext(HtmlModeContext);
-  const selectedMedia = useQuillState(editor, (state) => {
-    if (state.selection.kind !== "node") {
-      return null;
-    }
-    const node = findNodeById(state.doc, state.selection.nodeId);
-    if (node === null || (node.type !== "video" && node.type !== "audio")) {
-      return null;
-    }
-    const layout =
-      node.attrs["layout"] === "inline" ||
-      node.attrs["layout"] === "wrap" ||
-      node.attrs["layout"] === "break"
-        ? node.attrs["layout"]
-        : "break";
-    const align =
-      layout === "wrap"
-        ? node.attrs["align"] === "right"
-          ? "right"
-          : "left"
-        : null;
-    return {
-      id: node.id ?? "",
-      type: node.type,
-      layout,
-      align,
-    };
+function PopupModeToggle(): ReactElement {
+  const [mode, setMode] = useState<ContextualPopupMode>(() => {
+    const current = editor.getPopupMode();
+    return current === "contextmenu" ? "contextmenu" : "bubble";
   });
 
-  if (htmlMode || selectedMedia === null) {
-    return null;
-  }
-
-  const command =
-    selectedMedia.type === "video"
-      ? "media.setVideoLayout"
-      : "media.setAudioLayout";
+  const handleSelect = (nextMode: ContextualPopupMode): void => {
+    editor.setPopupMode(nextMode);
+    setMode(nextMode);
+  };
 
   return (
-    <>
-      <QuillToolbarSeparator />
-      <QuillToolbarGroup aria-label="Media layout">
-        <button
-          type="button"
-          className="quill-toolbar-button"
-          data-active={selectedMedia.layout === "inline" ? "true" : undefined}
-          onClick={() =>
-            editor.commands.run(command, {
-              nodeId: selectedMedia.id,
-              layout: "inline",
-            })
-          }
-        >
-          Inline
-        </button>
-        <button
-          type="button"
-          className="quill-toolbar-button"
-          data-active={
-            selectedMedia.layout === "wrap" && selectedMedia.align === "left"
-              ? "true"
-              : undefined
-          }
-          onClick={() =>
-            editor.commands.run(command, {
-              nodeId: selectedMedia.id,
-              layout: "wrap",
-              align: "left",
-            })
-          }
-        >
-          Wrap L
-        </button>
-        <button
-          type="button"
-          className="quill-toolbar-button"
-          data-active={
-            selectedMedia.layout === "wrap" && selectedMedia.align === "right"
-              ? "true"
-              : undefined
-          }
-          onClick={() =>
-            editor.commands.run(command, {
-              nodeId: selectedMedia.id,
-              layout: "wrap",
-              align: "right",
-            })
-          }
-        >
-          Wrap R
-        </button>
-        <button
-          type="button"
-          className="quill-toolbar-button"
-          data-active={selectedMedia.layout === "break" ? "true" : undefined}
-          onClick={() =>
-            editor.commands.run(command, {
-              nodeId: selectedMedia.id,
-              layout: "break",
-            })
-          }
-        >
-          Break
-        </button>
-      </QuillToolbarGroup>
-    </>
+    <QuillToolbarGroup aria-label="Popup trigger mode">
+      <button
+        type="button"
+        className="quill-toolbar-button"
+        aria-pressed={mode === "bubble"}
+        data-active={mode === "bubble" ? "true" : undefined}
+        onClick={() => handleSelect("bubble")}
+        title="Show floating bubble toolbar on selection"
+      >
+        Bubble
+      </button>
+      <button
+        type="button"
+        className="quill-toolbar-button"
+        aria-pressed={mode === "contextmenu"}
+        data-active={mode === "contextmenu" ? "true" : undefined}
+        onClick={() => handleSelect("contextmenu")}
+        title="Show context menu on right-click"
+      >
+        Context menu
+      </button>
+    </QuillToolbarGroup>
   );
 }
 
@@ -1754,11 +1683,11 @@ function Toolbar({ viewMode, onToggleViewMode }: ToolbarProps): ReactElement {
       </QuillToolbarGroup>
       <QuillToolbarSeparator />
       <QuillToolbarGroup aria-label="Document">
+        <PopupModeToggle />
         <ReadOnlyToggle />
         <HtmlModeToggle viewMode={viewMode} onToggle={onToggleViewMode} />
       </QuillToolbarGroup>
       <QuillPluginToolbar group="custom" aria-label="Custom plugins" />
-      <MediaLayoutGroup />
     </QuillToolbar>
   );
 }
@@ -1827,40 +1756,6 @@ export function App(): ReactElement {
             viewMode={viewMode}
             onToggleViewMode={handleToggleViewMode}
           />
-          {viewMode === "text" ? (
-            <QuillBubble>
-              <QuillToolbarButton
-                command="bold.toggle"
-                label="Bold"
-                icon="bold"
-              />
-              <QuillToolbarButton
-                command="italic.toggle"
-                label="Italic"
-                icon="italic"
-              />
-              <QuillToolbarButton
-                command="underline.toggle"
-                label="Underline"
-                icon="underline"
-              />
-              <QuillToolbarButton
-                command="strike.toggle"
-                label="Strikethrough"
-                icon="strike"
-              />
-              <QuillToolbarButton
-                command="code.toggle"
-                label="Inline code"
-                icon="code"
-              />
-              <QuillToolbarButton
-                command="removeFormat.clear"
-                label="Clear formatting"
-                icon="remove-format"
-              />
-            </QuillBubble>
-          ) : null}
           {viewMode === "text" ? (
             <QuillContent placeholder="Start writing…" />
           ) : (

@@ -45,6 +45,9 @@ export type ClipboardConfig = {
 export const DEFAULT_MAX_HTML_BYTES = 10 * 1024 * 1024;
 
 export const CLIPBOARD_COMMAND_PASTE_PLAIN = "clipboard.pastePlain";
+export const CLIPBOARD_COMMAND_COPY = "clipboard.copy";
+export const CLIPBOARD_COMMAND_CUT = "clipboard.cut";
+export const CLIPBOARD_COMMAND_PASTE = "clipboard.paste";
 
 const VERSION = "1.0.0-beta.1";
 
@@ -896,6 +899,9 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
     applyDecision(context, decision);
   };
 
+  let activeView: PluginViewContext | null = null;
+  let lastCopiedPayload: ClipboardPayload | null = null;
+
   return {
     name: "clipboard",
     version: VERSION,
@@ -906,9 +912,173 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
           return true;
         },
       },
+      [CLIPBOARD_COMMAND_COPY]: {
+        canRun: (state) =>
+          state.selection.kind !== "text" ||
+          state.selection.anchor.blockId !== state.selection.focus.blockId ||
+          state.selection.anchor.offset !== state.selection.focus.offset,
+        run(context: CommandContext): boolean {
+          const slicedDoc = sliceDocSelection(
+            context.state,
+            context.schema,
+            nextId,
+          );
+          if (slicedDoc === null) {
+            return false;
+          }
+          const payload: ClipboardPayload =
+            activeView !== null
+              ? buildPayload(activeView, slicedDoc)
+              : {
+                  html: "",
+                  text: slicedDoc.content
+                    .map((b) => getBlockText(b))
+                    .join("\n"),
+                  uriList: "",
+                  json: JSON.stringify(
+                    serializeJSON(slicedDoc, context.schema.fingerprint),
+                  ),
+                  files: [],
+                };
+          lastCopiedPayload = payload;
+          const nav = (globalThis as { readonly navigator?: Navigator })
+            .navigator;
+          if (nav?.clipboard?.writeText !== undefined && payload.text !== "") {
+            void nav.clipboard.writeText(payload.text).catch(() => undefined);
+          }
+          return true;
+        },
+      },
+      [CLIPBOARD_COMMAND_CUT]: {
+        canRun: (state) =>
+          !state.readOnly &&
+          (state.selection.kind !== "text" ||
+            state.selection.anchor.blockId !== state.selection.focus.blockId ||
+            state.selection.anchor.offset !== state.selection.focus.offset),
+        run(context: CommandContext): boolean {
+          if (context.state.readOnly) {
+            return false;
+          }
+          const slicedDoc = sliceDocSelection(
+            context.state,
+            context.schema,
+            nextId,
+          );
+          if (slicedDoc === null) {
+            return false;
+          }
+          const payload: ClipboardPayload =
+            activeView !== null
+              ? buildPayload(activeView, slicedDoc)
+              : {
+                  html: "",
+                  text: slicedDoc.content
+                    .map((b) => getBlockText(b))
+                    .join("\n"),
+                  uriList: "",
+                  json: JSON.stringify(
+                    serializeJSON(slicedDoc, context.schema.fingerprint),
+                  ),
+                  files: [],
+                };
+          lastCopiedPayload = payload;
+          const nav = (globalThis as { readonly navigator?: Navigator })
+            .navigator;
+          if (nav?.clipboard?.writeText !== undefined && payload.text !== "") {
+            void nav.clipboard.writeText(payload.text).catch(() => undefined);
+          }
+          if (activeView !== null) {
+            return deleteSelection(activeView);
+          }
+          const sel = context.state.selection;
+          if (sel.kind === "text") {
+            const a = pointToPos(context.state.doc, sel.anchor, context.schema);
+            const b = pointToPos(context.state.doc, sel.focus, context.schema);
+            const from = Math.min(a, b);
+            const to = Math.max(a, b);
+            if (from < to) {
+              return context.dispatch(
+                createTransaction()
+                  .replace(from, to, [])
+                  .setMeta({ origin: "command" })
+                  .build(),
+              );
+            }
+          }
+          return false;
+        },
+      },
+      [CLIPBOARD_COMMAND_PASTE]: {
+        canRun: (state) => !state.readOnly,
+        run(context: CommandContext): boolean {
+          if (
+            context.state.readOnly ||
+            activeView === null ||
+            lastCopiedPayload === null
+          ) {
+            return false;
+          }
+          const decision = decidePaste(lastCopiedPayload, {
+            schemaFingerprint: context.schema.fingerprint,
+            maxHtmlBytes,
+            plain: false,
+          });
+          return applyDecision(activeView, decision);
+        },
+      },
     },
+    contextMenu: [
+      {
+        id: "clipboard",
+        priority: 30,
+        targets: ["text", "node", "embed"],
+        resolve: (ctx) => [
+          {
+            id: "clipboard",
+            priority: 30,
+            items: [
+              {
+                kind: "action",
+                id: "clipboard-cut",
+                label: "Cut",
+                icon: "cut",
+                shortcut: "Mod-X",
+                command: CLIPBOARD_COMMAND_CUT,
+              },
+              {
+                kind: "action",
+                id: "clipboard-copy",
+                label: "Copy",
+                icon: "copy",
+                shortcut: "Mod-C",
+                command: CLIPBOARD_COMMAND_COPY,
+              },
+              {
+                kind: "action",
+                id: "clipboard-paste",
+                label: "Paste",
+                icon: "paste",
+                shortcut: "Mod-V",
+                command: CLIPBOARD_COMMAND_PASTE,
+                disabled: ctx.target.readOnly,
+              },
+              {
+                kind: "action",
+                id: "clipboard-paste-plain",
+                label: "Paste as plain text",
+                icon: "paste",
+                shortcut: "Mod-Shift-V",
+                command: CLIPBOARD_COMMAND_PASTE_PLAIN,
+                disabled: ctx.target.readOnly,
+              },
+            ],
+          },
+        ],
+      },
+    ],
     keymap,
     mount(context: PluginViewContext) {
+      activeView = context;
       const onCopy = (event: Event): void =>
         copy(context, event as ClipboardEvent);
       const onCut = (event: Event): void =>
@@ -919,6 +1089,7 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
       context.root.addEventListener("cut", onCut);
       context.root.addEventListener("paste", onPaste);
       return () => {
+        activeView = null;
         context.root.removeEventListener("copy", onCopy);
         context.root.removeEventListener("cut", onCut);
         context.root.removeEventListener("paste", onPaste);

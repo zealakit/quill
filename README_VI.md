@@ -38,6 +38,8 @@ Quill tuân thủ kiến trúc **headless, opt-in plugin**: không kèm CSS, kh�
 | `@zealakit/quill-plugin-placeholder` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-placeholder/README.md) |
 | `@zealakit/quill-plugin-datagrid` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-datagrid/README.md) |
 | `@zealakit/quill-plugin-merge-field` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-merge-field/README.md) |
+| `@zealakit/quill-plugin-task-list` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-task-list/README.md) |
+| `@zealakit/quill-plugin-slash-menu` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-slash-menu/README.md) |
 | `@zealakit/quill-plugin-pdf` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-pdf/README.md) |
 | `@zealakit/quill-plugin-image` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-image/README.md) |
 | `@zealakit/quill-plugin-video` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-video/README.md) |
@@ -70,7 +72,7 @@ pnpm add @zealakit/quill-vanilla
 
 ## Examples
 
-Kho mã nguồn cung cấp năm ví dụ chạy được: [Vanilla](https://github.com/zealakit/quill/tree/main/examples/vanilla), [React](https://github.com/zealakit/quill/tree/main/examples/react), [Vue](https://github.com/zealakit/quill/tree/main/examples/vue), [Svelte](https://github.com/zealakit/quill/tree/main/examples/svelte) và [Next.js](https://github.com/zealakit/quill/tree/main/examples/nextjs).
+Kho mã nguồn cung cấp các ví dụ chạy được: [Vanilla](https://github.com/zealakit/quill/tree/main/examples/vanilla), [React](https://github.com/zealakit/quill/tree/main/examples/react), [Vue](https://github.com/zealakit/quill/tree/main/examples/vue), [Svelte](https://github.com/zealakit/quill/tree/main/examples/svelte), [Next.js](https://github.com/zealakit/quill/tree/main/examples/nextjs), [Markdown](https://github.com/zealakit/quill/tree/main/examples/markdown) và [OneNote Workspace](https://github.com/zealakit/quill/tree/main/examples/onenote).
 
 ```bash
 pnpm install --offline
@@ -79,6 +81,8 @@ pnpm dev:react
 pnpm dev:vue
 pnpm dev:svelte
 pnpm dev:nextjs
+pnpm dev:markdown
+pnpm dev:onenote
 ```
 
 ## Agent Skills

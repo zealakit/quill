@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { createLayer } from "@zealakit/ui-engine";
+  import { onContextMenu } from "@zealakit/ui-engine/pointer";
   import { autoUpdate, computePosition } from "@zealakit/ui-engine/position";
   import type { Placement } from "@zealakit/ui-engine/position";
   import type { EditorState, Selection } from "@zealakit/quill";
@@ -13,6 +14,7 @@
     readonly placement?: Placement;
     readonly offset?: number;
     readonly label?: string;
+    readonly triggerMode?: "bubble" | "contextmenu";
     readonly class?: string;
     readonly children?: Snippet;
     readonly [key: string]: unknown;
@@ -24,6 +26,7 @@
     placement = "top",
     offset = 8,
     label = "Formatting actions",
+    triggerMode = "bubble",
     class: className,
     children,
     ...rest
@@ -81,11 +84,12 @@
   );
   const selection = $derived(snapshot.current.selection);
   let dismissedKey = $state<string | null>(null);
+  let contextAnchor = $state<{ x: number; y: number } | null>(null);
   let panelEl = $state<HTMLElement | null>(null);
   let updatePositionFn: (() => void) | null = null;
 
   const key = $derived(selectionKey(selection));
-  const visible = $derived.by(() => {
+  const canShow = $derived.by(() => {
     const contentElement = getRoot();
     const composing =
       contentElement !== null &&
@@ -94,11 +98,40 @@
     return (
       !getReadOnly() &&
       !composing &&
-      dismissedKey !== key &&
       (shouldShow === undefined
         ? isRange(selection)
         : shouldShow(editor.getState()))
     );
+  });
+  const visible = $derived(
+    triggerMode === "contextmenu"
+      ? canShow && contextAnchor !== null
+      : canShow && dismissedKey !== key,
+  );
+
+  $effect(() => {
+    void key;
+    void triggerMode;
+    contextAnchor = null;
+  });
+
+  $effect(() => {
+    const contentElement = getRoot();
+    if (triggerMode !== "contextmenu" || contentElement === null) {
+      return;
+    }
+    return onContextMenu(contentElement, (event) => {
+      const state = editor.getState();
+      const eligible =
+        !getReadOnly() &&
+        (shouldShow === undefined
+          ? isRange(state.selection)
+          : shouldShow(state));
+      if (!eligible) {
+        return;
+      }
+      contextAnchor = { x: event.clientX, y: event.clientY };
+    });
   });
 
   $effect(() => {
@@ -112,8 +145,23 @@
     }
     const ownerDocument = element.ownerDocument;
     const content = getRoot();
+    const anchor = contextAnchor;
     const virtual = {
       getBoundingClientRect: () => {
+        if (triggerMode === "contextmenu" && anchor !== null) {
+          const rect = {
+            x: anchor.x,
+            y: anchor.y,
+            left: anchor.x,
+            top: anchor.y,
+            right: anchor.x + 1,
+            bottom: anchor.y + 1,
+            width: 1,
+            height: 1,
+            toJSON: () => rect,
+          };
+          return rect as DOMRect;
+        }
         const rect = rangeRect(ownerDocument);
         if (rect !== null) {
           return rect;
@@ -127,14 +175,21 @@
       element,
       ...(content === null ? {} : { inside: [content] }),
       modal: false,
-      dismiss: { escapeKey: true, outsidePress: false },
+      dismiss: {
+        escapeKey: true,
+        outsidePress: triggerMode === "contextmenu",
+      },
       onDismiss: () => {
-        dismissedKey = key;
+        if (triggerMode === "contextmenu") {
+          contextAnchor = null;
+        } else {
+          dismissedKey = key;
+        }
       },
     });
     const update = (): void => {
       const result = computePosition(virtual, element, {
-        placement,
+        placement: triggerMode === "contextmenu" ? "bottom-start" : placement,
         offset,
         flip: true,
         shift: { padding: 8 },
@@ -179,7 +234,9 @@
   class={mergedClass}
   role="toolbar"
   aria-label={label}
+  data-quill-ui="true"
   data-quill-bubble=""
+  data-trigger-mode={triggerMode}
   data-open={visible ? "" : undefined}
   hidden={!visible}
   onmousedown={(event: MouseEvent) => {

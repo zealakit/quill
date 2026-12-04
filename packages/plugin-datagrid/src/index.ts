@@ -6,7 +6,10 @@ import {
 } from "@zealakit/quill";
 import type { Cleanup, QuillPlugin, QuillPluginFactory } from "@zealakit/quill";
 import type { GridStoreFactory } from "./grid-bridge.js";
-import { mountDatagridView } from "./grid-view.js";
+import {
+  mountDatagridView,
+  type DatagridContextController,
+} from "./grid-view.js";
 import {
   DEFAULT_DATAGRID_LIMITS,
   datagridFromHTML,
@@ -73,6 +76,7 @@ export const datagrid: QuillPluginFactory<DatagridPluginConfig> =
     };
 
     let removeGridFn: ((nodeId: string) => void) | undefined;
+    const controllers = new Map<string, DatagridContextController>();
 
     const embedPlugin: QuillPlugin = defineEmbed<DatagridEmbedAttrs>({
       kind: "datagrid",
@@ -92,6 +96,7 @@ export const datagrid: QuillPluginFactory<DatagridPluginConfig> =
             config.createStore,
             onRemove,
             limits,
+            controllers,
           );
         }
         let innerCleanup: Cleanup | null = null;
@@ -105,6 +110,7 @@ export const datagrid: QuillPluginFactory<DatagridPluginConfig> =
                 mod.createGridStore,
                 onRemove,
                 limits,
+                controllers,
               );
             }
           })
@@ -152,7 +158,48 @@ export const datagrid: QuillPluginFactory<DatagridPluginConfig> =
           }
           viewCtx.dispatch(tx.build());
         };
+        const stopEnricher = viewCtx.registerContextMenuEnricher?.({
+          id: "datagrid",
+          matches: (target) => target.embedKind === "datagrid",
+          enrich: (target, domTarget) => {
+            if (target.nodeId === undefined) {
+              return null;
+            }
+            const controller = controllers.get(target.nodeId);
+            if (controller === undefined) {
+              return null;
+            }
+            let rowId: string | undefined;
+            let columnId: string | undefined;
+            if (domTarget instanceof Element) {
+              const cell = domTarget.closest<HTMLElement>("[data-col-id]");
+              if (cell !== null) {
+                columnId = cell.dataset["colId"];
+                rowId = cell.dataset["rowId"];
+              }
+            }
+            if (rowId !== undefined && columnId !== undefined) {
+              controller.selectCell(rowId, columnId);
+            } else {
+              const active = controller.getActiveCell();
+              if (active !== null) {
+                rowId = active.rowId;
+                columnId = active.columnId;
+              } else {
+                const attrs = controller.bridge.getAttrs();
+                rowId = attrs.rows[0]?.id;
+                columnId = attrs.columns[0]?.id;
+              }
+            }
+            return {
+              datagridController: controller,
+              ...(rowId !== undefined ? { rowId } : {}),
+              ...(columnId !== undefined ? { columnId } : {}),
+            };
+          },
+        });
         return () => {
+          stopEnricher?.();
           removeGridFn = undefined;
         };
       },
@@ -252,6 +299,206 @@ export const datagrid: QuillPluginFactory<DatagridPluginConfig> =
           label: "Insert data grid",
           icon: "datagrid",
           group: "insert",
+        },
+      ],
+      contextMenu: [
+        {
+          id: "datagrid",
+          priority: 25,
+          targets: ["embed"],
+          embedKinds: ["datagrid"],
+          resolve: (ctx) => {
+            if (ctx.target.readOnly) {
+              return [];
+            }
+            const meta = ctx.target.meta;
+            const controller = meta?.["datagridController"] as
+              | DatagridContextController
+              | undefined;
+            if (controller === undefined) {
+              return [];
+            }
+            const attrs = controller.bridge.getAttrs();
+            const rawRowId = meta?.["rowId"];
+            const rawColId = meta?.["columnId"];
+            const rowId =
+              typeof rawRowId === "string" ? rawRowId : attrs.rows[0]?.id;
+            const colId =
+              typeof rawColId === "string" ? rawColId : attrs.columns[0]?.id;
+            const canDeleteRow = attrs.rows.length > 1 && rowId !== undefined;
+            const canDeleteCol =
+              attrs.columns.length > 1 && colId !== undefined;
+
+            return [
+              {
+                id: "datagrid-structure",
+                priority: 25,
+                items: [
+                  {
+                    kind: "submenu",
+                    id: "datagrid-column",
+                    label: "Column",
+                    icon: "datagrid",
+                    items: [
+                      {
+                        kind: "toggle",
+                        id: "dg-header-col",
+                        label: "Header column",
+                        checked: attrs.headerColumn === true,
+                        keepOpen: true,
+                        run: () => controller.bridge.toggleHeaderColumn(),
+                      },
+                      { kind: "separator" },
+                      {
+                        kind: "action",
+                        id: "dg-col-left",
+                        label: "Insert column left",
+                        disabled: colId === undefined,
+                        run: () =>
+                          colId !== undefined
+                            ? controller.bridge.insertColumnBefore(colId)
+                            : false,
+                      },
+                      {
+                        kind: "action",
+                        id: "dg-col-right",
+                        label: "Insert column right",
+                        disabled: colId === undefined,
+                        run: () =>
+                          colId !== undefined
+                            ? controller.bridge.insertColumnAfter(colId)
+                            : false,
+                      },
+                      {
+                        kind: "action",
+                        id: "dg-col-select",
+                        label: "Select column",
+                        disabled: colId === undefined,
+                        run: () => {
+                          if (colId !== undefined) {
+                            controller.selectColumn(colId);
+                            return true;
+                          }
+                          return false;
+                        },
+                      },
+                      {
+                        kind: "action",
+                        id: "dg-col-delete",
+                        label: "Delete column",
+                        danger: true,
+                        disabled: !canDeleteCol,
+                        run: () =>
+                          canDeleteCol
+                            ? controller.bridge.deleteColumn(colId)
+                            : false,
+                      },
+                    ],
+                  },
+                  {
+                    kind: "submenu",
+                    id: "datagrid-row",
+                    label: "Row",
+                    icon: "datagrid",
+                    items: [
+                      {
+                        kind: "toggle",
+                        id: "dg-header-row",
+                        label: "Header row",
+                        checked: attrs.headerRow !== false,
+                        keepOpen: true,
+                        run: () => controller.bridge.toggleHeaderRow(),
+                      },
+                      { kind: "separator" },
+                      {
+                        kind: "action",
+                        id: "dg-row-above",
+                        label: "Insert row above",
+                        disabled: rowId === undefined,
+                        run: () =>
+                          rowId !== undefined
+                            ? controller.bridge.insertRowBefore(rowId)
+                            : false,
+                      },
+                      {
+                        kind: "action",
+                        id: "dg-row-below",
+                        label: "Insert row below",
+                        disabled: rowId === undefined,
+                        run: () =>
+                          rowId !== undefined
+                            ? controller.bridge.insertRowAfter(rowId)
+                            : false,
+                      },
+                      {
+                        kind: "action",
+                        id: "dg-row-select",
+                        label: "Select row",
+                        disabled: rowId === undefined,
+                        run: () => {
+                          if (rowId !== undefined) {
+                            controller.selectRow(rowId);
+                            return true;
+                          }
+                          return false;
+                        },
+                      },
+                      {
+                        kind: "action",
+                        id: "dg-row-delete",
+                        label: "Delete row",
+                        danger: true,
+                        disabled: !canDeleteRow,
+                        run: () =>
+                          canDeleteRow
+                            ? controller.bridge.deleteRow(rowId)
+                            : false,
+                      },
+                    ],
+                  },
+                ],
+              },
+              {
+                id: "datagrid-props",
+                priority: 20,
+                items: [
+                  {
+                    kind: "popover-trigger",
+                    id: "dg-table-props",
+                    label: "Grid/Table properties",
+                    icon: "sliders",
+                    openPopover: () => {
+                      controller.openTableProperties(controller.gridRoot);
+                    },
+                  },
+                  {
+                    kind: "popover-trigger",
+                    id: "dg-cell-props",
+                    label: "Cell properties",
+                    icon: "sliders",
+                    disabled: rowId === undefined || colId === undefined,
+                    openPopover: () => {
+                      if (rowId !== undefined && colId !== undefined) {
+                        controller.openCellProperties(rowId, colId);
+                      }
+                    },
+                  },
+                  { kind: "separator" },
+                  {
+                    kind: "action",
+                    id: "dg-delete",
+                    label: "Delete grid",
+                    icon: "trash",
+                    danger: true,
+                    run: () => {
+                      controller.removeGrid();
+                      return true;
+                    },
+                  },
+                ],
+              },
+            ];
+          },
         },
       ],
     };

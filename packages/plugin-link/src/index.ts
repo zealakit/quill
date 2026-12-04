@@ -648,6 +648,65 @@ export const link = definePlugin(() => ({
       group: "link",
     },
   ],
+  contextMenu: [
+    {
+      id: "link",
+      priority: 10,
+      targets: ["text"],
+      resolve: (ctx) => {
+        const mark = selectionLinkMark(ctx.state, ctx.schema);
+        const href = mark === null ? null : attrsOfMark(mark).href;
+        return [
+          {
+            id: "text-link",
+            priority: 10,
+            items: [
+              {
+                kind: "popover-trigger",
+                id: "link-edit",
+                label: mark !== null ? "Edit link" : "Add link",
+                icon: "link",
+                disabled: ctx.target.readOnly,
+                openPopover: (popCtx) => popCtx.runCommand("link.openPopover"),
+              },
+              ...(href !== null && isSafeUrl(href)
+                ? [
+                    {
+                      kind: "action" as const,
+                      id: "link-open",
+                      label: "Open link",
+                      icon: "link",
+                      run: () => {
+                        if (typeof globalThis.open === "function") {
+                          globalThis.open(
+                            href,
+                            "_blank",
+                            "noopener,noreferrer",
+                          );
+                          return true;
+                        }
+                        return false;
+                      },
+                    },
+                  ]
+                : []),
+              ...(mark !== null
+                ? [
+                    {
+                      kind: "action" as const,
+                      id: "link-unset",
+                      label: "Remove link",
+                      icon: "unlink",
+                      command: "link.unset",
+                    },
+                  ]
+                : []),
+            ],
+          },
+        ];
+      },
+    },
+  ],
   upcast: [{ tag: "a", mark: LINK_MARK, attrs: linkUpcastAttrs }],
   downcastMarks: { [LINK_MARK]: linkDowncast },
   sanitize: {

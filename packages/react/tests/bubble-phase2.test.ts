@@ -136,3 +136,70 @@ test("[Phase2-04] the bubble stays hidden while read-only or composing", async (
     editor.destroy();
   }
 });
+
+test('[DUAL-MODE] QuillBubble with triggerMode="contextmenu" stays hidden on range select, opens on right-click, and closes on Escape', async () => {
+  const editor = createEditor({
+    plugins: [paragraph(), heading()],
+    content: "<p>Right click bubble</p>",
+    popupMode: false,
+  });
+  const mounted = await mount(
+    createElement(
+      Quill,
+      { instance: editor },
+      createElement(QuillContent),
+      createElement(
+        QuillBubble,
+        { triggerMode: "contextmenu" },
+        createElement(QuillToolbarButton, {
+          command: "heading.set",
+          label: "Heading",
+        }),
+      ),
+    ),
+  );
+  try {
+    const element = document.body.querySelector<HTMLElement>(
+      '[data-quill-bubble][data-trigger-mode="contextmenu"]',
+    );
+    const content =
+      mounted.container.querySelector<HTMLElement>('[role="textbox"]');
+    assert.ok(element !== null && content !== null);
+
+    select(editor, 0, 5);
+    await flush();
+    assert.equal(
+      element.hasAttribute("data-open"),
+      false,
+      "range selection must not auto-open contextmenu-mode QuillBubble",
+    );
+
+    content.dispatchEvent(
+      new MouseEvent("contextmenu", {
+        bubbles: true,
+        cancelable: true,
+        clientX: 40,
+        clientY: 60,
+      }),
+    );
+    await flush();
+    assert.equal(
+      element.hasAttribute("data-open"),
+      true,
+      "right-click opens contextmenu-mode QuillBubble",
+    );
+
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    await flush();
+    assert.equal(element.hasAttribute("data-open"), false);
+  } finally {
+    await mounted.unmount();
+    editor.destroy();
+  }
+});

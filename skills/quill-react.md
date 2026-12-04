@@ -128,15 +128,15 @@ function BoldSwitch({ editor }: { editor: Editor }) {
 ## Selection bubble
 
 ```tsx
-<QuillBubble>
+<QuillBubble triggerMode="bubble">
   <QuillToolbarButton command="bold.toggle" label="Bold" />
   <QuillToolbarButton command="italic.toggle" label="Italic" />
 </QuillBubble>
 ```
 
-The bubble is a floating `role="toolbar"` layer anchored to a non-collapsed text selection. It
+The bubble is a floating `role="toolbar"` layer anchored to a non-collapsed text selection (or the pointer when `triggerMode="contextmenu"`). It
 stays hidden while the editor is read-only or an IME composition is active, and Escape hides it
-for that selection only. Buttons inside it are ordinary `QuillToolbarButton`s, so their pressed
+for that selection only. Core contextual actions from registered plugins can also be switched globally via `popupMode` on `createEditor` / `editor.setPopupMode("bubble" | "contextmenu")`. Buttons inside it are ordinary `QuillToolbarButton`s, so their pressed
 and disabled state comes from the command bus.
 
 Toolbar buttons pass `args` to `useQuillCommand`, so H1/H2/H3 and the four alignments each carry

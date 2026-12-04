@@ -92,24 +92,20 @@ test("selecting an image opens contextual layout popup and Edit image dialog wit
     );
 
     const toolbar = document.body.querySelector<HTMLElement>(
-      '[data-image-toolbar="true"]',
+      '[data-quill-bubble="true"]',
     );
-    assert.ok(toolbar !== null, "image contextual toolbar opens");
+    assert.ok(toolbar !== null, "image contextual bubble opens");
     assert.equal(toolbar.dataset["quillUi"], "true");
 
     // Layout controls switch inline / wrap-left / wrap-right / break
-    const inlineBtn = toolbar.querySelector<HTMLButtonElement>(
-      '[data-image-action="layout-inline"]',
-    );
-    const wrapLeftBtn = toolbar.querySelector<HTMLButtonElement>(
-      '[data-image-action="layout-wrap-left"]',
-    );
-    const wrapRightBtn = toolbar.querySelector<HTMLButtonElement>(
-      '[data-image-action="layout-wrap-right"]',
-    );
-    const breakBtn = toolbar.querySelector<HTMLButtonElement>(
-      '[data-image-action="layout-break"]',
-    );
+    const findItem = (id: string) =>
+      document.body.querySelector<HTMLButtonElement>(
+        `[data-context-item-id="${id}"]`,
+      );
+    const inlineBtn = findItem("image-inline");
+    const wrapLeftBtn = findItem("image-wrap-left");
+    const wrapRightBtn = findItem("image-wrap-right");
+    const breakBtn = findItem("image-break");
     assert.ok(inlineBtn && wrapLeftBtn && wrapRightBtn && breakBtn);
 
     inlineBtn.click();
@@ -117,9 +113,12 @@ test("selecting an image opens contextual layout popup and Edit image dialog wit
       findNodeById(editor.getState().doc, imgId)?.attrs["layout"],
       "inline",
     );
-    assert.equal(inlineBtn.getAttribute("aria-pressed"), "true");
+    assert.equal(
+      findItem("image-inline")?.getAttribute("aria-pressed"),
+      "true",
+    );
 
-    wrapLeftBtn.click();
+    findItem("image-wrap-left")?.click();
     assert.equal(
       findNodeById(editor.getState().doc, imgId)?.attrs["layout"],
       "wrap",
@@ -128,25 +127,54 @@ test("selecting an image opens contextual layout popup and Edit image dialog wit
       findNodeById(editor.getState().doc, imgId)?.attrs["align"],
       "left",
     );
-    assert.equal(wrapLeftBtn.getAttribute("aria-pressed"), "true");
+    assert.equal(
+      findItem("image-wrap-left")?.getAttribute("aria-pressed"),
+      "true",
+    );
 
-    wrapRightBtn.click();
+    findItem("image-wrap-right")?.click();
     assert.equal(
       findNodeById(editor.getState().doc, imgId)?.attrs["align"],
       "right",
     );
-    assert.equal(wrapRightBtn.getAttribute("aria-pressed"), "true");
+    assert.equal(
+      findItem("image-wrap-right")?.getAttribute("aria-pressed"),
+      "true",
+    );
 
-    breakBtn.click();
+    findItem("image-break")?.click();
     assert.equal(
       findNodeById(editor.getState().doc, imgId)?.attrs["layout"],
       "break",
     );
-    assert.equal(breakBtn.getAttribute("aria-pressed"), "true");
+    assert.equal(findItem("image-break")?.getAttribute("aria-pressed"), "true");
+
+    // Switch to "contextmenu" mode and open Edit image from right-click menu
+    editor.setPopupMode("contextmenu");
+    assert.equal(
+      document.body.querySelector('[data-quill-bubble="true"]'),
+      null,
+    );
+    const imgDom = root.querySelector<HTMLElement>(
+      `[data-quill-id="${imgId}"]`,
+    );
+    assert.ok(imgDom !== null);
+    imgDom.dispatchEvent(
+      new MouseEvent("contextmenu", {
+        bubbles: true,
+        cancelable: true,
+        clientX: 40,
+        clientY: 40,
+      }),
+    );
+    const ctxMenu = document.body.querySelector<HTMLElement>(
+      '[data-quill-context-menu="true"]',
+    );
+    assert.ok(ctxMenu !== null, "context menu opens on image right-click");
 
     // Open Edit image dialog and verify crop box, rule-of-thirds grid, and cancel
-    const editBtn = toolbar.querySelector<HTMLButtonElement>(
-      '[data-image-action="edit-image"]',
+    const editBtn = ctxMenu.querySelector<HTMLButtonElement>(
+      '[data-context-item-id="image-edit"]',
     );
     assert.ok(editBtn !== null);
     editBtn.click();
@@ -174,8 +202,18 @@ test("selecting an image opens contextual layout popup and Edit image dialog wit
       "https://cdn.example.com/original.png",
     );
 
-    // Re-open, rotate + flip, and Apply
-    editBtn.click();
+    // Re-open via contextmenu, rotate + flip, and Apply
+    imgDom.dispatchEvent(
+      new MouseEvent("contextmenu", {
+        bubbles: true,
+        cancelable: true,
+        clientX: 40,
+        clientY: 40,
+      }),
+    );
+    document.body
+      .querySelector<HTMLButtonElement>('[data-context-item-id="image-edit"]')
+      ?.click();
     dialog = document.body.querySelector<HTMLElement>(
       '[data-image-edit-dialog="true"]',
     );
@@ -205,34 +243,12 @@ test("selecting an image opens contextual layout popup and Edit image dialog wit
     assert.equal(updated?.attrs["width"], 200);
     assert.equal(updated?.attrs["height"], 320);
 
-    // Outside click closes the image toolbar
-    const outside = document.createElement("p");
-    document.body.append(outside);
-    try {
-      outside.dispatchEvent(
-        new PointerEvent("pointerdown", {
-          bubbles: true,
-          cancelable: true,
-          isPrimary: true,
-        }),
-      );
-      assert.equal(
-        document.body.querySelector('[data-image-toolbar="true"]') === null,
-        true,
-        "outside pointerdown closes image toolbar",
-      );
-      // Clicking the already-selected <img> reopens the toolbar
-      const imgEl = root.querySelector<HTMLImageElement>("img");
-      assert.ok(imgEl !== null);
-      imgEl.click();
-      assert.equal(
-        document.body.querySelector('[data-image-toolbar="true"]') !== null,
-        true,
-        "clicking selected image reopens image toolbar",
-      );
-    } finally {
-      outside.remove();
-    }
+    // Switch back to "bubble" mode and verify selecting image opens [data-quill-bubble="true"]
+    editor.setPopupMode("bubble");
+    assert.ok(
+      document.body.querySelector('[data-quill-bubble="true"]') !== null,
+      "switching back to bubble mode opens image contextual bubble",
+    );
     assert.equal(committedFileCount, 0);
   } finally {
     mount.destroy();

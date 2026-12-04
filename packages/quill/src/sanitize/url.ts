@@ -31,6 +31,19 @@ const SCHEME = /^([a-z][a-z0-9+.-]*):/i;
 /** Numeric character references, with or without the trailing semicolon. */
 const ENTITY = /&#(?:x([0-9a-f]+)|([0-9]+));?/gi;
 
+/** Named entities commonly abused to disguise a URL scheme separator or whitespace. */
+const SCHEME_NAMED_ENTITY = /&(colon|tab|newline);?/gi;
+
+function isInvisibleFormatCode(code: number): boolean {
+  return (
+    code <= 0x20 ||
+    code === 0x7f ||
+    code === 0x00ad ||
+    (code >= 0x200b && code <= 0x200f) ||
+    code === 0xfeff
+  );
+}
+
 /**
  * Removes ASCII whitespace and control characters (`U+0000`–`U+0020`, `U+007F`).
  * A character loop keeps the forbidden range out of a regular expression.
@@ -46,8 +59,32 @@ function stripAsciiControls(value: string): string {
   return stripped;
 }
 
+function stripInvisibleForCheck(value: string): string {
+  let stripped = "";
+  for (const character of value) {
+    const code = character.codePointAt(0) ?? 0;
+    if (!isInvisibleFormatCode(code)) {
+      stripped += character;
+    }
+  }
+  return stripped;
+}
+
 function decodeEntities(value: string): string {
-  return value.replace(
+  const withNamed = value.replace(
+    SCHEME_NAMED_ENTITY,
+    (_match: string, name: string): string => {
+      const lower = name.toLowerCase();
+      if (lower === "colon") {
+        return ":";
+      }
+      if (lower === "tab") {
+        return "\t";
+      }
+      return "\n";
+    },
+  );
+  return withNamed.replace(
     ENTITY,
     (
       match: string,
@@ -74,20 +111,25 @@ function decodeEntities(value: string): string {
 }
 
 /**
- * Builds the string a scheme is matched against: numeric HTML entities and one
- * percent-encoding pass are decoded, then ASCII whitespace and control
- * characters are stripped again. Malformed percent-encoding is left as-is, so
- * the raw text is still checked.
+ * Builds the string a scheme is matched against: numeric/scheme HTML entities
+ * and up to 3 bounded percent-decoding passes are applied, then invisible
+ * whitespace/control/zero-width characters are stripped.
  */
 function decodeForCheck(value: string): string {
-  const decodedEntities = decodeEntities(value);
-  let decoded = decodedEntities;
-  try {
-    decoded = decodeURIComponent(decodedEntities);
-  } catch {
-    decoded = decodedEntities;
+  let current = decodeEntities(value);
+  for (let pass = 0; pass < 3; pass += 1) {
+    let next = current;
+    try {
+      next = decodeURIComponent(current);
+    } catch {
+      break;
+    }
+    if (next === current) {
+      break;
+    }
+    current = next;
   }
-  return stripAsciiControls(decoded);
+  return stripInvisibleForCheck(decodeEntities(current));
 }
 
 /**

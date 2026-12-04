@@ -173,6 +173,154 @@ export type PluginViewContext = PluginContext & {
   readonly subscribe: (
     listener: (state: EditorState, previous: EditorState) => void,
   ) => Cleanup;
+  /** Checks whether a registered command can run in the current state. */
+  readonly canCommand?: (name: string, args?: unknown) => boolean;
+  /** Runs a registered command through the editor's active CommandBus. */
+  readonly runCommand?: (name: string, args?: unknown) => boolean;
+  /** Registers a view-layer target enricher for contextual popups (`bubble` | `contextmenu`). */
+  readonly registerContextMenuEnricher?: (
+    enricher: ContextMenuTargetEnricher,
+  ) => Cleanup;
+};
+
+export type ContextualPopupMode = "bubble" | "contextmenu";
+
+export type ContextualPopupConfig = {
+  readonly mode: ContextualPopupMode | false;
+  readonly text?: ContextualPopupMode | false;
+  readonly node?: ContextualPopupMode | false;
+  readonly embed?: ContextualPopupMode | false;
+  readonly byNodeType?: Readonly<Record<string, ContextualPopupMode | false>>;
+  readonly byEmbedKind?: Readonly<Record<string, ContextualPopupMode | false>>;
+};
+
+export type ContextualPopupOption =
+  | ContextualPopupMode
+  | false
+  | ContextualPopupConfig;
+
+export type ContextMenuTargetKind = "text" | "node" | "embed" | "empty";
+
+export type ContextMenuPointer = {
+  readonly x: number;
+  readonly y: number;
+};
+
+export type ContextMenuTarget = {
+  readonly kind: ContextMenuTargetKind;
+  readonly selection: Selection;
+  readonly readOnly: boolean;
+  readonly node?: QuillNode;
+  readonly nodeId?: string;
+  readonly nodeType?: string;
+  readonly embedKind?: string;
+  readonly markTypes?: readonly string[];
+  readonly meta?: Readonly<Record<string, unknown>>;
+  readonly pointer?: ContextMenuPointer;
+};
+
+export type ContextMenuActionContext = {
+  readonly state: EditorState;
+  readonly schema: Schema;
+  readonly target: ContextMenuTarget;
+  readonly commands: ReadonlyMap<string, CommandSpec>;
+  readonly runCommand: (name: string, args?: unknown) => boolean;
+  readonly storage: Record<string, unknown>;
+};
+
+export type ContextMenuPopoverContext = ContextMenuActionContext & {
+  readonly anchor: unknown;
+  readonly restoreFocus: () => void;
+};
+
+export type ContextMenuItemSpec =
+  | {
+      readonly kind: "action";
+      readonly id: string;
+      readonly label: string;
+      readonly icon?: string;
+      readonly shortcut?: string;
+      readonly command?: string;
+      readonly args?: unknown;
+      readonly active?: boolean;
+      readonly disabled?: boolean;
+      readonly danger?: boolean;
+      readonly run?: (ctx: ContextMenuActionContext) => boolean | void;
+    }
+  | {
+      readonly kind: "toggle";
+      readonly id: string;
+      readonly label: string;
+      readonly icon?: string;
+      readonly checked: boolean;
+      readonly disabled?: boolean;
+      readonly keepOpen?: boolean;
+      readonly command?: string;
+      readonly args?: unknown;
+      readonly run?: (ctx: ContextMenuActionContext) => boolean | void;
+    }
+  | {
+      readonly kind: "submenu";
+      readonly id: string;
+      readonly label: string;
+      readonly icon?: string;
+      readonly disabled?: boolean;
+      readonly items: readonly ContextMenuItemSpec[];
+    }
+  | {
+      readonly kind: "popover-trigger";
+      readonly id: string;
+      readonly label: string;
+      readonly icon?: string;
+      readonly disabled?: boolean;
+      readonly openPopover: (ctx: ContextMenuPopoverContext) => boolean | void;
+    }
+  | {
+      readonly kind: "separator";
+      readonly id?: string;
+    };
+
+export type ContextMenuGroupSpec = {
+  readonly id: string;
+  readonly label?: string;
+  readonly priority?: number;
+  readonly items: readonly ContextMenuItemSpec[];
+};
+
+export type ContextMenuResolveContext = {
+  readonly state: EditorState;
+  readonly schema: Schema;
+  readonly target: ContextMenuTarget;
+  readonly commands: ReadonlyMap<string, CommandSpec>;
+  readonly getCommandState: (
+    name: string,
+    args?: unknown,
+  ) => {
+    readonly active: boolean;
+    readonly disabled: boolean;
+    readonly value: unknown;
+  };
+  readonly storage: Record<string, unknown>;
+};
+
+export type ContextMenuContributor = {
+  readonly id: string;
+  readonly priority?: number;
+  readonly targets?: readonly ContextMenuTargetKind[];
+  readonly nodeTypes?: readonly string[];
+  readonly embedKinds?: readonly string[];
+  readonly resolve: (
+    ctx: ContextMenuResolveContext,
+  ) => readonly ContextMenuGroupSpec[];
+};
+
+export type ContextMenuTargetEnricher = {
+  readonly id: string;
+  readonly matches?: (target: ContextMenuTarget) => boolean;
+  readonly enrich: (
+    target: ContextMenuTarget,
+    domTarget: unknown,
+  ) => Readonly<Record<string, unknown>> | null;
 };
 
 export type EmbedRuntimeMeta = {
@@ -232,6 +380,7 @@ export type PluginDefinition = {
   readonly nodeViews?: Readonly<Record<string, NodeViewFactory>>;
   readonly sanitize?: SanitizeContribution;
   readonly toolbar?: readonly ToolbarItemSpec[];
+  readonly contextMenu?: readonly ContextMenuContributor[];
   readonly messages?: Readonly<
     Record<string, Readonly<Record<string, string>>>
   >;

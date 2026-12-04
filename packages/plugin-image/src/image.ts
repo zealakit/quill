@@ -886,6 +886,70 @@ export const image = definePlugin<ImageConfig>((config) => {
           return { layout, align };
         },
       },
+      "image.remove": {
+        canRun: (state: EditorState, args?: unknown): boolean => {
+          if (state.readOnly) {
+            return false;
+          }
+          const rawNodeId =
+            typeof args === "object" && args !== null
+              ? (args as Record<string, unknown>)["nodeId"]
+              : undefined;
+          const nodeId =
+            typeof rawNodeId === "string" && rawNodeId !== ""
+              ? rawNodeId
+              : selectedImageId(state);
+          if (nodeId === null) {
+            return false;
+          }
+          const node = findNodeById(state.doc, nodeId);
+          return node !== null && node.type === IMAGE_NODE;
+        },
+        run(context: CommandContext, args?: unknown): boolean {
+          if (context.state.readOnly) {
+            return false;
+          }
+          const rawNodeId =
+            typeof args === "object" && args !== null
+              ? (args as Record<string, unknown>)["nodeId"]
+              : undefined;
+          const nodeId =
+            typeof rawNodeId === "string" && rawNodeId !== ""
+              ? rawNodeId
+              : selectedImageId(context.state);
+          if (nodeId === null) {
+            return false;
+          }
+          const loc = locateParent(context.state.doc, nodeId);
+          if (loc === null) {
+            return false;
+          }
+          const nextChildren = loc.parent.content.filter(
+            (child) => child.id !== nodeId,
+          );
+          const nextDoc =
+            nextChildren.length === 0 && loc.parent === context.state.doc
+              ? withContent(context.state.doc, [
+                  context.schema.defaultBlock(() =>
+                    uniqueNodeId(context.state.doc, "p"),
+                  ),
+                ])
+              : replaceParentContent(
+                  context.state.doc,
+                  loc.parent,
+                  nextChildren,
+                );
+          if (nextDoc === null) {
+            return false;
+          }
+          return context.dispatch(
+            createTransaction()
+              .replaceDoc(nextDoc)
+              .setMeta({ origin: "command" })
+              .build(),
+          );
+        },
+      },
     },
     mount(context: PluginViewContext) {
       const stopToolbar = mountImageToolbar(context, {
@@ -912,6 +976,110 @@ export const image = definePlugin<ImageConfig>((config) => {
         label: "Insert image",
         icon: "image",
         group: "insert",
+      },
+    ],
+    contextMenu: [
+      {
+        id: "image",
+        priority: 25,
+        targets: ["node"],
+        nodeTypes: [IMAGE_NODE],
+        resolve: (ctx) => {
+          if (ctx.target.readOnly || ctx.target.nodeId === undefined) {
+            return [];
+          }
+          const nodeId = ctx.target.nodeId;
+          const node = ctx.target.node ?? findNodeById(ctx.state.doc, nodeId);
+          if (node === null || node.type !== IMAGE_NODE) {
+            return [];
+          }
+          const rawLayout = node.attrs["layout"];
+          const layout =
+            rawLayout === "inline" ||
+            rawLayout === "wrap" ||
+            rawLayout === "break"
+              ? rawLayout
+              : "break";
+          const align =
+            layout === "wrap"
+              ? node.attrs["align"] === "right"
+                ? "right"
+                : "left"
+              : null;
+          const openEdit = ctx.storage["openEditImage"] as
+            | ((id: string) => boolean)
+            | undefined;
+
+          return [
+            {
+              id: "image-layout",
+              priority: 25,
+              items: [
+                {
+                  kind: "action",
+                  id: "image-inline",
+                  label: "Inline",
+                  icon: "align-left",
+                  active: layout === "inline",
+                  command: "image.setLayout",
+                  args: { nodeId, layout: "inline" },
+                },
+                {
+                  kind: "action",
+                  id: "image-wrap-left",
+                  label: "Wrap L",
+                  icon: "align-left",
+                  active: layout === "wrap" && align === "left",
+                  command: "image.setLayout",
+                  args: { nodeId, layout: "wrap", align: "left" },
+                },
+                {
+                  kind: "action",
+                  id: "image-wrap-right",
+                  label: "Wrap R",
+                  icon: "align-right",
+                  active: layout === "wrap" && align === "right",
+                  command: "image.setLayout",
+                  args: { nodeId, layout: "wrap", align: "right" },
+                },
+                {
+                  kind: "action",
+                  id: "image-break",
+                  label: "Break",
+                  icon: "align-center",
+                  active: layout === "break",
+                  command: "image.setLayout",
+                  args: { nodeId, layout: "break" },
+                },
+              ],
+            },
+            {
+              id: "image-actions",
+              priority: 20,
+              items: [
+                {
+                  kind: "popover-trigger",
+                  id: "image-edit",
+                  label: "Edit image",
+                  icon: "edit",
+                  disabled: openEdit === undefined,
+                  openPopover: () => {
+                    openEdit?.(nodeId);
+                  },
+                },
+                {
+                  kind: "action",
+                  id: "image-remove",
+                  label: "Remove image",
+                  icon: "trash",
+                  danger: true,
+                  command: "image.remove",
+                  args: { nodeId },
+                },
+              ],
+            },
+          ];
+        },
       },
     ],
     downcast: { [IMAGE_NODE]: downcast },

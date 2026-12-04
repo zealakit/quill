@@ -212,6 +212,28 @@ export const removeFormat = definePlugin<RemoveFormatConfig>((config) => {
         group: "basic-styles",
       },
     ],
+    contextMenu: [
+      {
+        id: "remove-format",
+        priority: 5,
+        targets: ["text"],
+        resolve: () => [
+          {
+            id: "text-clear",
+            priority: 5,
+            items: [
+              {
+                kind: "action",
+                id: "remove-format",
+                label: "Remove format",
+                icon: "remove-format",
+                command: "removeFormat.clear",
+              },
+            ],
+          },
+        ],
+      },
+    ],
   };
   return definition;
 }, {});

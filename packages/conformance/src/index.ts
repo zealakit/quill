@@ -1316,18 +1316,19 @@ export function runQuillConformanceSuite(driver: QuillConformanceDriver): void {
 
       await harness.settle(() => {
         cell.click();
+        cell.focus();
       });
 
       const gridToolbar = document.body.querySelector<HTMLElement>(
-        "[data-datagrid-toolbar]",
+        '[data-quill-bubble="true"]',
       );
       assert.ok(
         gridToolbar !== null,
-        "contextual datagrid toolbar opens on cell click",
+        "contextual datagrid bubble opens on cell focus",
       );
 
       const propsBtn = gridToolbar.querySelector<HTMLButtonElement>(
-        '[data-datagrid-action="table-properties"]',
+        '[data-context-item-id="dg-table-props"]',
       );
       assert.ok(propsBtn !== null, "table properties trigger is present");
       await harness.settle(() => {
@@ -1353,9 +1354,9 @@ export function runQuillConformanceSuite(driver: QuillConformanceDriver): void {
       await harness.destroy();
     }
     assert.equal(
-      document.body.querySelector("[data-datagrid-toolbar]"),
+      document.body.querySelector('[data-quill-bubble="true"]'),
       null,
-      "destroy removes contextual datagrid toolbar",
+      "destroy removes contextual datagrid bubble",
     );
     assert.equal(
       document.body.querySelector("[data-datagrid-properties-popover]"),
@@ -1395,5 +1396,113 @@ export function runQuillConformanceSuite(driver: QuillConformanceDriver): void {
     } finally {
       await harness.destroy();
     }
+  });
+
+  test(`[QL-CONF-14] dual-mode contextual UI switches cleanly between bubble and contextmenu and scopes to registered plugins (${label})`, async () => {
+    const editor = createEditor({
+      plugins: [paragraph(), basicStyles(), history()],
+      content: "<p>Dual mode text</p>",
+      popupMode: "bubble",
+    });
+    const harness = await driver.mount(editor);
+    try {
+      await harness.settle(() => {
+        selectConformanceRange(editor, 1, 5);
+      });
+      const bubble = document.body.querySelector<HTMLElement>(
+        '[data-quill-bubble="true"]',
+      );
+      assert.ok(bubble !== null, "text bubble opens in default bubble mode");
+      assert.ok(
+        bubble.querySelector('[data-context-item-id="bold"]') !== null,
+        "registered basicStyles contributor renders bold item",
+      );
+      assert.equal(
+        bubble.querySelector('[data-context-item-id="link"]'),
+        null,
+        "unregistered plugin-link item is omitted",
+      );
+
+      await harness.settle(() => {
+        editor.setPopupMode("contextmenu");
+      });
+      assert.equal(
+        document.body.querySelector('[data-quill-bubble="true"]'),
+        null,
+        "switching to contextmenu closes bubble popup",
+      );
+
+      await harness.settle(() => {
+        harness.content.dispatchEvent(
+          new MouseEvent("contextmenu", {
+            bubbles: true,
+            cancelable: true,
+            clientX: 48,
+            clientY: 64,
+          }),
+        );
+      });
+      const menu = document.body.querySelector<HTMLElement>(
+        '[data-quill-context-menu="true"]',
+      );
+      assert.ok(menu !== null, "contextmenu opens on right-click");
+      const boldBtn = menu.querySelector<HTMLButtonElement>(
+        '[data-context-item-id="bold"]',
+      );
+      assert.ok(boldBtn !== null, "bold item is present in contextmenu");
+      await harness.settle(() => {
+        boldBtn.click();
+      });
+      assert.match(editor.getHTML(), /<strong>/);
+
+      await harness.settle(() => {
+        pressEscape();
+      });
+      assert.equal(
+        document.body.querySelector('[data-quill-context-menu="true"]'),
+        null,
+        "Escape dismisses contextmenu",
+      );
+    } finally {
+      await harness.destroy();
+    }
+    assert.equal(
+      document.body.querySelector('[data-quill-context-menu="true"]'),
+      null,
+      "destroy cleans up contextmenu",
+    );
+    assert.equal(getTopLayer(), null, "zero ui-engine layers remain");
+  });
+
+  test(`[QL-CONF-15] per-target popupMode config and readOnly transition close active contextual surfaces (${label})`, async () => {
+    const editor = createEditor({
+      plugins: [paragraph(), basicStyles(), history()],
+      content: "<p>Mixed popup mode</p>",
+      popupMode: { mode: "bubble", text: "bubble", node: "contextmenu" },
+    });
+    const harness = await driver.mount(editor);
+    try {
+      await harness.settle(() => {
+        selectConformanceRange(editor, 0, 5);
+      });
+      assert.notEqual(
+        document.body.querySelector('[data-quill-bubble="true"]'),
+        null,
+        "text selection opens bubble under mixed popupMode",
+      );
+
+      await harness.settle(() => {
+        editor.setReadOnly(true);
+      });
+      assert.equal(
+        document.body.querySelector('[data-quill-bubble="true"]'),
+        null,
+        "transitioning to readOnly closes active contextual bubble",
+      );
+      assert.equal(getTopLayer(), null, "zero layers remain after readOnly");
+    } finally {
+      await harness.destroy();
+    }
+    assert.equal(getTopLayer(), null, "zero ui-engine layers remain");
   });
 }

@@ -1,6 +1,7 @@
 import { Teleport, computed, defineComponent, h, shallowRef, watch } from "vue";
 import type { PropType } from "vue";
 import { createLayer } from "@zealakit/ui-engine";
+import { onContextMenu } from "@zealakit/ui-engine/pointer";
 import { autoUpdate, computePosition } from "@zealakit/ui-engine/position";
 import type { Placement } from "@zealakit/ui-engine/position";
 import type { EditorState, Selection } from "@zealakit/quill";
@@ -78,6 +79,10 @@ export const QuillBubble = defineComponent({
       type: String,
       default: "Formatting actions",
     },
+    triggerMode: {
+      type: String as PropType<"bubble" | "contextmenu">,
+      default: "bubble",
+    },
   },
   setup(props, { attrs, slots }) {
     const { editor, readOnly, root } = useQuillContext("QuillBubble");
@@ -95,11 +100,12 @@ export const QuillBubble = defineComponent({
     );
     const selection = computed(() => snapshot.value.selection);
     const dismissedKey = shallowRef<string | null>(null);
+    const contextAnchor = shallowRef<{ x: number; y: number } | null>(null);
     const panel = shallowRef<HTMLElement | null>(null);
     let updatePositionFn: (() => void) | null = null;
 
     const key = computed(() => selectionKey(selection.value));
-    const visible = computed(() => {
+    const canShow = computed(() => {
       const contentElement = root.value;
       const composing =
         contentElement !== null &&
@@ -108,15 +114,53 @@ export const QuillBubble = defineComponent({
       return (
         !readOnly.value &&
         !composing &&
-        dismissedKey.value !== key.value &&
         (props.shouldShow === undefined
           ? isRange(selection.value)
           : props.shouldShow(editor.getState()))
       );
     });
+    const visible = computed(() =>
+      props.triggerMode === "contextmenu"
+        ? canShow.value && contextAnchor.value !== null
+        : canShow.value && dismissedKey.value !== key.value,
+    );
+
+    watch([key, () => props.triggerMode], () => {
+      contextAnchor.value = null;
+    });
 
     watch(
-      [visible, panel, () => props.placement, () => props.offset],
+      [() => props.triggerMode, root],
+      ([mode, contentElement], _prev, onCleanup) => {
+        if (mode !== "contextmenu" || contentElement === null) {
+          return;
+        }
+        const stop = onContextMenu(contentElement, (event) => {
+          const state = editor.getState();
+          const eligible =
+            !readOnly.value &&
+            (props.shouldShow === undefined
+              ? isRange(state.selection)
+              : props.shouldShow(state));
+          if (!eligible) {
+            return;
+          }
+          contextAnchor.value = { x: event.clientX, y: event.clientY };
+        });
+        onCleanup(stop);
+      },
+      { immediate: true },
+    );
+
+    watch(
+      [
+        visible,
+        panel,
+        () => props.placement,
+        () => props.offset,
+        () => props.triggerMode,
+        contextAnchor,
+      ],
       ([isVisible, element], _prev, onCleanup) => {
         if (!isVisible || element === null) {
           updatePositionFn = null;
@@ -124,8 +168,24 @@ export const QuillBubble = defineComponent({
         }
         const ownerDocument = element.ownerDocument;
         const content = root.value;
+        const mode = props.triggerMode;
+        const anchor = contextAnchor.value;
         const virtual = {
           getBoundingClientRect: () => {
+            if (mode === "contextmenu" && anchor !== null) {
+              const rect = {
+                x: anchor.x,
+                y: anchor.y,
+                left: anchor.x,
+                top: anchor.y,
+                right: anchor.x + 1,
+                bottom: anchor.y + 1,
+                width: 1,
+                height: 1,
+                toJSON: () => rect,
+              };
+              return rect as DOMRect;
+            }
             const rect = rangeRect(ownerDocument);
             if (rect !== null) {
               return rect;
@@ -142,15 +202,20 @@ export const QuillBubble = defineComponent({
           modal: false,
           dismiss: {
             escapeKey: true,
-            outsidePress: false,
+            outsidePress: mode === "contextmenu",
           },
           onDismiss: () => {
-            dismissedKey.value = key.value;
+            if (mode === "contextmenu") {
+              contextAnchor.value = null;
+            } else {
+              dismissedKey.value = key.value;
+            }
           },
         });
         const update = (): void => {
           const result = computePosition(virtual, element, {
-            placement: props.placement,
+            placement:
+              mode === "contextmenu" ? "bottom-start" : props.placement,
             offset: props.offset,
             flip: true,
             shift: { padding: 8 },
@@ -193,7 +258,9 @@ export const QuillBubble = defineComponent({
         },
         role: "toolbar",
         "aria-label": props.label,
+        "data-quill-ui": "true",
         "data-quill-bubble": "",
+        "data-trigger-mode": props.triggerMode,
         ...(visible.value ? { "data-open": "" } : {}),
         hidden: !visible.value,
         onMousedown: (event: MouseEvent) => {

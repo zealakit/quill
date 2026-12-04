@@ -1,7 +1,11 @@
 import type { EmbedContext } from "@zealakit/quill";
 import type { Cleanup } from "@zealakit/quill";
-import { createDatagridBridge, type GridStoreFactory } from "./grid-bridge.js";
-import { createDatagridToolbar } from "./grid-toolbar.js";
+import {
+  createDatagridBridge,
+  type DatagridBridge,
+  type GridStoreFactory,
+} from "./grid-bridge.js";
+import { createDatagridPropertiesPopover } from "./grid-properties-popover.js";
 import type {
   DatagridCellStyle,
   DatagridEmbedAttrs,
@@ -104,12 +108,32 @@ function applyCellStyleCss(
   }
 }
 
+export type DatagridContextController = {
+  readonly bridge: DatagridBridge;
+  readonly gridRoot: HTMLElement;
+  readonly getActiveCell: () => {
+    readonly rowId: string;
+    readonly columnId: string;
+  } | null;
+  readonly selectCell: (rowId: string, columnId: string) => void;
+  readonly selectColumn: (columnId: string) => void;
+  readonly selectRow: (rowId: string) => void;
+  readonly openTableProperties: (anchor?: HTMLElement) => void;
+  readonly openCellProperties: (
+    rowId: string,
+    columnId: string,
+    anchor?: HTMLElement,
+  ) => void;
+  readonly removeGrid: () => void;
+};
+
 export function mountDatagridView(
   host: HTMLElement,
   context: EmbedContext<DatagridEmbedAttrs>,
   createStore: GridStoreFactory,
   onRemoveGrid?: (nodeId: string) => void,
   limits?: DatagridLimits,
+  controllers?: Map<string, DatagridContextController>,
 ): Cleanup {
   const doc = host.ownerDocument;
   const gridRoot = doc.createElement("div");
@@ -123,53 +147,82 @@ export function mountDatagridView(
   let activeDragCleanup: (() => void) | null = null;
   let selectedColumnId: string | null = null;
   let selectedRowId: string | null = null;
-  let suppressFocusOpen = false;
   const measuredWidths = new Map<string, number>();
   let render = (): void => {};
-  let toolbarSync = (): void => {};
   const bridge = createDatagridBridge(
     context,
     createStore,
     () => {
       if (!destroyed) {
         render();
-        toolbarSync();
       }
     },
     limits,
   );
 
-  const toolbar = createDatagridToolbar(doc, {
+  const properties = createDatagridPropertiesPopover(doc, {
+    getTableStyle: () => bridge.getAttrs().tableStyle,
+    getCellStyle: (rowId, columnId) =>
+      bridge.getAttrs().cellStyles?.[`${rowId}:${columnId}`],
+    onApplyTableStyle: (style) => {
+      bridge.updateTableStyle(style);
+    },
+    onApplyCellStyle: (rowId, columnId, style) => {
+      bridge.updateCellStyle(rowId, columnId, style);
+    },
+    onCloseRestoreFocus: () => {
+      if (!destroyed) {
+        gridRoot.focus();
+      }
+    },
+  });
+
+  const controller: DatagridContextController = {
     bridge,
+    gridRoot,
     getActiveCell: () => {
       const state = bridge.store.getState();
       return state.activeCell ?? state.selectedCell ?? null;
     },
-    onSelectColumn: (columnId) => {
+    selectCell: (rowId, columnId) => {
+      selectedColumnId = null;
+      selectedRowId = null;
+      bridge.store.selectCell({ rowId, columnId });
+      if (!destroyed) {
+        render();
+      }
+    },
+    selectColumn: (columnId) => {
       selectedColumnId = columnId;
       selectedRowId = null;
       render();
     },
-    onSelectRow: (rowId) => {
+    selectRow: (rowId) => {
       selectedRowId = rowId;
       selectedColumnId = null;
       render();
     },
-    onRemoveGrid: () => {
-      onRemoveGrid?.(context.nodeId);
-    },
-    onRestoreGridFocus: () => {
-      suppressFocusOpen = true;
-      try {
-        gridRoot.focus();
-      } finally {
-        suppressFocusOpen = false;
+    openTableProperties: (anchor) => {
+      if (!destroyed && !bridge.getReadOnly()) {
+        properties.openTableProperties(anchor ?? gridRoot);
       }
     },
-  });
-  toolbarSync = () => {
-    toolbar.sync();
+    openCellProperties: (rowId, columnId, anchor) => {
+      if (!destroyed && !bridge.getReadOnly()) {
+        const cellAnchor =
+          anchor ??
+          gridRoot.querySelector<HTMLElement>(
+            `[data-row-id="${rowId}"][data-col-id="${columnId}"]`,
+          ) ??
+          gridRoot;
+        properties.openCellProperties(cellAnchor, rowId, columnId);
+      }
+    },
+    removeGrid: () => {
+      onRemoveGrid?.(context.nodeId);
+    },
   };
+  controllers?.set(context.nodeId, controller);
 
   const resolveWidths = (attrs: DatagridEmbedAttrs): Map<string, number> => {
     const widths = new Map<string, number>();
@@ -475,7 +528,7 @@ export function mountDatagridView(
           selectedRowId = null;
           bridge.store.selectCell({ rowId: row.id, columnId: col.id });
           if (!bridge.getReadOnly()) {
-            toolbar.open(gridRoot);
+            gridRoot.focus();
             if (col.editable !== false) {
               bridge.store.beginEdit({ rowId: row.id, columnId: col.id });
             }
@@ -679,38 +732,44 @@ export function mountDatagridView(
     clearSelectionNow();
   };
 
-  const onFocusIn = (): void => {
-    if (!suppressFocusOpen && !bridge.getReadOnly()) {
-      toolbar.open(gridRoot);
-    }
-  };
   const onFocusOut = (event: FocusEvent): void => {
     const next = event.relatedTarget;
     if (
       next instanceof Node &&
-      (gridRoot.contains(next) || toolbar.contains(next))
+      (gridRoot.contains(next) || properties.contains(next))
     ) {
       return;
     }
     if (next !== null) {
       clearCellSelection();
-      toolbar.close();
+      properties.close();
     }
   };
   const onDocumentPointerDown = (event: Event): void => {
     const target = event.target;
     if (
+      target instanceof Element &&
+      target.closest('[data-quill-ui="true"]') !== null
+    ) {
+      return;
+    }
+    if (
       target instanceof Node &&
-      (gridRoot.contains(target) || toolbar.contains(target))
+      (gridRoot.contains(target) || properties.contains(target))
     ) {
       return;
     }
     clearCellSelection();
-    toolbar.close();
+    properties.close();
+    if (
+      doc.activeElement instanceof HTMLElement &&
+      gridRoot.contains(doc.activeElement)
+    ) {
+      doc.activeElement.blur();
+    }
   };
 
   doc.addEventListener("pointerdown", onDocumentPointerDown, true);
-  gridRoot.addEventListener("focusin", onFocusIn);
   gridRoot.addEventListener("focusout", onFocusOut);
   gridRoot.addEventListener("keydown", onKeyDown);
   gridRoot.addEventListener("copy", onCopy as EventListener);
@@ -733,13 +792,13 @@ export function mountDatagridView(
       return;
     }
     destroyed = true;
+    controllers?.delete(context.nodeId);
     if (rafId !== null) {
       view?.cancelAnimationFrame(rafId);
     }
     activeDragCleanup?.();
-    toolbar.destroy();
+    properties.destroy();
     doc.removeEventListener("pointerdown", onDocumentPointerDown, true);
-    gridRoot.removeEventListener("focusin", onFocusIn);
     gridRoot.removeEventListener("focusout", onFocusOut);
     gridRoot.removeEventListener("keydown", onKeyDown);
     gridRoot.removeEventListener("copy", onCopy as EventListener);

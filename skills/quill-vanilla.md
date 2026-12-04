@@ -128,14 +128,14 @@ command snapshot, and prevents `pointerdown` so the editor selection survives th
 ## Selection bubble
 
 ```ts
-const cleanup = attachQuillBubble(bubble, editor);
+const cleanup = attachQuillBubble(bubble, editor, { triggerMode: "bubble" });
 ```
 
-The element becomes a floating `role="toolbar"` anchored to a non-collapsed text selection,
+The element becomes a floating `role="toolbar"` anchored to a non-collapsed text selection (or the pointer when `triggerMode: "contextmenu"`),
 hidden while read-only or composing, and opened/positioned by the engine layer + position
 helpers. Escape hides it for the current selection; the cleanup releases the layer, the
 auto-update loop and the subscription. Buttons inside it use `attachQuillToolbarButton` with
-`args` where the command needs them (headings, alignment).
+`args` where the command needs them (headings, alignment). Core contextual menus also honor `editor.setPopupMode("bubble" | "contextmenu")`.
 
 ## Commands
 

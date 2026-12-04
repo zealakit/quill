@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createLayer } from "@zealakit/ui-engine";
+import { onContextMenu } from "@zealakit/ui-engine/pointer";
 import { autoUpdate, computePosition } from "@zealakit/ui-engine/position";
 import type { Placement } from "@zealakit/ui-engine/position";
 import type { EditorState, Selection } from "@zealakit/quill";
@@ -28,6 +29,8 @@ export type QuillBubbleProps = QuillElementProps & {
   readonly offset?: number;
   /** Accessible name of the floating bubble toolbar. */
   readonly label?: string;
+  /** How the bubble opens: automatically on selection (`"bubble"`, default) or on right-click (`"contextmenu"`). */
+  readonly triggerMode?: "bubble" | "contextmenu";
   readonly children?: ReactNode;
 };
 
@@ -81,6 +84,7 @@ export function QuillBubble(props: QuillBubbleProps) {
     placement = "top",
     offset = 8,
     label = "Formatting actions",
+    triggerMode = "bubble",
     as,
     className,
     style,
@@ -102,12 +106,24 @@ export function QuillBubble(props: QuillBubbleProps) {
   );
   const selection = snapshot.selection;
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
+  const [contextAnchorState, setContextAnchorState] = useState<{
+    x: number;
+    y: number;
+    key: string;
+    mode: "bubble" | "contextmenu";
+  } | null>(null);
   const panel = useRef<HTMLElement | null>(null);
   const keyRef = useRef(selectionKey(selection));
   const updateRef = useRef<(() => void) | null>(null);
   const mergedRef = useMergedRef<HTMLElement>(props.ref);
   const key = selectionKey(selection);
   keyRef.current = key;
+  const contextAnchor =
+    contextAnchorState !== null &&
+    contextAnchorState.key === key &&
+    contextAnchorState.mode === triggerMode
+      ? contextAnchorState
+      : null;
 
   // A dismissal is keyed by the selection it applied to, so a new selection
   // reopens the bubble without a reset effect.
@@ -116,13 +132,39 @@ export function QuillBubble(props: QuillBubbleProps) {
     contentElement !== null &&
     (contentElement.dataset["composing"] === "true" ||
       contentElement.querySelector('[data-composing="true"]') !== null);
-  const visible =
+  const canShow =
     !readOnly &&
     !composing &&
-    dismissedKey !== key &&
     (shouldShow === undefined
       ? isRange(selection)
       : shouldShow(editor.getState()));
+  const visible =
+    triggerMode === "contextmenu"
+      ? canShow && contextAnchor !== null
+      : canShow && dismissedKey !== key;
+
+  useEffect(() => {
+    if (triggerMode !== "contextmenu" || contentElement === null) {
+      return;
+    }
+    return onContextMenu(contentElement, (event) => {
+      const state = editor.getState();
+      const eligible =
+        !readOnly &&
+        (shouldShow === undefined
+          ? isRange(state.selection)
+          : shouldShow(state));
+      if (!eligible) {
+        return;
+      }
+      setContextAnchorState({
+        x: event.clientX,
+        y: event.clientY,
+        key: keyRef.current,
+        mode: "contextmenu",
+      });
+    });
+  }, [triggerMode, contentElement, editor, readOnly, shouldShow]);
 
   useEffect(() => {
     const element = panel.current;
@@ -134,6 +176,20 @@ export function QuillBubble(props: QuillBubbleProps) {
     const content = root.current;
     const virtual = {
       getBoundingClientRect: () => {
+        if (triggerMode === "contextmenu" && contextAnchor !== null) {
+          const rect = {
+            x: contextAnchor.x,
+            y: contextAnchor.y,
+            left: contextAnchor.x,
+            top: contextAnchor.y,
+            right: contextAnchor.x + 1,
+            bottom: contextAnchor.y + 1,
+            width: 1,
+            height: 1,
+            toJSON: () => rect,
+          };
+          return rect as DOMRect;
+        }
         const rect = rangeRect(ownerDocument);
         if (rect !== null) {
           return rect;
@@ -149,15 +205,19 @@ export function QuillBubble(props: QuillBubbleProps) {
       modal: false,
       dismiss: {
         escapeKey: true,
-        outsidePress: false,
+        outsidePress: triggerMode === "contextmenu",
       },
       onDismiss: () => {
-        setDismissedKey(keyRef.current);
+        if (triggerMode === "contextmenu") {
+          setContextAnchorState(null);
+        } else {
+          setDismissedKey(keyRef.current);
+        }
       },
     });
     const update = (): void => {
       const result = computePosition(virtual, element, {
-        placement,
+        placement: triggerMode === "contextmenu" ? "bottom-start" : placement,
         offset,
         flip: true,
         shift: { padding: 8 },
@@ -178,7 +238,7 @@ export function QuillBubble(props: QuillBubbleProps) {
       delete element.dataset.open;
       element.hidden = true;
     };
-  }, [visible, placement, offset, root]);
+  }, [visible, placement, offset, root, triggerMode, contextAnchor]);
 
   useEffect(() => {
     if (visible) {
@@ -202,7 +262,9 @@ export function QuillBubble(props: QuillBubbleProps) {
     },
     role: "toolbar",
     "aria-label": label,
+    "data-quill-ui": "true",
     "data-quill-bubble": "",
+    "data-trigger-mode": triggerMode,
     ...(visible ? { "data-open": "" } : {}),
     hidden: !visible,
     onMouseDown: (event: MouseEvent) => {

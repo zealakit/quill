@@ -319,6 +319,103 @@ importers:
         specifier: ^6.0.3
         version: 6.0.3
 
+  examples/onenote:
+    dependencies:
+      '@zealakit/datagrid':
+        specifier: ^1.0.0-beta.2
+        version: 1.0.0-beta.2
+      '@zealakit/quill':
+        specifier: workspace:^
+        version: link:../../packages/quill
+      '@zealakit/quill-plugin-alignment':
+        specifier: workspace:^
+        version: link:../../packages/plugin-alignment
+      '@zealakit/quill-plugin-autolink':
+        specifier: workspace:^
+        version: link:../../packages/plugin-autolink
+      '@zealakit/quill-plugin-basic-styles':
+        specifier: workspace:^
+        version: link:../../packages/plugin-basic-styles
+      '@zealakit/quill-plugin-block-quote':
+        specifier: workspace:^
+        version: link:../../packages/plugin-block-quote
+      '@zealakit/quill-plugin-clipboard':
+        specifier: workspace:^
+        version: link:../../packages/plugin-clipboard
+      '@zealakit/quill-plugin-code-block':
+        specifier: workspace:^
+        version: link:../../packages/plugin-code-block
+      '@zealakit/quill-plugin-datagrid':
+        specifier: workspace:^
+        version: link:../../packages/plugin-datagrid
+      '@zealakit/quill-plugin-font':
+        specifier: workspace:^
+        version: link:../../packages/plugin-font
+      '@zealakit/quill-plugin-heading':
+        specifier: workspace:^
+        version: link:../../packages/plugin-heading
+      '@zealakit/quill-plugin-history':
+        specifier: workspace:^
+        version: link:../../packages/plugin-history
+      '@zealakit/quill-plugin-horizontal-line':
+        specifier: workspace:^
+        version: link:../../packages/plugin-horizontal-line
+      '@zealakit/quill-plugin-image':
+        specifier: workspace:^
+        version: link:../../packages/plugin-image
+      '@zealakit/quill-plugin-link':
+        specifier: workspace:^
+        version: link:../../packages/plugin-link
+      '@zealakit/quill-plugin-list':
+        specifier: workspace:^
+        version: link:../../packages/plugin-list
+      '@zealakit/quill-plugin-paragraph':
+        specifier: workspace:^
+        version: link:../../packages/plugin-paragraph
+      '@zealakit/quill-plugin-placeholder':
+        specifier: workspace:^
+        version: link:../../packages/plugin-placeholder
+      '@zealakit/quill-plugin-remove-format':
+        specifier: workspace:^
+        version: link:../../packages/plugin-remove-format
+      '@zealakit/quill-plugin-slash-menu':
+        specifier: workspace:^
+        version: link:../../packages/plugin-slash-menu
+      '@zealakit/quill-plugin-task-list':
+        specifier: workspace:^
+        version: link:../../packages/plugin-task-list
+      '@zealakit/quill-react':
+        specifier: workspace:^
+        version: link:../../packages/react
+      '@zealakit/ui-engine':
+        specifier: ^1.0.0-beta.1
+        version: 1.0.0-beta.1
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      '@vitejs/plugin-react':
+        specifier: ^5.0.4
+        version: 5.2.0(vite@7.3.8(@types/node@24.19.2))
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vite:
+        specifier: ^7.1.12
+        version: 7.3.8(@types/node@24.19.2)
+
   examples/react:
     dependencies:
       '@zealakit/datagrid':
@@ -805,6 +902,39 @@ importers:
       '@zealakit/quill':
         specifier: workspace:^
         version: link:../quill
+
+  packages/plugin-slash-menu:
+    devDependencies:
+      '@zealakit/quill':
+        specifier: workspace:^
+        version: link:../quill
+      '@zealakit/quill-plugin-paragraph':
+        specifier: workspace:^
+        version: link:../plugin-paragraph
+      '@zealakit/ui-engine':
+        specifier: ^1.0.0-beta.1
+        version: 1.0.0-beta.1
+      happy-dom:
+        specifier: ^21.0.4
+        version: 21.0.4
+
+  packages/plugin-task-list:
+    devDependencies:
+      '@zealakit/quill':
+        specifier: workspace:^
+        version: link:../quill
+      '@zealakit/quill-plugin-history':
+        specifier: workspace:^
+        version: link:../plugin-history
+      '@zealakit/quill-plugin-list':
+        specifier: workspace:^
+        version: link:../plugin-list
+      '@zealakit/quill-plugin-paragraph':
+        specifier: workspace:^
+        version: link:../plugin-paragraph
+      happy-dom:
+        specifier: ^21.0.4
+        version: 21.0.4
 
   packages/plugin-video:
     devDependencies:

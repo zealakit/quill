@@ -92,9 +92,39 @@ function checkStringLength(state: ValidatorState, value: string): void {
   }
 }
 
+const MAX_ATTR_VALUE_DEPTH = 16;
+
+function sanitizeAttrValue(
+  state: ValidatorState,
+  value: unknown,
+  depth: number,
+): unknown {
+  if (depth > MAX_ATTR_VALUE_DEPTH) {
+    throw limitError("maxDepth", depth, MAX_ATTR_VALUE_DEPTH);
+  }
+  if (typeof value === "string") {
+    checkStringLength(state, value);
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeAttrValue(state, item, depth + 1));
+  }
+  if (isRecord(value)) {
+    const clean = Object.create(null) as Record<string, unknown>;
+    for (const key of Object.keys(value)) {
+      if (PROTOTYPE_KEYS.has(key)) {
+        continue;
+      }
+      clean[key] = sanitizeAttrValue(state, value[key], depth + 1);
+    }
+    return clean;
+  }
+  return value;
+}
+
 /**
  * Builds a null-prototype attribute record, dropping prototype-polluting keys
- * and checking the per-node attribute budget and every string value.
+ * and checking the per-node attribute budget and every string value recursively.
  */
 function readAttrs(
   state: ValidatorState,
@@ -115,11 +145,7 @@ function readAttrs(
     if (PROTOTYPE_KEYS.has(key)) {
       continue;
     }
-    const value = input[key];
-    if (typeof value === "string") {
-      checkStringLength(state, value);
-    }
-    attrs[key] = value;
+    attrs[key] = sanitizeAttrValue(state, input[key], 0);
   }
   return attrs;
 }

@@ -26,7 +26,13 @@ import { createTransaction } from "./model/transaction.js";
 import type { Transaction } from "./model/transaction.js";
 import type { DocumentJSON, NodeId, QuillNode } from "./model/types.js";
 import { createPluginRegistry } from "./plugins/registry.js";
-import type { QuillPlugin, ToolbarItemSpec } from "./plugins/types.js";
+import type {
+  ContextMenuGroupSpec,
+  ContextMenuTarget,
+  ContextualPopupOption,
+  QuillPlugin,
+  ToolbarItemSpec,
+} from "./plugins/types.js";
 import { validateDocumentJSON } from "./sanitize/json-validator.js";
 import { mountView } from "./view/mount-view.js";
 import type { EditorMount } from "./view/mount-view.js";
@@ -41,6 +47,8 @@ export type CreateEditorOptions = {
   readonly nextId?: () => NodeId;
   /** Every editor-level error, including a schema fingerprint mismatch. */
   readonly onError?: (error: unknown) => void;
+  /** Contextual popup trigger mode (`"bubble" | "contextmenu" | false` or per-target config). Defaults to `"bubble"`. */
+  readonly popupMode?: ContextualPopupOption;
 };
 
 export type Editor = {
@@ -68,6 +76,11 @@ export type Editor = {
   markSaved(): void;
   setReadOnly(readOnly: boolean): void;
   isReadOnly(): boolean;
+  getPopupMode(): ContextualPopupOption;
+  setPopupMode(option: ContextualPopupOption): void;
+  resolveContextMenu(
+    target: ContextMenuTarget,
+  ): readonly ContextMenuGroupSpec[];
   mount(root: HTMLElement): EditorMount;
   destroy(): void;
 };
@@ -141,6 +154,8 @@ export function createEditor(options: CreateEditorOptions = {}): Editor {
   }
   let savedVersion = store.getState().version;
   let destroyed = false;
+  let popupMode: ContextualPopupOption = options.popupMode ?? "bubble";
+  const popupModeListeners = new Set<(mode: ContextualPopupOption) => void>();
   const mounts = new Set<EditorMount>();
 
   /** Applies one transaction; a thrown hook or a rejected step is reported. */
@@ -239,6 +254,26 @@ export function createEditor(options: CreateEditorOptions = {}): Editor {
       dispatch({ steps: [], readOnly });
     },
     isReadOnly: () => store.getState().readOnly,
+    getPopupMode: () => popupMode,
+    setPopupMode(option) {
+      if (destroyed) {
+        return;
+      }
+      popupMode = option;
+      for (const listener of Array.from(popupModeListeners)) {
+        try {
+          listener(popupMode);
+        } catch (error) {
+          report(error);
+        }
+      }
+    },
+    resolveContextMenu: (target) =>
+      registry.resolveContextMenu(target, {
+        getState: () => store.getState(),
+        getCommandState: (name, args) => commands.getState(name, args),
+        onError: report,
+      }),
     mount(root) {
       if (destroyed) {
         throw new QuillError(
@@ -254,6 +289,13 @@ export function createEditor(options: CreateEditorOptions = {}): Editor {
         subscribe: (listener) => store.subscribe(listener),
         nextId,
         onError: report,
+        getPopupMode: () => popupMode,
+        subscribePopupMode: (listener) => {
+          popupModeListeners.add(listener);
+          return () => {
+            popupModeListeners.delete(listener);
+          };
+        },
       });
       const handle: EditorMount = {
         element: raw.element,
@@ -276,6 +318,7 @@ export function createEditor(options: CreateEditorOptions = {}): Editor {
         mount.destroy();
       }
       mounts.clear();
+      popupModeListeners.clear();
       unsubscribe();
       registry.destroy();
       store.destroy();

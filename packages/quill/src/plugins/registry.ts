@@ -7,6 +7,14 @@ import type { ExtendNodeSpec, MarkSpec, NodeSpec } from "../model/types.js";
 import type { CommandSpec } from "../commands/types.js";
 import type {
   Cleanup,
+  ContextMenuContributor,
+  ContextMenuGroupSpec,
+  ContextMenuItemSpec,
+  ContextMenuResolveContext,
+  ContextMenuTarget,
+  ContextMenuTargetEnricher,
+  ContextualPopupMode,
+  ContextualPopupOption,
   DowncastRule,
   EmbedRuntimeMeta,
   NodeAttrDowncastRule,
@@ -22,6 +30,17 @@ import type {
   ToolbarItemSpec,
   UpcastRule,
 } from "./types.js";
+import type { CommandStateSnapshot } from "../commands/types.js";
+import { QUILL_ERROR as ERROR_CODES } from "../model/errors.js";
+
+export type ContextMenuResolutionRuntime = {
+  readonly getState: () => EditorState;
+  readonly getCommandState: (
+    name: string,
+    args?: unknown,
+  ) => CommandStateSnapshot;
+  readonly onError?: (error: unknown) => void;
+};
 
 export type PluginRegistry = {
   readonly plugins: readonly QuillPlugin[];
@@ -44,6 +63,15 @@ export type PluginRegistry = {
   storageFor(pluginName: string): Record<string, unknown>;
   /** Registers a hook after `setup` ran, for a mounted view plugin. */
   onTransaction(hooks: PluginTransactionHooks): Cleanup;
+  /** Registers a view-layer enricher for contextual popups. */
+  registerContextMenuEnricher(enricher: ContextMenuTargetEnricher): Cleanup;
+  /** Returns active view-layer enrichers. */
+  getContextMenuEnrichers(): readonly ContextMenuTargetEnricher[];
+  /** Resolves contextual action groups strictly from registered plugins. */
+  resolveContextMenu(
+    target: ContextMenuTarget,
+    runtime: ContextMenuResolutionRuntime,
+  ): readonly ContextMenuGroupSpec[];
   /** Runs the plugin `filter` hooks, then settles the `append` hooks. */
   runTransaction(
     transaction: Transaction,
@@ -217,6 +245,132 @@ function collectCommands(
   return commands;
 }
 
+function contributorMatchesTarget(
+  contributor: ContextMenuContributor,
+  target: ContextMenuTarget,
+): boolean {
+  if (
+    contributor.targets !== undefined &&
+    !contributor.targets.includes(target.kind)
+  ) {
+    return false;
+  }
+  if (
+    contributor.nodeTypes !== undefined &&
+    (target.nodeType === undefined ||
+      !contributor.nodeTypes.includes(target.nodeType))
+  ) {
+    return false;
+  }
+  if (
+    contributor.embedKinds !== undefined &&
+    (target.embedKind === undefined ||
+      !contributor.embedKinds.includes(target.embedKind))
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function hydrateItems(
+  items: readonly ContextMenuItemSpec[],
+  getCommandState: (name: string, args?: unknown) => CommandStateSnapshot,
+): ContextMenuItemSpec[] {
+  const result: ContextMenuItemSpec[] = [];
+  for (const item of items) {
+    if (item.kind === "separator") {
+      if (
+        result.length === 0 ||
+        result[result.length - 1]?.kind === "separator"
+      ) {
+        continue;
+      }
+      result.push(item);
+      continue;
+    }
+    if (item.kind === "submenu") {
+      const subItems = hydrateItems(item.items, getCommandState);
+      if (subItems.length === 0) {
+        continue;
+      }
+      result.push({ ...item, items: subItems });
+      continue;
+    }
+    if (item.kind === "popover-trigger") {
+      result.push(item);
+      continue;
+    }
+    if (item.command !== undefined) {
+      const snap = getCommandState(item.command, item.args);
+      if (item.kind === "action") {
+        result.push({
+          ...item,
+          disabled: item.disabled ?? snap.disabled,
+          active: item.active ?? snap.active,
+        });
+      } else {
+        result.push({
+          ...item,
+          disabled: item.disabled ?? snap.disabled,
+        });
+      }
+      continue;
+    }
+    result.push(item);
+  }
+  while (result.length > 0 && result[result.length - 1]?.kind === "separator") {
+    result.pop();
+  }
+  return result;
+}
+
+/**
+ * Resolves the active contextual popup trigger mode (`"bubble"`, `"contextmenu"`,
+ * or `false`) for a specific target using `ContextualPopupOption`.
+ */
+export function resolvePopupModeForTarget(
+  option: ContextualPopupOption,
+  target: {
+    readonly kind: ContextMenuTarget["kind"];
+    readonly nodeType?: string | undefined;
+    readonly embedKind?: string | undefined;
+  },
+): ContextualPopupMode | false {
+  if (typeof option === "string" || option === false) {
+    return option;
+  }
+  if (
+    target.embedKind !== undefined &&
+    option.byEmbedKind !== undefined &&
+    Object.hasOwn(option.byEmbedKind, target.embedKind)
+  ) {
+    const specific = option.byEmbedKind[target.embedKind];
+    if (specific !== undefined) {
+      return specific;
+    }
+  }
+  if (
+    target.nodeType !== undefined &&
+    option.byNodeType !== undefined &&
+    Object.hasOwn(option.byNodeType, target.nodeType)
+  ) {
+    const specific = option.byNodeType[target.nodeType];
+    if (specific !== undefined) {
+      return specific;
+    }
+  }
+  if (target.kind === "text" && option.text !== undefined) {
+    return option.text;
+  }
+  if (target.kind === "node" && option.node !== undefined) {
+    return option.node;
+  }
+  if (target.kind === "embed" && option.embed !== undefined) {
+    return option.embed;
+  }
+  return option.mode;
+}
+
 /**
  * `Spec §5.2` — validates, sorts, assembles the schema and runs `setup` in
  * dependency order. `destroy()` runs the cleanups in reverse and is idempotent.
@@ -229,6 +383,7 @@ export function createPluginRegistry(
   const { schema } = collectSchema(resolved);
   const commands = collectCommands(resolved);
   const transactionHooks: PluginTransactionHooks[] = [];
+  const contextMenuEnrichers: ContextMenuTargetEnricher[] = [];
   const cleanups: Cleanup[] = [];
   const storages = new Map<string, Record<string, unknown>>();
   const dispatch =
@@ -282,6 +437,13 @@ export function createPluginRegistry(
     }
   }
   const toolbar: ToolbarItemSpec[] = [];
+  const contextMenuContributors: {
+    readonly pluginName: string;
+    readonly contributor: ContextMenuContributor;
+    readonly priority: number;
+    readonly index: number;
+  }[] = [];
+  let contributorIndex = 0;
   for (const plugin of resolved) {
     for (const [node, rule] of Object.entries(
       plugin.definition.downcast ?? {},
@@ -327,7 +489,19 @@ export function createPluginRegistry(
       downcastMarks[mark] = rule;
     }
     toolbar.push(...(plugin.definition.toolbar ?? []));
+    for (const contributor of plugin.definition.contextMenu ?? []) {
+      contextMenuContributors.push({
+        pluginName: plugin.definition.name,
+        contributor,
+        priority: contributor.priority ?? 0,
+        index: contributorIndex,
+      });
+      contributorIndex += 1;
+    }
   }
+  contextMenuContributors.sort(
+    (a, b) => b.priority - a.priority || a.index - b.index,
+  );
 
   for (const plugin of resolved) {
     const definition: PluginDefinition = plugin.definition;
@@ -365,6 +539,87 @@ export function createPluginRegistry(
     transactionHooks,
     storageFor,
     onTransaction,
+    registerContextMenuEnricher(enricher) {
+      contextMenuEnrichers.push(enricher);
+      return () => {
+        const index = contextMenuEnrichers.indexOf(enricher);
+        if (index !== -1) {
+          contextMenuEnrichers.splice(index, 1);
+        }
+      };
+    },
+    getContextMenuEnrichers: () => contextMenuEnrichers,
+    resolveContextMenu(target, runtime) {
+      const state = runtime.getState();
+      const groupMap = new Map<
+        string,
+        {
+          readonly id: string;
+          readonly label?: string;
+          readonly priority: number;
+          readonly order: number;
+          readonly items: ContextMenuItemSpec[];
+        }
+      >();
+      let groupOrder = 0;
+      for (const entry of contextMenuContributors) {
+        if (!contributorMatchesTarget(entry.contributor, target)) {
+          continue;
+        }
+        const ctx: ContextMenuResolveContext = {
+          state,
+          schema,
+          target,
+          commands,
+          getCommandState: runtime.getCommandState,
+          storage: storageFor(entry.pluginName),
+        };
+        let resolvedGroups: readonly ContextMenuGroupSpec[];
+        try {
+          resolvedGroups = entry.contributor.resolve(ctx);
+        } catch (error) {
+          runtime.onError?.(
+            new QuillError(
+              ERROR_CODES.viewError,
+              `Context menu contributor "${entry.contributor.id}" failed`,
+              {
+                plugin: entry.pluginName,
+                contributor: entry.contributor.id,
+                cause: error,
+              },
+            ),
+          );
+          continue;
+        }
+        for (const group of resolvedGroups) {
+          const items = hydrateItems(group.items, runtime.getCommandState);
+          if (items.length === 0) {
+            continue;
+          }
+          const existing = groupMap.get(group.id);
+          if (existing !== undefined) {
+            existing.items.push(...items);
+          } else {
+            groupMap.set(group.id, {
+              id: group.id,
+              ...(group.label !== undefined ? { label: group.label } : {}),
+              priority: group.priority ?? 0,
+              order: groupOrder,
+              items: [...items],
+            });
+            groupOrder += 1;
+          }
+        }
+      }
+      return Array.from(groupMap.values())
+        .sort((a, b) => b.priority - a.priority || a.order - b.order)
+        .map((group) => ({
+          id: group.id,
+          ...(group.label !== undefined ? { label: group.label } : {}),
+          priority: group.priority,
+          items: group.items,
+        }));
+    },
     runTransaction(transaction, state) {
       for (const hook of transactionHooks) {
         if (hook.filter !== undefined && !hook.filter(transaction, state)) {
@@ -405,6 +660,7 @@ export function createPluginRegistry(
       }
       cleanups.length = 0;
       transactionHooks.length = 0;
+      contextMenuEnrichers.length = 0;
     },
   };
 }
