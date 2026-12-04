@@ -2,6 +2,8 @@
 
 [English](https://github.com/zealakit/quill/blob/main/README.md) | [Tiếng Việt](https://github.com/zealakit/quill/blob/main/README_VI.md) | [中文](https://github.com/zealakit/quill/blob/main/README_CN.md)
 
+![Zealakit Quill cover](https://github.com/zealakit/quill/blob/main/assets/images/quill-cover.jpg?raw=true)
+
 Trình soạn thảo rich text headless, hỗ trợ khả năng truy cập cho TypeScript, React, Vue 3, Svelte 5 và JavaScript thuần. Quill quản lý mô hình tài liệu, lệnh, plugin và bề mặt soạn thảo; bạn toàn quyền quyết định phần giao diện.
 
 - `@zealakit/quill` — lõi không phụ thuộc framework: tài liệu bất biến, schema, transaction, command bus, chuyển đổi HTML/JSON, kiểm tra nguồn HTML (`validateHtmlSource`, `applyHtmlSource`), bộ lọc an toàn, lịch sử, `ResourceStoreManager`, `defineEmbed` và view mà `mount()` gắn vào.

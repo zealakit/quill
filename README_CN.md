@@ -2,6 +2,8 @@
 
 [English](https://github.com/zealakit/quill/blob/main/README.md) | [Tiếng Việt](https://github.com/zealakit/quill/blob/main/README_VI.md) | [中文](https://github.com/zealakit/quill/blob/main/README_CN.md)
 
+![Zealakit Quill cover](https://github.com/zealakit/quill/blob/main/assets/images/quill-cover.jpg?raw=true)
+
 面向 TypeScript、React、Vue 3、Svelte 5 和原生 JavaScript 的无样式、可访问富文本编辑器。Quill 负责文档模型、命令、插件与编辑界面；视觉样式完全由应用掌控。
 
 - `@zealakit/quill` — 框架无关核心：不可变文档、Schema、事务、命令总线、HTML/JSON 转换、HTML 源码校验（`validateHtmlSource`、`applyHtmlSource`）、安全过滤、历史记录、`ResourceStoreManager`、`defineEmbed` 以及 `mount()` 挂载视图。
