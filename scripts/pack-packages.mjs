@@ -26,6 +26,9 @@ import { readPackages, resolveRoot } from "./lib/workspace.mjs";
 
 const defaultRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const rootDir = resolveRoot(defaultRoot);
+const rootVersion = JSON.parse(
+  readFileSync(path.join(rootDir, "package.json"), "utf8"),
+).version;
 const output = path.join(rootDir, "artifacts");
 
 const published = readPackages(rootDir).filter(
@@ -137,8 +140,10 @@ for (const file of readdirSync(output).filter((entry) =>
     if (manifest.devDependencies !== undefined) {
       problems.push(`${file}: manifest still contains devDependencies`);
     }
-    if (manifest.version !== "1.0.0-beta.1") {
-      problems.push(`${file}: version is "${manifest.version}"`);
+    if (manifest.version !== rootVersion) {
+      problems.push(
+        `${file}: version is "${manifest.version}" (expected "${rootVersion}")`,
+      );
     }
     if (JSON.stringify(manifest).includes("@zealakit/ui-engine/internal")) {
       problems.push(`${file}: manifest mentions /internal`);
