@@ -37,7 +37,9 @@ function hasLeadingCheckboxInput(element: HtmlElementNode): {
   readonly found: boolean;
   readonly checked: boolean;
 } {
-  const first = element.children[0];
+  const first = element.children.find(
+    (child) => !(child.kind === "text" && child.text.trim() === ""),
+  );
   if (
     first !== undefined &&
     first.kind === "element" &&
@@ -81,7 +83,7 @@ export function buildTaskListDefinition(
   config: TaskListPluginConfig,
 ): PluginDefinition {
   const enableInputRules = config.enableInputRules ?? true;
-  let activeView: PluginViewContext | null = null;
+  const mountedViews = new Set<PluginViewContext>();
 
   return {
     name: TASK_LIST_PLUGIN_NAME,
@@ -115,7 +117,14 @@ export function buildTaskListDefinition(
         tag: "ul",
         node: "task_list",
         priority: 20,
-        when: (el) => el.attrs["data-quill-task-list"] === "true",
+        when: (el) =>
+          el.attrs["data-quill-task-list"] === "true" ||
+          el.children.some(
+            (child) =>
+              child.kind === "element" &&
+              child.tag === "li" &&
+              hasLeadingCheckboxInput(child).found,
+          ),
       },
       {
         tag: "li",
@@ -137,10 +146,11 @@ export function buildTaskListDefinition(
       task_item: taskItemTag,
     },
     sanitize: {
-      tags: ["ul", "li"],
+      tags: ["ul", "li", "input"],
       attrs: {
         ul: ["data-quill-task-list"],
         li: ["data-quill-task-item", "data-checked"],
+        input: ["type", "checked"],
       },
     },
     toolbar: [
@@ -187,13 +197,23 @@ export function buildTaskListDefinition(
       },
     ],
     nodeViews: {
-      task_item: createTaskItemNodeView((nodeId, checked) => {
-        if (activeView === null) return;
-        const state = activeView.getState();
+      task_item: createTaskItemNodeView((nodeId, checked, dom) => {
+        let targetView: PluginViewContext | null = null;
+        for (const candidate of mountedViews) {
+          if (candidate.root.contains(dom)) {
+            targetView = candidate;
+            break;
+          }
+        }
+        if (targetView === null && mountedViews.size === 1) {
+          targetView = mountedViews.values().next().value ?? null;
+        }
+        if (targetView === null) return;
+        const state = targetView.getState();
         if (state.readOnly) return;
         const node = findNodeById(state.doc, nodeId);
         if (node === null || node.type !== "task_item") return;
-        activeView.dispatch(
+        targetView.dispatch(
           createTransaction()
             .setNodeAttrs(nodeId, { ...node.attrs, checked })
             .setMeta({ origin: "command" })
@@ -202,11 +222,9 @@ export function buildTaskListDefinition(
       }),
     },
     mount(context) {
-      activeView = context;
+      mountedViews.add(context);
       return () => {
-        if (activeView === context) {
-          activeView = null;
-        }
+        mountedViews.delete(context);
       };
     },
   };

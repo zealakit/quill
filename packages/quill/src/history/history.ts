@@ -309,17 +309,25 @@ export function createHistory(options: HistoryOptions): History {
 
       redoStack.length = 0;
       const previous = undoStack[undoStack.length - 1];
-      if (previous !== undefined && canMerge(previous, entry)) {
+      if (
+        previous !== undefined &&
+        (meta?.mergeWithPrevious === true || canMerge(previous, entry))
+      ) {
+        const mergedKind =
+          previous.kind === "typing" && entry.kind === "typing"
+            ? "typing"
+            : "structural";
         undoStack[undoStack.length - 1] = {
           steps: [...entry.steps, ...previous.steps],
           startDoc: entry.startDoc,
           endDoc: previous.endDoc,
           selectionStart: entry.selectionStart,
           selectionEnd: previous.selectionEnd,
-          kind: "typing",
+          kind: mergedKind,
           blockId: previous.blockId,
           composing: previous.composing || entry.composing,
-          endsAtWordBoundary: entry.endsAtWordBoundary,
+          endsAtWordBoundary:
+            meta?.mergeWithPrevious === true ? true : entry.endsAtWordBoundary,
           time: entry.time,
         };
         return true;

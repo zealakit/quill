@@ -907,7 +907,46 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
     version: VERSION,
     commands: {
       [CLIPBOARD_COMMAND_PASTE_PLAIN]: {
-        run(_context: CommandContext): boolean {
+        canRun: (state) => !state.readOnly,
+        run(context: CommandContext, args?: unknown): boolean {
+          if (context.state.readOnly) {
+            return false;
+          }
+          const immediate =
+            typeof args === "object" &&
+            args !== null &&
+            (args as { readonly immediate?: unknown }).immediate === true;
+          if (immediate && activeView !== null) {
+            if (lastCopiedPayload !== null) {
+              const decision = decidePaste(lastCopiedPayload, {
+                schemaFingerprint: context.schema.fingerprint,
+                maxHtmlBytes,
+                plain: true,
+              });
+              return applyDecision(activeView, decision);
+            }
+            const nav = (globalThis as { readonly navigator?: Navigator })
+              .navigator;
+            if (nav?.clipboard?.readText !== undefined) {
+              const targetView = activeView;
+              void nav.clipboard
+                .readText()
+                .then((text) => {
+                  if (text === "") return;
+                  const decision = decidePaste(
+                    { html: "", text, uriList: "", json: "", files: [] },
+                    {
+                      schemaFingerprint: context.schema.fingerprint,
+                      maxHtmlBytes,
+                      plain: true,
+                    },
+                  );
+                  applyDecision(targetView, decision);
+                })
+                .catch(() => undefined);
+              return true;
+            }
+          }
           plainPasteArmed = true;
           return true;
         },
@@ -1011,19 +1050,39 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
       [CLIPBOARD_COMMAND_PASTE]: {
         canRun: (state) => !state.readOnly,
         run(context: CommandContext): boolean {
-          if (
-            context.state.readOnly ||
-            activeView === null ||
-            lastCopiedPayload === null
-          ) {
+          if (context.state.readOnly || activeView === null) {
             return false;
           }
-          const decision = decidePaste(lastCopiedPayload, {
-            schemaFingerprint: context.schema.fingerprint,
-            maxHtmlBytes,
-            plain: false,
-          });
-          return applyDecision(activeView, decision);
+          if (lastCopiedPayload !== null) {
+            const decision = decidePaste(lastCopiedPayload, {
+              schemaFingerprint: context.schema.fingerprint,
+              maxHtmlBytes,
+              plain: false,
+            });
+            return applyDecision(activeView, decision);
+          }
+          const nav = (globalThis as { readonly navigator?: Navigator })
+            .navigator;
+          if (nav?.clipboard?.readText !== undefined) {
+            const targetView = activeView;
+            void nav.clipboard
+              .readText()
+              .then((text) => {
+                if (text === "") return;
+                const decision = decidePaste(
+                  { html: "", text, uriList: "", json: "", files: [] },
+                  {
+                    schemaFingerprint: context.schema.fingerprint,
+                    maxHtmlBytes,
+                    plain: false,
+                  },
+                );
+                applyDecision(targetView, decision);
+              })
+              .catch(() => undefined);
+            return true;
+          }
+          return false;
         },
       },
     },
@@ -1069,6 +1128,7 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
                 icon: "paste",
                 shortcut: "Mod-Shift-V",
                 command: CLIPBOARD_COMMAND_PASTE_PLAIN,
+                args: { immediate: true },
                 disabled: ctx.target.readOnly,
               },
             ],

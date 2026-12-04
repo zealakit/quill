@@ -30,6 +30,26 @@ export function detectSlashTrigger(
   if (block === null || block.type === "code_block") {
     return null;
   }
+  if (state.storedMarks?.some((mark) => mark.type === "code")) {
+    return null;
+  }
+  if (focus.offset > 0) {
+    let cursor = 0;
+    const probe = focus.offset - 1;
+    for (const child of block.content) {
+      const len = child.type === "text" ? (child.text?.length ?? 0) : 1;
+      if (probe >= cursor && probe < cursor + len) {
+        if (
+          child.type === "text" &&
+          child.marks?.some((mark) => mark.type === "code")
+        ) {
+          return null;
+        }
+        break;
+      }
+      cursor += len;
+    }
+  }
   const textBeforeCaret = getBlockText(block).slice(0, focus.offset);
   const escapedTrigger = escapeRegExp(triggerChar);
   const pattern = new RegExp(`(?:^|\\s)(${escapedTrigger}([^\\s]*))$`);

@@ -92,3 +92,71 @@ test("[NQ11] the React adapter server-renders without a DOM", () => {
   assert.equal(html.includes("contenteditable"), false);
   assert.equal(html.includes("data-quill-id"), false);
 });
+
+test("[TEST-QL-01/08] React SSR renders merge_field as inline <span> and strips unsafe link href", () => {
+  const ssrExtras = definePlugin(() => ({
+    name: "ssr-extras",
+    schema: {
+      nodes: {
+        merge_field: {
+          group: "inline",
+          atom: true,
+          attrs: {
+            key: { default: "" },
+            label: { default: "" },
+          },
+        },
+      },
+      marks: {
+        link: {
+          attrs: { href: { default: "" } },
+        },
+      },
+    },
+  }));
+  const editor = createEditor({
+    plugins: [paragraph(), ssrExtras()],
+  });
+  editor.setContent({
+    version: 1,
+    schema: editor.schema.fingerprint,
+    doc: {
+      type: "doc",
+      id: "doc",
+      content: [
+        {
+          type: "paragraph",
+          id: "p1",
+          content: [
+            {
+              type: "text",
+              text: "Hi ",
+              marks: [
+                {
+                  type: "link",
+                  attrs: { href: "java" + "script:alert(1)" },
+                },
+              ],
+            },
+            {
+              type: "merge_field",
+              id: "mf1",
+              attrs: { key: "user.name", label: "User" },
+              content: [],
+            },
+          ],
+        },
+      ],
+    },
+  });
+  const html = renderToString(
+    React.createElement(
+      Quill,
+      { instance: editor },
+      React.createElement(QuillContent, {}),
+    ),
+  );
+  assert.match(html, /<span data-quill-embed="merge_field"/u);
+  assert.equal(html.includes('<div data-quill-embed="merge_field"'), false);
+  assert.equal(html.toLowerCase().includes("java" + "script:"), false);
+});

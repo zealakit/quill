@@ -263,7 +263,7 @@ export function QuillBubble(props: QuillBubbleProps) {
     role: "toolbar",
     "aria-label": label,
     "data-quill-ui": "true",
-    "data-quill-bubble": "",
+    "data-quill-bubble": "true",
     "data-trigger-mode": triggerMode,
     ...(visible ? { "data-open": "" } : {}),
     hidden: !visible,

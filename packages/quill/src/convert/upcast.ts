@@ -106,7 +106,7 @@ function sanitize(
   return sanitizeHtmlTree(nodes, policy).nodes;
 }
 
-/** Drops marks the schema does not declare, so a stale plugin cannot inject one. */
+/** Drops marks the schema does not declare or whose attrs fail validation. */
 function declaredMarks(
   marks: readonly Mark[] | undefined,
   schema: Schema,
@@ -114,7 +114,47 @@ function declaredMarks(
   if (marks === undefined || marks.length === 0) {
     return [];
   }
-  return marks.filter((mark) => schema.marks[mark.type] !== undefined);
+  const result: Mark[] = [];
+  for (const mark of marks) {
+    const markSpec = schema.marks[mark.type];
+    if (markSpec === undefined) {
+      continue;
+    }
+    const declared = markSpec.attrs;
+    if (declared === undefined) {
+      result.push(mark);
+      continue;
+    }
+    const normalized: Record<string, unknown> = {};
+    let dropMark = false;
+    for (const [key, attrSpec] of Object.entries(declared)) {
+      const value = Object.hasOwn(mark.attrs, key)
+        ? mark.attrs[key]
+        : undefined;
+      if (value === undefined) {
+        if (attrSpec.default !== undefined) {
+          normalized[key] = attrSpec.default;
+        }
+        continue;
+      }
+      if (attrSpec.validate !== undefined && !attrSpec.validate(value)) {
+        if (value === "") {
+          normalized[key] = value;
+          continue;
+        }
+        if (attrSpec.default === undefined) {
+          dropMark = true;
+          break;
+        }
+        continue;
+      }
+      normalized[key] = value;
+    }
+    if (!dropMark) {
+      result.push({ type: mark.type, attrs: normalized });
+    }
+  }
+  return result;
 }
 
 /**

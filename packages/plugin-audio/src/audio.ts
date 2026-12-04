@@ -11,6 +11,7 @@ import {
 } from "@zealakit/quill";
 import type {
   HtmlElementNode,
+  QuillNode,
   QuillPluginFactory,
   ResourceStoreManager,
 } from "@zealakit/quill";
@@ -284,6 +285,7 @@ export function createLocalAudioSource(file: File): LocalAudioSource | null {
 /** Registers the `audio` embed block and `media.insertAudio` command. */
 export const mediaAudio: QuillPluginFactory<Record<string, never>> =
   definePlugin(() => {
+    const trackedBlobUrls = new Set<string>();
     const audioEmbed = defineEmbed<AudioEmbedAttrs>({
       kind: "audio",
       label: "Audio player",
@@ -313,6 +315,9 @@ export const mediaAudio: QuillPluginFactory<Record<string, never>> =
             if (ctx.state.readOnly) return false;
             const validated = validateAudioAttrs(args);
             if (validated === null) return false;
+            if (validated.src.startsWith("blob:")) {
+              trackedBlobUrls.add(validated.src);
+            }
             const node = createNode("audio", {
               id: uniqueBlockId(ctx.state.doc, "aud"),
               attrs: validated,
@@ -399,7 +404,10 @@ export const mediaAudio: QuillPluginFactory<Record<string, never>> =
           },
         },
         "media.removeAudio": {
-          canRun: (state) => !state.readOnly && state.selection.kind === "node",
+          canRun: (state, args) =>
+            !state.readOnly &&
+            (state.selection.kind === "node" ||
+              (isRecord(args) && typeof own(args, "nodeId") === "string")),
           run: (ctx, args) => {
             if (ctx.state.readOnly) return false;
             const rawId = isRecord(args) ? own(args, "nodeId") : undefined;
@@ -410,10 +418,18 @@ export const mediaAudio: QuillPluginFactory<Record<string, never>> =
                   ? ctx.state.selection.nodeId
                   : null;
             if (nodeId === null) return false;
+            const targetNode = ctx.state.doc.content.find(
+              (child) => child.id === nodeId,
+            );
             const remaining = ctx.state.doc.content.filter(
               (child) => child.id !== nodeId,
             );
             if (remaining.length === ctx.state.doc.content.length) return false;
+            const src = targetNode?.attrs["src"];
+            if (typeof src === "string" && src.startsWith("blob:")) {
+              trackedBlobUrls.delete(src);
+              URL.revokeObjectURL(src);
+            }
             const fallbackId = uniqueBlockId(ctx.state.doc, "p");
             const nextContent =
               remaining.length > 0
@@ -520,5 +536,50 @@ export const mediaAudio: QuillPluginFactory<Record<string, never>> =
           },
         },
       ],
+      setup() {
+        return () => {
+          for (const url of trackedBlobUrls) {
+            URL.revokeObjectURL(url);
+          }
+          trackedBlobUrls.clear();
+        };
+      },
+      mount(viewCtx) {
+        const collectBlobUrls = (doc: QuillNode): Set<string> => {
+          const urls = new Set<string>();
+          for (const child of doc.content) {
+            if (child.type === "audio") {
+              const src = child.attrs["src"];
+              if (typeof src === "string" && src.startsWith("blob:")) {
+                urls.add(src);
+              }
+            }
+          }
+          return urls;
+        };
+        const syncBlobs = (doc: QuillNode): void => {
+          const currentUrls = collectBlobUrls(doc);
+          for (const tracked of Array.from(trackedBlobUrls)) {
+            if (!currentUrls.has(tracked)) {
+              trackedBlobUrls.delete(tracked);
+              URL.revokeObjectURL(tracked);
+            }
+          }
+          for (const url of currentUrls) {
+            trackedBlobUrls.add(url);
+          }
+        };
+        syncBlobs(viewCtx.getState().doc);
+        const unsub = viewCtx.subscribe((next) => {
+          syncBlobs(next.doc);
+        });
+        return () => {
+          unsub();
+          for (const url of trackedBlobUrls) {
+            URL.revokeObjectURL(url);
+          }
+          trackedBlobUrls.clear();
+        };
+      },
     };
   });

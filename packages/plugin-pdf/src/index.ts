@@ -3,6 +3,9 @@ import {
   createTransaction,
   defineEmbed,
   definePlugin,
+  findNodeById,
+  placeBlockAtSelection,
+  uniqueBlockId,
 } from "@zealakit/quill";
 import type { QuillPlugin, QuillPluginFactory } from "@zealakit/quill";
 import {
@@ -114,53 +117,101 @@ export const pdf: QuillPluginFactory<PdfPluginConfig> =
               return false;
             }
             const node = createNode("pdf", {
-              id: `pdf_${Math.random().toString(36).slice(2, 8)}`,
+              id: uniqueBlockId(ctx.state.doc, "pdf"),
               attrs: validated,
             });
-            const hasParagraph = ctx.schema.nodes["paragraph"] !== undefined;
-            const trailingId = `pdf_p_${Math.random().toString(36).slice(2, 8)}`;
-            const trailing = hasParagraph
-              ? createNode("paragraph", { id: trailingId, content: [] })
-              : null;
+            const placed = placeBlockAtSelection(ctx.state, ctx.schema, node);
             const tx = createTransaction()
-              .replaceDoc({
-                ...ctx.state.doc,
-                content:
-                  trailing === null
-                    ? [...ctx.state.doc.content, node]
-                    : [...ctx.state.doc.content, node, trailing],
-              })
+              .replaceDoc(placed.doc)
               .setMeta({ origin: "command" });
-            if (trailing !== null) {
-              const point = { blockId: trailingId, offset: 0 };
-              tx.setSelection({ kind: "text", anchor: point, focus: point });
+            if (placed.selection !== undefined) {
+              tx.setSelection(placed.selection);
             }
             return ctx.dispatch(tx.build());
           },
         },
         "pdf.setPage": {
-          canRun: (state) => !state.readOnly && state.selection.kind === "node",
-          run: (ctx, args) => {
-            if (ctx.state.readOnly || ctx.state.selection.kind !== "node") {
+          canRun: (state, args) => {
+            if (state.readOnly) {
               return false;
             }
-            const page =
-              typeof args === "number" && Number.isFinite(args)
-                ? Math.max(1, Math.trunc(args))
+            const rawId =
+              typeof args === "object" && args !== null && "nodeId" in args
+                ? (args as { readonly nodeId?: unknown }).nodeId
+                : undefined;
+            const nodeId =
+              typeof rawId === "string" && rawId !== ""
+                ? rawId
+                : state.selection.kind === "node"
+                  ? state.selection.nodeId
+                  : null;
+            if (nodeId === null) {
+              return false;
+            }
+            const targetNode = findNodeById(state.doc, nodeId);
+            return targetNode !== null && targetNode.type === "pdf";
+          },
+          run: (ctx, args) => {
+            if (ctx.state.readOnly) {
+              return false;
+            }
+            const argObj =
+              typeof args === "object" && args !== null
+                ? (args as {
+                    readonly nodeId?: unknown;
+                    readonly page?: unknown;
+                  })
                 : null;
-            if (page === null) {
+            const nodeId =
+              typeof argObj?.nodeId === "string" && argObj.nodeId !== ""
+                ? argObj.nodeId
+                : ctx.state.selection.kind === "node"
+                  ? ctx.state.selection.nodeId
+                  : null;
+            const rawPage = typeof args === "number" ? args : argObj?.page;
+            const page =
+              typeof rawPage === "number" && Number.isFinite(rawPage)
+                ? Math.max(1, Math.trunc(rawPage))
+                : null;
+            if (nodeId === null || page === null) {
+              return false;
+            }
+            const targetNode = findNodeById(ctx.state.doc, nodeId);
+            if (targetNode === null || targetNode.type !== "pdf") {
               return false;
             }
             return ctx.dispatch(
               createTransaction()
-                .setNodeAttrs(ctx.state.selection.nodeId, { page })
+                .setNodeAttrs(nodeId, {
+                  ...targetNode.attrs,
+                  page,
+                })
                 .setMeta({ origin: "command" })
                 .build(),
             );
           },
         },
         "pdf.removeEmbed": {
-          canRun: (state) => !state.readOnly && state.selection.kind === "node",
+          canRun: (state, args) => {
+            if (state.readOnly) {
+              return false;
+            }
+            const rawId =
+              typeof args === "object" && args !== null && "nodeId" in args
+                ? (args as { readonly nodeId?: unknown }).nodeId
+                : undefined;
+            const nodeId =
+              typeof rawId === "string" && rawId !== ""
+                ? rawId
+                : state.selection.kind === "node"
+                  ? state.selection.nodeId
+                  : null;
+            if (nodeId === null) {
+              return false;
+            }
+            const targetNode = findNodeById(state.doc, nodeId);
+            return targetNode !== null && targetNode.type === "pdf";
+          },
           run: (ctx, args) => {
             if (ctx.state.readOnly) return false;
             const rawId =
@@ -174,6 +225,8 @@ export const pdf: QuillPluginFactory<PdfPluginConfig> =
                   ? ctx.state.selection.nodeId
                   : null;
             if (nodeId === null) return false;
+            const targetNode = findNodeById(ctx.state.doc, nodeId);
+            if (targetNode === null || targetNode.type !== "pdf") return false;
             const remaining = ctx.state.doc.content.filter(
               (child) => child.id !== nodeId,
             );

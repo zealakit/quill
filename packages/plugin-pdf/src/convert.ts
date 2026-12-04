@@ -81,6 +81,7 @@ export type ImportPdfOptions = {
   readonly signal?: AbortSignal;
   readonly onError?: (error: unknown) => void;
   readonly runtime?: PdfRuntimeAdapter;
+  readonly root?: HTMLElement;
 };
 
 export type ExportPdfOptions = {
@@ -97,6 +98,7 @@ export type ExportPdfOptions = {
   readonly signal?: AbortSignal;
   readonly onError?: (error: unknown) => void;
   readonly runtime?: PdfRuntimeAdapter;
+  readonly root?: HTMLElement;
 };
 
 export type ExportPdfResult = {
@@ -522,12 +524,21 @@ export function resolvePdfPageSize(
   };
 }
 
+const SAFE_MARGIN_PATTERN =
+  /^(?:\d+(?:\.\d+)?(?:mm|cm|in|pt|px|em|rem|%)|0)(?:\s+(?:\d+(?:\.\d+)?(?:mm|cm|in|pt|px|em|rem|%)|0)){0,3}$/i;
+
 export function resolvePdfMargin(margin: PdfMarginValue = "normal"): string {
   if (margin === "normal") return MARGIN_PRESETS.normal;
   if (margin === "narrow") return MARGIN_PRESETS.narrow;
   if (margin === "wide") return MARGIN_PRESETS.wide;
   const trimmed = margin.trim();
-  return trimmed === "" ? MARGIN_PRESETS.normal : trimmed;
+  if (trimmed === "") return MARGIN_PRESETS.normal;
+  if (!SAFE_MARGIN_PATTERN.test(trimmed)) {
+    throw new Error(
+      `Refusing unsafe PDF margin "${trimmed}": expected CSS length values.`,
+    );
+  }
+  return trimmed;
 }
 
 export function normalizePdfFilename(filename = "document.pdf"): string {
@@ -706,7 +717,9 @@ function triggerBrowserDownload(blob: Blob, filename: string): void {
   document.body.append(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 1000);
 }
 
 function escapeXmlText(value: string): string {
@@ -840,11 +853,13 @@ type LiveEmbedSnapshot = {
 function captureLiveEmbedSnapshot(
   kind: "video" | "audio" | "pdf",
   index: number,
+  root?: HTMLElement | null,
 ): LiveEmbedSnapshot | null {
   if (typeof document === "undefined") {
     return null;
   }
-  const hosts = document.querySelectorAll<HTMLElement>(
+  const scope: Document | HTMLElement = root ?? document;
+  const hosts = scope.querySelectorAll<HTMLElement>(
     `[data-quill-embed="${kind}"]`,
   );
   const host = hosts.item(index);
@@ -943,13 +958,77 @@ async function normalizeAlphaPngImagesForPdf(html: string): Promise<string> {
   return output;
 }
 
+function decodeHtmlAttrEntities(value: string): string {
+  return value
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#39;", "'")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&");
+}
+
+function renderDatagridHtmlForPdf(rawPayload: string | undefined): string {
+  if (rawPayload === undefined || rawPayload === "") {
+    return "";
+  }
+  let parsed: {
+    readonly columns?: readonly {
+      readonly id?: string;
+      readonly header?: string;
+    }[];
+    readonly rows?: readonly {
+      readonly cells?: Readonly<Record<string, unknown>>;
+    }[];
+    readonly headerRow?: boolean;
+    readonly headerColumn?: boolean;
+  };
+  try {
+    parsed = JSON.parse(decodeHtmlAttrEntities(rawPayload)) as typeof parsed;
+  } catch {
+    return "";
+  }
+  const columns = Array.isArray(parsed.columns) ? parsed.columns : [];
+  const rows = Array.isArray(parsed.rows) ? parsed.rows : [];
+  if (columns.length === 0) {
+    return "";
+  }
+  const esc = (v: unknown): string =>
+    String(v ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
+  const headerRow = parsed.headerRow !== false;
+  const headerColumn = parsed.headerColumn === true;
+  const thead = headerRow
+    ? `<thead><tr>${columns.map((c) => `<th>${esc(c.header ?? c.id ?? "")}</th>`).join("")}</tr></thead>`
+    : "";
+  const tbodyRows = rows
+    .map((row) => {
+      const cells = row.cells ?? {};
+      const tds = columns
+        .map((col, colIdx) => {
+          const val = col.id !== undefined ? cells[col.id] : "";
+          const tag = headerColumn && colIdx === 0 ? "th" : "td";
+          return `<${tag}>${esc(val)}</${tag}>`;
+        })
+        .join("");
+      return `<tr>${tds}</tr>`;
+    })
+    .join("");
+  return `<div data-quill-datagrid="true"><table>${thead}<tbody>${tbodyRows}</tbody></table></div>`;
+}
+
 /**
  * Prepares Quill Data HTML for PDF export by either hiding (`isEmbeddedHidden`)
- * or converting `video`, `audio`, and `pdf` embeds into static non-interactive `<img>` tags.
+ * or converting `video`, `audio`, `pdf`, and `datagrid` embeds into static printable HTML.
  */
 export function preparePdfBodyHtml(
   bodyHtml: string,
-  options: { readonly isEmbeddedHidden?: boolean } = {},
+  options: {
+    readonly isEmbeddedHidden?: boolean;
+    readonly root?: HTMLElement;
+  } = {},
 ): string {
   const hideEmbeds = options.isEmbeddedHidden === true;
   const seenCounts: Record<"video" | "audio" | "pdf", number> = {
@@ -958,7 +1037,7 @@ export function preparePdfBodyHtml(
     pdf: 0,
   };
   const embedRegex =
-    /<div\b([^>]*\bdata-quill-embed="(video|audio|pdf)"[^>]*)>[\s\S]*?<\/div>/gi;
+    /<div\b([^>]*\bdata-quill-embed="(video|audio|pdf|datagrid)"[^>]*)>[\s\S]*?<\/div>/gi;
 
   return bodyHtml.replace(
     embedRegex,
@@ -966,10 +1045,13 @@ export function preparePdfBodyHtml(
       if (hideEmbeds) {
         return "";
       }
+      const attrs = parseAttrMap(rawAttrs);
+      if (rawKind === "datagrid") {
+        return renderDatagridHtmlForPdf(attrs["data-grid-payload"]);
+      }
       const kind = rawKind as "video" | "audio" | "pdf";
       const index = seenCounts[kind];
       seenCounts[kind] += 1;
-      const attrs = parseAttrMap(rawAttrs);
 
       const layout = attrs["data-layout"];
       const align = attrs["data-align"];
@@ -1000,7 +1082,7 @@ export function preparePdfBodyHtml(
           ? `Page ${attrs["data-pdf-page"] ?? "1"}`
           : (attrs[`data-${kind}-src`] ?? "Embedded media");
 
-      const live = captureLiveEmbedSnapshot(kind, index);
+      const live = captureLiveEmbedSnapshot(kind, index, options.root);
       let width = explicitWidth ?? (kind === "audio" ? 320 : 360);
       let height = explicitHeight ?? (kind === "audio" ? 72 : 180);
       let src: string | null = null;
@@ -1068,6 +1150,7 @@ export async function exportPdf(
     const runtime = await loadHtmlModule(options.runtime);
     const preparedBodyHtml = preparePdfBodyHtml(editor.getHTML(), {
       isEmbeddedHidden: options.isEmbeddedHidden === true,
+      ...(options.root !== undefined ? { root: options.root } : {}),
     });
     const bodyHtml = await normalizeAlphaPngImagesForPdf(preparedBodyHtml);
     const documentHtml = buildPdfDocumentHtml(bodyHtml, {

@@ -179,14 +179,14 @@ test("codeBlock input rule reads ```lang and respects enableInputRules", () => {
   assert.equal(fire(editor, rule, "```ts "), true);
   assert.equal(
     editor.getHTML(),
-    '<pre><code class="language-ts"></code></pre>',
+    '<pre><code class="language-typescript"></code></pre>',
   );
-  assert.equal(firstBlock(editor).attrs["language"], "ts");
+  assert.equal(firstBlock(editor).attrs["language"], "typescript");
 
   assert.equal(fire(editor, rule, "``` "), false);
   assert.equal(
     editor.getHTML(),
-    '<pre><code class="language-ts"></code></pre>',
+    '<pre><code class="language-typescript"></code></pre>',
   );
 
   const disabled = codeBlock({ enableInputRules: false });

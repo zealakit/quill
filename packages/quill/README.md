@@ -10,10 +10,9 @@ server rendering; only `editor.mount(element)` touches the DOM.
 Part of [Zealakit Quill](https://github.com/zealakit/quill/blob/main/README.md).
 
 > **Note**
-> Quill is a headless rich text editor core with one package per plugin and React and Vanilla
-> adapters. It ships no styles and renders no styled markup, so you keep full control of the
-> visuals. Collaborative editing, comments, embeds, source editing, and a Word paste pipeline
-> are not implemented.
+> Quill is a headless rich text editor core with one package per plugin and React, Vue, Svelte,
+> and Vanilla adapters. It ships no styles and renders no styled markup, so you keep full control
+> of the visuals. Collaborative editing and comments are not implemented.
 >
 > Quill is not a replacement for a full rich text editor product. Use it when you need a
 > headless editing model with a small command surface, or when an existing editor is hard to
@@ -38,6 +37,7 @@ packages; install the ones you use and pass their factories to `createEditor`.
 | `content` | `string` | — | Initial HTML. Ignored when `json` is given. |
 | `json` | `DocumentJSON` | — | Initial document; wins over `content`. |
 | `readOnly` | `boolean` | `false` | Starts read-only; editable later with `setReadOnly()`. |
+| `popupMode` | `ContextualPopupOption` | `"bubble"` | Contextual UI mode (`"bubble"`, `"contextmenu"`, `false`, or per-target config). |
 | `nextId` | `() => string` | built-in generator | Id source; pass a deterministic one in tests. |
 | `onError` | `(error: unknown) => void` | — | Receives every editor-level error instead of throwing. |
 
@@ -59,6 +59,8 @@ A missing plugin dependency (`QL1001`), a duplicate name (`QL1002`), or a depend
 | `setContent(content)` | `void` | Replaces the document from HTML or `DocumentJSON`. |
 | `isDirty()` / `markSaved()` | `boolean` / `void` | Compares the document version with the last save. |
 | `setReadOnly(readOnly)` / `isReadOnly()` | `void` / `boolean` | Toggles editability. |
+| `getPopupMode()` / `setPopupMode(option)` | `ContextualPopupOption` / `void` | Reads or updates runtime contextual popup mode. |
+| `resolveContextMenu(target)` | `readonly ContextMenuGroupSpec[]` | Resolves registered contextual menu groups for a target. |
 | `mount(element)` | `EditorMount` | Attaches the view; returns `{ element, focus, caretRect, destroy }`. |
 | `destroy()` | `void` | Destroys mounts, subscriptions, plugins, and the store. Idempotent. |
 
@@ -75,7 +77,7 @@ A missing plugin dependency (`QL1001`), a duplicate name (`QL1002`), or a depend
 `isActive`/`value`/`canRun` receive the same `args`, so `heading.toggle` with `{ level: 2 }` is
 active only on an H2 and `alignment.set` only on the matching alignment.
 
-Command names are `<area>.<verb>`: `bold.toggle`, `heading.set`, `table.addRowAfter`.
+Command names are `<area>.<verb>`: `bold.toggle`, `heading.set`, `datagrid.insert`.
 
 ### Model and conversion
 
@@ -86,6 +88,9 @@ Command names are `<area>.<verb>`: `bold.toggle`, `heading.set`, `table.addRowAf
 | `applyTransaction(state, transaction, context)` | Applies atomically; returns `{ ok, state }` or `{ ok: false, error }`. |
 | `repairDocument(doc, schema, nextId)` | Repairs a document against a schema. |
 | `upcastHtml(nodes, registry, options)` / `downcastDoc(doc, registry)` | HTML → document and back, DOM-free. |
+| `validateHtmlSource(html, registry)` / `applyHtmlSource(editor, html)` | Safe two-way HTML source validation and round-trip editing. |
+| `defineEmbed(spec)` | Registers a custom block embed with HTML upcast/downcast and DOM mount. |
+| `createResourceStoreManager()` / `assertSafeResourceStoreConfig(config)` | Manages client-safe presigned/relay `ResourceStoreProvider`s. |
 | `serializeJSON(doc, fingerprint)` / `validateDocumentJSON(json)` | Bounded, prototype-safe JSON. |
 | `mergeAttrs(base, extra)` | Merges plugin `downcastAttrs` (CSS `style` merged per property). |
 | `activeMarksAtPoint(doc, point, schema)` | Marks a collapsed caret inherits; drops a non-inclusive link at its end. |

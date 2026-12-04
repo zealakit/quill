@@ -206,3 +206,73 @@ export function isSafeUrl(
 ): boolean {
   return sanitizeUrl(url, options).safe;
 }
+
+const SRCSET_DESCRIPTOR = /^(?:\d+w|\d+(?:\.\d+)?x)$/i;
+
+/**
+ * Parses an HTML `srcset` attribute into individual candidates and validates
+ * each candidate URL through `sanitizeUrl`. Drops any unsafe candidate and
+ * returns `null` when no valid candidates remain.
+ */
+export function sanitizeSrcset(
+  srcset: string,
+  options: SanitizeUrlOptions = {},
+): string | null {
+  const trimmed = srcset.trim();
+  if (trimmed === "") {
+    return null;
+  }
+  const safeCandidates: string[] = [];
+  let cursor = 0;
+  const len = trimmed.length;
+  while (cursor < len) {
+    while (
+      cursor < len &&
+      (trimmed[cursor] === "," || /\s/.test(trimmed[cursor] ?? ""))
+    ) {
+      cursor += 1;
+    }
+    if (cursor >= len) {
+      break;
+    }
+    let urlEnd = cursor;
+    while (urlEnd < len && !/\s/.test(trimmed[urlEnd] ?? "")) {
+      if (
+        trimmed[urlEnd] === "," &&
+        !/^data:/i.test(trimmed.slice(cursor, urlEnd))
+      ) {
+        break;
+      }
+      urlEnd += 1;
+    }
+    const rawUrl = trimmed.slice(cursor, urlEnd);
+    cursor = urlEnd;
+    while (cursor < len && /\s/.test(trimmed[cursor] ?? "")) {
+      cursor += 1;
+    }
+    let descriptor = "";
+    if (cursor < len && trimmed[cursor] !== ",") {
+      const descStart = cursor;
+      while (cursor < len && trimmed[cursor] !== ",") {
+        cursor += 1;
+      }
+      descriptor = trimmed.slice(descStart, cursor).trim();
+    }
+    if (cursor < len && trimmed[cursor] === ",") {
+      cursor += 1;
+    }
+    const checked = sanitizeUrl(rawUrl, options);
+    if (!checked.safe) {
+      continue;
+    }
+    if (descriptor !== "") {
+      if (!SRCSET_DESCRIPTOR.test(descriptor)) {
+        continue;
+      }
+      safeCandidates.push(`${checked.url} ${descriptor}`);
+    } else {
+      safeCandidates.push(checked.url);
+    }
+  }
+  return safeCandidates.length > 0 ? safeCandidates.join(", ") : null;
+}

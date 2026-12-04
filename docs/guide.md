@@ -1,7 +1,7 @@
 # Zealakit Quill Developer Guide
 
 `@zealakit/quill` is a **headless, opt-in rich text editor**. It ships no CSS and no bundled
-presets—consumers explicitly select and compose only the plugins they need from the 22
+presets—consumers explicitly select and compose only the plugins they need from the 24
 independent `@zealakit/quill-plugin-*` packages.
 
 ---
@@ -21,9 +21,12 @@ Every editing feature is an independent package with `sideEffects: false` (`["**
   `@zealakit/quill-plugin-list`
 - **Media, embeds & data**: `@zealakit/quill-plugin-image`,
   `@zealakit/quill-plugin-video`, `@zealakit/quill-plugin-audio`,
-  `@zealakit/quill-plugin-pdf`, `@zealakit/quill-plugin-datagrid`
-- **Editing utilities**: `@zealakit/quill-plugin-history`,
-  `@zealakit/quill-plugin-clipboard`, `@zealakit/quill-plugin-placeholder`
+  `@zealakit/quill-plugin-pdf`, `@zealakit/quill-plugin-datagrid`,
+  `@zealakit/quill-plugin-merge-field`
+- **Editing utilities & productivity**: `@zealakit/quill-plugin-history`,
+  `@zealakit/quill-plugin-clipboard`, `@zealakit/quill-plugin-placeholder`,
+  `@zealakit/quill-plugin-task-list`, `@zealakit/quill-plugin-slash-menu`,
+  `@zealakit/quill-plugin-word-count`
 
 ```ts
 import { createEditor } from "@zealakit/quill";

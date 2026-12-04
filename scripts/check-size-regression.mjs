@@ -69,10 +69,7 @@ if (missing.length > 0) {
 }
 
 if (WRITE) {
-  const previous = existsSync(baselinePath)
-    ? (JSON.parse(readFileSync(baselinePath, "utf8")).packages ?? {})
-    : {};
-  const packages = { ...previous, ...measured };
+  const packages = measured;
   writeFileSync(
     baselinePath,
     `${JSON.stringify(

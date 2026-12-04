@@ -558,6 +558,7 @@ export function createPluginRegistry(
           readonly label?: string;
           readonly priority: number;
           readonly order: number;
+          readonly pluginName?: string;
           readonly items: ContextMenuItemSpec[];
         }
       >();
@@ -605,6 +606,7 @@ export function createPluginRegistry(
               ...(group.label !== undefined ? { label: group.label } : {}),
               priority: group.priority ?? 0,
               order: groupOrder,
+              pluginName: entry.pluginName,
               items: [...items],
             });
             groupOrder += 1;

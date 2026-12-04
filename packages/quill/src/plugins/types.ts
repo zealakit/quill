@@ -106,7 +106,7 @@ export type NodeViewContext = {
 export type NodeViewInstance = {
   readonly dom: HTMLElement;
   readonly contentDOM?: HTMLElement | null;
-  readonly update?: (node: QuillNode) => boolean;
+  readonly update?: (node: QuillNode, context?: NodeViewContext) => boolean;
   readonly destroy?: () => void;
 };
 
@@ -245,6 +245,7 @@ export type ContextMenuItemSpec =
       readonly active?: boolean;
       readonly disabled?: boolean;
       readonly danger?: boolean;
+      readonly swatch?: string;
       readonly run?: (ctx: ContextMenuActionContext) => boolean | void;
     }
   | {
@@ -284,6 +285,7 @@ export type ContextMenuGroupSpec = {
   readonly id: string;
   readonly label?: string;
   readonly priority?: number;
+  readonly pluginName?: string;
   readonly items: readonly ContextMenuItemSpec[];
 };
 

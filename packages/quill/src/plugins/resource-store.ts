@@ -74,14 +74,42 @@ export type ResourceStoreManager = {
   ): Promise<ResourceStoreUploadResult>;
 };
 
-const FORBIDDEN_SECRET_KEYS = [
-  "secretAccessKey",
-  "accessKeyId",
-  "connectionString",
-  "sasToken",
-  "privateKey",
-  "apiSecret",
-] as const;
+const FORBIDDEN_SECRET_KEYS_NORMALIZED: ReadonlySet<string> = new Set([
+  "secretaccesskey",
+  "accesskeyid",
+  "connectionstring",
+  "sastoken",
+  "privatekey",
+  "apisecret",
+  "sessiontoken",
+  "accountkey",
+  "sharedaccesssignature",
+  "clientsecret",
+  "apikey",
+  "password",
+]);
+
+const FORBIDDEN_HEADER_KEYS: ReadonlySet<string> = new Set([
+  "authorization",
+  "x-api-key",
+  "x-amz-security-token",
+  "ocp-apim-subscription-key",
+]);
+
+const FORBIDDEN_QUERY_PARAMS: ReadonlySet<string> = new Set([
+  "sig",
+  "x-amz-signature",
+  "x-amz-credential",
+  "x-amz-security-token",
+  "token",
+  "apikey",
+  "api_key",
+  "access_token",
+]);
+
+function normalizeSecretKey(key: string): string {
+  return key.toLowerCase().replace(/[_-]/g, "");
+}
 
 function assertSafeStoreUrl(url: string, fieldName: string): string {
   const result = sanitizeUrl(url, {
@@ -98,7 +126,62 @@ function assertSafeStoreUrl(url: string, fieldName: string): string {
       `Refusing non-HTTP(S) ${fieldName}: scheme is not allowed for store endpoints.`,
     );
   }
+  try {
+    const parsed = new URL(result.url, "https://quill.local");
+    if (parsed.username !== "" || parsed.password !== "") {
+      throw new Error(
+        `Refusing URL userinfo credentials in ${fieldName}; use a presigned or backend relay endpoint instead.`,
+      );
+    }
+    for (const paramKey of parsed.searchParams.keys()) {
+      if (FORBIDDEN_QUERY_PARAMS.has(paramKey.toLowerCase())) {
+        throw new Error(
+          `Refusing signed/secret query parameter "${paramKey}" in ${fieldName}; fetch short-lived presigned URLs at upload time instead.`,
+        );
+      }
+    }
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("Refusing ")) {
+      throw error;
+    }
+  }
   return result.url;
+}
+
+function scanObjectForSecrets(
+  value: unknown,
+  seen: Set<object>,
+  depth = 0,
+): void {
+  if (depth > 16 || value === null || typeof value !== "object") {
+    return;
+  }
+  if (seen.has(value)) {
+    return;
+  }
+  seen.add(value);
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      scanObjectForSecrets(item, seen, depth + 1);
+    }
+    return;
+  }
+  const record = value as Readonly<Record<string, unknown>>;
+  for (const key of Object.keys(record)) {
+    const entry = record[key];
+    if (
+      FORBIDDEN_SECRET_KEYS_NORMALIZED.has(normalizeSecretKey(key)) &&
+      entry !== undefined &&
+      entry !== ""
+    ) {
+      throw new Error(
+        `Refusing raw credential field "${key}" in client ResourceStoreConfig; use a presigned or backend relay endpoint instead.`,
+      );
+    }
+    if (typeof entry === "object" && entry !== null) {
+      scanObjectForSecrets(entry, seen, depth + 1);
+    }
+  }
 }
 
 /**
@@ -109,15 +192,30 @@ export function assertSafeResourceStoreConfig(
   config: ResourceStoreConfig,
 ): void {
   const raw = config as Readonly<Record<string, unknown>>;
-  for (const key of FORBIDDEN_SECRET_KEYS) {
-    if (Object.hasOwn(raw, key) && raw[key] !== undefined && raw[key] !== "") {
-      throw new Error(
-        `Refusing raw credential field "${key}" in client ResourceStoreConfig; use a presigned or backend relay endpoint instead.`,
-      );
+  scanObjectForSecrets(raw, new Set());
+  if (config.headers !== undefined) {
+    for (const [headerName, headerValue] of Object.entries(config.headers)) {
+      if (
+        FORBIDDEN_HEADER_KEYS.has(headerName.trim().toLowerCase()) &&
+        typeof headerValue === "string" &&
+        headerValue.trim() !== ""
+      ) {
+        throw new Error(
+          `Refusing credential header "${headerName}" in client ResourceStoreConfig; use a presigned or backend relay endpoint instead.`,
+        );
+      }
     }
   }
-  if (typeof config.endpoint === "string" && config.endpoint !== "") {
-    assertSafeStoreUrl(config.endpoint, "endpoint");
+  for (const field of [
+    "endpoint",
+    "presignEndpoint",
+    "uploadEndpoint",
+    "pingEndpoint",
+  ] as const) {
+    const candidate = raw[field];
+    if (typeof candidate === "string" && candidate !== "") {
+      assertSafeStoreUrl(candidate, field);
+    }
   }
 }
 

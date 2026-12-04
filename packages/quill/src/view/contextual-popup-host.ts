@@ -15,6 +15,7 @@ import type { CommandBus } from "../commands/types.js";
 import { findNodeById } from "../model/node.js";
 import {
   activeMarksAtPoint,
+  collectBlockPositions,
   pointToPos,
   posToPoint,
 } from "../model/position.js";
@@ -100,20 +101,32 @@ function collectRangeMarkTypes(
   const a = pointToPos(state.doc, state.selection.anchor, registry.schema);
   const b = pointToPos(state.doc, state.selection.focus, registry.schema);
   const from = Math.min(a, b);
+  const to = Math.max(a, b);
   const startPoint = posToPoint(state.doc, from, registry.schema);
-  const block = findNodeById(state.doc, startPoint.blockId);
-  if (block === null) {
-    return [];
-  }
   const types = new Set<string>(
     activeMarksAtPoint(state.doc, startPoint, registry.schema).map(
       (mark) => mark.type,
     ),
   );
-  for (const child of block.content) {
-    if (child.type === "text" && child.marks !== undefined) {
-      for (const mark of child.marks) {
-        types.add(mark.type);
+  for (const entry of collectBlockPositions(state.doc, registry.schema)) {
+    const blockStart = entry.start;
+    const blockEnd = entry.end;
+    if (blockEnd <= from || blockStart >= to) {
+      continue;
+    }
+    let cursor = blockStart;
+    for (const child of entry.block.content) {
+      const len = child.type === "text" ? (child.text?.length ?? 0) : 1;
+      const childStart = cursor;
+      const childEnd = cursor + len;
+      cursor = childEnd;
+      if (childEnd <= from || childStart >= to) {
+        continue;
+      }
+      if (child.type === "text" && child.marks !== undefined) {
+        for (const mark of child.marks) {
+          types.add(mark.type);
+        }
       }
     }
   }
@@ -178,16 +191,21 @@ export function mountContextualPopupHost(
     target: ContextMenuTarget,
   ): string => {
     const sel = state.selection;
+    const cellSuffix =
+      typeof target.meta?.["rowId"] === "string" ||
+      typeof target.meta?.["columnId"] === "string"
+        ? `:${String(target.meta?.["rowId"] ?? "")}:${String(target.meta?.["columnId"] ?? "")}`
+        : "";
     if (sel.kind === "text") {
       return `text:${sel.anchor.blockId}:${sel.anchor.offset}:${sel.focus.blockId}:${sel.focus.offset}`;
     }
     if (sel.kind === "node") {
-      return `node:${sel.nodeId}`;
+      return `node:${sel.nodeId}${cellSuffix}`;
     }
     if (sel.kind === "cell") {
       return `cell:${sel.tableId}:${sel.anchorCellId}:${sel.focusCellId}`;
     }
-    return `${target.kind}:${target.nodeId ?? ""}`;
+    return `${target.kind}:${target.nodeId ?? ""}${cellSuffix}`;
   };
 
   const closeSubmenu = (): void => {
@@ -254,6 +272,7 @@ export function mountContextualPopupHost(
   const actionContextFor = (
     target: ContextMenuTarget,
     anchorEl?: HTMLElement,
+    pluginName?: string,
   ): ContextMenuActionContext => ({
     state: getState(),
     schema: registry.schema,
@@ -261,11 +280,13 @@ export function mountContextualPopupHost(
     commands: registry.commands,
     runCommand: (name, args) => commands.run(name, args),
     storage:
-      target.nodeType !== undefined
-        ? registry.storageFor(target.nodeType)
-        : target.embedKind !== undefined
-          ? registry.storageFor(target.embedKind)
-          : {},
+      pluginName !== undefined
+        ? registry.storageFor(pluginName)
+        : target.nodeType !== undefined
+          ? registry.storageFor(target.nodeType)
+          : target.embedKind !== undefined
+            ? registry.storageFor(target.embedKind)
+            : {},
     ...(anchorEl !== undefined ? { anchor: anchorEl } : {}),
   });
 
@@ -277,13 +298,13 @@ export function mountContextualPopupHost(
     target: ContextMenuTarget,
     anchorEl: HTMLElement,
     fromBubble: boolean,
+    pluginName?: string,
   ): void => {
     if (item.disabled === true) {
       return;
     }
     if (item.kind === "popover-trigger") {
-      closeAll();
-      const ctx = actionContextFor(target, anchorEl);
+      const ctx = actionContextFor(target, anchorEl, pluginName);
       item.openPopover({
         ...ctx,
         anchor: anchorEl,
@@ -291,11 +312,12 @@ export function mountContextualPopupHost(
           focusRoot();
         },
       });
+      closeAll();
       return;
     }
     const keepOpen = item.kind === "toggle" && item.keepOpen === true;
     const isBubbleSession = fromBubble || activeMode === "bubble";
-    const ctx = actionContextFor(target, anchorEl);
+    const ctx = actionContextFor(target, anchorEl, pluginName);
     if (item.run !== undefined) {
       item.run(ctx);
     } else if (item.command !== undefined) {
@@ -398,7 +420,22 @@ export function mountContextualPopupHost(
         btn.addEventListener("pointerdown", (e) => e.preventDefault());
         btn.addEventListener("mousedown", (e) => e.preventDefault());
 
-        if (item.icon !== undefined) {
+        if (item.kind === "action" && item.swatch !== undefined) {
+          const swatch = doc.createElement("span");
+          swatch.className = "quill-context-menu-swatch";
+          swatch.setAttribute("aria-hidden", "true");
+          swatch.style.setProperty("display", "inline-block");
+          swatch.style.setProperty("width", "12px");
+          swatch.style.setProperty("height", "12px");
+          swatch.style.setProperty("border-radius", "3px");
+          swatch.style.setProperty(
+            "border",
+            "1px solid rgba(148, 163, 184, 0.5)",
+          );
+          swatch.style.setProperty("background-color", item.swatch);
+          swatch.style.setProperty("flex-shrink", "0");
+          btn.appendChild(swatch);
+        } else if (item.icon !== undefined) {
           const svg = createToolbarIconElement(doc, item.icon);
           if (svg !== null) {
             btn.appendChild(svg);
@@ -452,7 +489,15 @@ export function mountContextualPopupHost(
             subPanel.style.setProperty("z-index", "1010");
             renderMenuList(
               subPanel,
-              [{ id: `${item.id}-sub`, items: item.items }],
+              [
+                {
+                  id: `${item.id}-sub`,
+                  ...(group.pluginName !== undefined
+                    ? { pluginName: group.pluginName }
+                    : {}),
+                  items: item.items,
+                },
+              ],
               target,
               false,
             );
@@ -519,7 +564,7 @@ export function mountContextualPopupHost(
           btn.addEventListener("click", (e) => {
             e.preventDefault();
             e.stopPropagation();
-            executeItem(item, target, btn, isBubble);
+            executeItem(item, target, btn, isBubble, group.pluginName);
           });
         }
 

@@ -235,7 +235,7 @@
   role="toolbar"
   aria-label={label}
   data-quill-ui="true"
-  data-quill-bubble=""
+  data-quill-bubble="true"
   data-trigger-mode={triggerMode}
   data-open={visible ? "" : undefined}
   hidden={!visible}

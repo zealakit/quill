@@ -129,6 +129,8 @@ command snapshot, and prevents `pointerdown` so the editor selection survives th
 
 ```ts
 const cleanup = attachQuillBubble(bubble, editor, { triggerMode: "bubble" });
+// Pass `popupMode: false` to `createQuillEditor` when mounting `attachQuillBubble` to avoid double bubbles.
+// Core contextual popups also support `ContextualPopupConfig` per target (`{ text, node, embed }`).
 ```
 
 The element becomes a floating `role="toolbar"` anchored to a non-collapsed text selection (or the pointer when `triggerMode: "contextmenu"`),
@@ -165,8 +167,8 @@ const stopSelection = editor.subscribeSelector((state) => state.selection, rende
 
 ## Resize
 
-`image({ resizable: true })` and `table({ resizable: true })` add body-mounted resize overlays
-with keyboard support; use `image.resize` / `table.setColumnWidth` for programmatic changes.
+`image({ resizable: true })` and `datagrid()` add body-mounted/inline resize overlays
+with keyboard support; use `image.resize` for programmatic image changes.
 
 ## Popover, dialog, and menu
 
@@ -275,8 +277,8 @@ Two integration rules:
 - **One downcast per node.** The alignment and indent plugins replace the downcast for
   `paragraph` and `heading`. Do not let two plugins downcast the same node; the registry rejects
   the duplicate.
-- **Dependencies are explicit.** `list()` and `table()` require `paragraph()`; `autolink()`
-  requires `link()`; `imageUpload()` requires `image()`.
+- **Dependencies are explicit.** `list()`, `taskList()`, and `slashMenu()` require `paragraph()`; `autolink()`
+  requires `link()`. Also available: `mergeField()`, `taskList()`, `slashMenu()`, `datagrid()`.
 
 Configure a plugin immutably with `.configure()`:
 

@@ -510,7 +510,72 @@ export function createTaskListCommands(): Readonly<
         state.selection.kind === "text" &&
         findEnclosingTaskItem(state.doc, state.selection.focus.blockId) !==
           null,
-      run: (context) => toggleBlock(context),
+      run: (context) => {
+        if (context.state.readOnly || context.state.selection.kind !== "text") {
+          return false;
+        }
+        const enclosed = findEnclosingTaskItem(
+          context.state.doc,
+          context.state.selection.focus.blockId,
+        );
+        if (enclosed === null) {
+          return false;
+        }
+        const { item, list } = enclosed;
+        const findOuter = (
+          node: QuillNode,
+        ): {
+          readonly outerItem: QuillNode;
+          readonly outerList: QuillNode;
+        } | null => {
+          if (node.type === "task_list") {
+            for (const candidateItem of node.content) {
+              if (candidateItem.content.includes(list)) {
+                return { outerItem: candidateItem, outerList: node };
+              }
+            }
+          }
+          for (const child of node.content) {
+            if (child.type === "text") continue;
+            const found = findOuter(child);
+            if (found !== null) return found;
+          }
+          return null;
+        };
+        const outer = findOuter(context.state.doc);
+        if (outer === null) {
+          return toggleBlock(context);
+        }
+        const { outerItem, outerList } = outer;
+        const remainingSubItems = list.content.filter((c) => c !== item);
+        const nextOuterItemContent =
+          remainingSubItems.length > 0
+            ? outerItem.content.map((c) =>
+                c === list ? withContent(list, remainingSubItems) : c,
+              )
+            : outerItem.content.filter((c) => c !== list);
+        const nextOuterItem = withContent(outerItem, nextOuterItemContent);
+        const outerIdx = outerList.content.indexOf(outerItem);
+        if (outerIdx === -1) {
+          return false;
+        }
+        const nextOuterItems = [
+          ...outerList.content.slice(0, outerIdx),
+          nextOuterItem,
+          item,
+          ...outerList.content.slice(outerIdx + 1),
+        ];
+        const nextDoc = replaceNodeInTree(context.state.doc, outerList, [
+          withContent(outerList, nextOuterItems),
+        ]);
+        return context.dispatch(
+          createTransaction()
+            .replaceDoc(nextDoc)
+            .setSelection(context.state.selection)
+            .setMeta({ origin: "command" })
+            .build(),
+        );
+      },
     },
   };
 }

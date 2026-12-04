@@ -7,7 +7,7 @@
 Trình soạn thảo rich text headless, hỗ trợ khả năng truy cập cho TypeScript, React, Vue 3, Svelte 5 và JavaScript thuần. Quill quản lý mô hình tài liệu, lệnh, plugin và bề mặt soạn thảo; bạn toàn quyền quyết định phần giao diện.
 
 - `@zealakit/quill` — lõi không phụ thuộc framework: tài liệu bất biến, schema, transaction, command bus, chuyển đổi HTML/JSON, kiểm tra nguồn HTML (`validateHtmlSource`, `applyHtmlSource`), bộ lọc an toàn, lịch sử, `ResourceStoreManager`, `defineEmbed` và view mà `mount()` gắn vào.
-- `@zealakit/quill-plugin-*` — 22 package độc lập theo cơ chế opt-in: định dạng chữ, tiêu đề, danh sách, liên kết, hình ảnh, video, audio, nhập/xuất PDF, Data Grid, merge field, clipboard, placeholder và nhiều hơn nữa.
+- `@zealakit/quill-plugin-*` — 24 package độc lập theo cơ chế opt-in: định dạng chữ, tiêu đề, danh sách, liên kết, hình ảnh, video, audio, nhập/xuất PDF, Data Grid, merge field, task list, slash menu, clipboard, placeholder và nhiều hơn nữa.
 - `@zealakit/quill-react` — hook, `createReactNodeView` và Base Component (`Quill`, `QuillContent`, `QuillToolbar`, `QuillPluginToolbar`, `QuillBubble`, `QuillPopover`, `QuillDialog`, `QuillMenu`) cho React 18/19 và Next.js SSR.
 - `@zealakit/quill-vue` — composable, `createVueNodeView` và Base Component cho Vue 3.
 - `@zealakit/quill-svelte` — rune reader và Base Component cho Svelte 5.

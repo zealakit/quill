@@ -17,27 +17,37 @@ export type MediaImageRuntime = {
       readonly stripSensitive?: boolean;
       readonly signal?: AbortSignal;
     },
-  ) => Promise<Uint8Array>;
+  ) => Promise<{
+    readonly data: Uint8Array;
+  }>;
   readonly transformImage: (
     input: Uint8Array,
     options?: {
-      readonly width?: number;
-      readonly height?: number;
+      readonly resize?: {
+        readonly width?: number;
+        readonly height?: number;
+      };
       readonly format?: "png" | "jpeg" | "webp" | "avif";
       readonly quality?: number;
       readonly signal?: AbortSignal;
     },
   ) => Promise<{
-    readonly bytes: Uint8Array;
+    readonly data: Uint8Array;
     readonly width: number;
     readonly height: number;
     readonly format: string;
   }>;
   readonly analyzeImage: (
     input: Uint8Array,
-    options?: { readonly thumbhash?: boolean; readonly signal?: AbortSignal },
+    options?: {
+      readonly placeholderKind?: "thumbhash" | "lqip";
+      readonly signal?: AbortSignal;
+    },
   ) => Promise<{
-    readonly thumbhash?: string;
+    readonly placeholder?: {
+      readonly kind?: string;
+      readonly thumbhashBase64?: string;
+    };
     readonly width: number;
     readonly height: number;
   }>;
@@ -102,10 +112,11 @@ export function wrapUploadAdapter(
       let working: Uint8Array = rawBytes;
 
       if (options.stripMetadata !== false) {
-        working = await runtime.stripImageMetadata(working, {
+        const stripped = await runtime.stripImageMetadata(working, {
           stripSensitive: true,
           signal: ctx.signal,
         });
+        working = stripped.data;
       }
 
       let outWidth = probed.width;
@@ -129,16 +140,22 @@ export function wrapUploadAdapter(
           options.maxHeight !== undefined && probed.height > options.maxHeight
             ? options.maxHeight
             : undefined;
+        const resize =
+          nextWidth !== undefined || nextHeight !== undefined
+            ? {
+                ...(nextWidth !== undefined ? { width: nextWidth } : {}),
+                ...(nextHeight !== undefined ? { height: nextHeight } : {}),
+              }
+            : undefined;
         const transformed = await runtime.transformImage(working, {
-          ...(nextWidth !== undefined ? { width: nextWidth } : {}),
-          ...(nextHeight !== undefined ? { height: nextHeight } : {}),
+          ...(resize !== undefined ? { resize } : {}),
           ...(targetFormat !== undefined ? { format: targetFormat } : {}),
           ...(options.quality !== undefined
             ? { quality: options.quality }
             : {}),
           signal: ctx.signal,
         });
-        working = transformed.bytes;
+        working = transformed.data;
         outWidth = transformed.width;
         outHeight = transformed.height;
         outFormat = transformed.format;
@@ -146,12 +163,13 @@ export function wrapUploadAdapter(
 
       if (options.generateThumbHash !== false) {
         const analysis = await runtime.analyzeImage(working, {
-          thumbhash: true,
+          placeholderKind: "thumbhash",
           signal: ctx.signal,
         });
-        if (analysis.thumbhash !== undefined) {
+        const thumbhash = analysis.placeholder?.thumbhashBase64;
+        if (thumbhash !== undefined) {
           options.onPlaceholder?.({
-            thumbhash: analysis.thumbhash,
+            thumbhash,
             width: outWidth,
             height: outHeight,
           });

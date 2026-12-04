@@ -106,16 +106,53 @@ export function mountAudioView(
   handle.setAttribute("aria-label", "Resize audio");
   handle.dataset.quillUi = "true";
   handle.dataset.mediaResizeHandle = "true";
-  handle.hidden = context.getSnapshot().readOnly;
-  doc.body.append(handle);
 
-  const stopPosition = autoUpdate(wrapper, handle, () => {
-    const rect = wrapper.getBoundingClientRect();
-    handle.style.setProperty("position", "fixed");
-    handle.style.setProperty("z-index", "10");
-    handle.style.setProperty("left", `${String(rect.right - 8)}px`);
-    handle.style.setProperty("top", `${String(rect.bottom - 8)}px`);
-  });
+  let stopPosition: (() => void) | null = null;
+  let hasFocus = false;
+  let onFocusOut: (event: FocusEvent) => void = () => {};
+
+  const syncHandleMount = (readOnly: boolean): void => {
+    const shouldMount = hasFocus && !readOnly;
+    if (shouldMount) {
+      if (!handle.isConnected) {
+        doc.body.append(handle);
+        handle.addEventListener("focusout", onFocusOut);
+      }
+      if (stopPosition === null) {
+        stopPosition = autoUpdate(wrapper, handle, () => {
+          const rect = wrapper.getBoundingClientRect();
+          handle.style.setProperty("position", "fixed");
+          handle.style.setProperty("z-index", "10");
+          handle.style.setProperty("left", `${String(rect.right - 8)}px`);
+          handle.style.setProperty("top", `${String(rect.bottom - 8)}px`);
+        });
+      }
+    } else {
+      stopPosition?.();
+      stopPosition = null;
+      handle.removeEventListener("focusout", onFocusOut);
+      handle.remove();
+    }
+  };
+
+  const onFocusIn = (): void => {
+    hasFocus = true;
+    syncHandleMount(context.getSnapshot().readOnly);
+  };
+  onFocusOut = (event: FocusEvent): void => {
+    const related = event.relatedTarget;
+    if (
+      related instanceof Node &&
+      (wrapper.contains(related) || handle.contains(related))
+    ) {
+      return;
+    }
+    hasFocus = false;
+    syncHandleMount(context.getSnapshot().readOnly);
+  };
+  wrapper.addEventListener("focusin", onFocusIn);
+  wrapper.addEventListener("focusout", onFocusOut);
+  syncHandleMount(context.getSnapshot().readOnly);
 
   let startWidth = 320;
   let startHeight = MIN_AUDIO_HEIGHT;
@@ -169,13 +206,17 @@ export function mountAudioView(
 
   const unsub = context.subscribe((snap) => {
     applyAttrs(snap.attrs);
-    handle.hidden = snap.readOnly;
+    syncHandleMount(snap.readOnly);
   });
 
   return () => {
     unsub();
+    wrapper.removeEventListener("focusin", onFocusIn);
+    wrapper.removeEventListener("focusout", onFocusOut);
+    handle.removeEventListener("focusout", onFocusOut);
     drag.destroy();
-    stopPosition();
+    stopPosition?.();
+    stopPosition = null;
     try {
       audio.pause();
     } catch {

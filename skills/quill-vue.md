@@ -43,7 +43,7 @@ onScopeDispose(() => editor.destroy());
 - `useQuillSelection(editor)`: reactive `Readonly<Ref<Selection>>`.
 - `useQuillCommand(editor, name, args?)`: returns `{ run, active, disabled, value }`.
 - `useQuillEditable(editor, enabled?)`: callback ref used internally by `QuillContent`.
-- Base Components: `Quill`, `QuillContent`, `QuillToolbar`, `QuillToolbarGroup`, `QuillToolbarButton`, `QuillToolbarSeparator`, `QuillPopover`, `QuillBubble` (`triggerMode?: "bubble" | "contextmenu"`), `QuillDialog`, `QuillMenu`, `QuillMenuItem`. Core contextual menus follow `editor.setPopupMode("bubble" | "contextmenu")`.
+- Base Components: `Quill`, `QuillContent`, `QuillToolbar`, `QuillToolbarGroup`, `QuillToolbarButton`, `QuillToolbarSeparator`, `QuillPopover`, `QuillBubble` (`triggerMode?: "bubble" | "contextmenu"`), `QuillDialog`, `QuillMenu`, `QuillMenuItem`. Core contextual menus follow `editor.setPopupMode("bubble" | "contextmenu" | false | ContextualPopupConfig)` (pass `popupMode: false` to `createQuillEditor` when mounting `<QuillBubble>` to avoid double bubbles). Opt-in plugins include `mergeField()`, `taskList()`, `slashMenu()`, and `datagrid()`.
 
 ## Domain Embed Plugins (Datagrid, PDF, Media), Resource Store & HTML Source Mode
 

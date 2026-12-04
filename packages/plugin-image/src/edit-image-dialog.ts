@@ -141,6 +141,7 @@ export function resizeImageCropRect(
   handle: ImageCropHandle,
   dxNorm: number,
   dyNorm: number,
+  aspectRatio?: number | null,
 ): ImageCropRect {
   let left = crop.x;
   let top = crop.y;
@@ -159,11 +160,52 @@ export function resizeImageCropRect(
     bottom = Math.max(top + MIN_CROP_SIZE, clamp01(bottom + dyNorm));
   }
 
+  let width = Math.max(MIN_CROP_SIZE, right - left);
+  let height = Math.max(MIN_CROP_SIZE, bottom - top);
+
+  if (
+    aspectRatio !== undefined &&
+    aspectRatio !== null &&
+    Number.isFinite(aspectRatio) &&
+    aspectRatio > 0
+  ) {
+    height = Math.max(MIN_CROP_SIZE, width / aspectRatio);
+    if (handle.includes("n")) {
+      top = bottom - height;
+      if (top < 0) {
+        top = 0;
+        height = Math.max(MIN_CROP_SIZE, bottom);
+        width = Math.max(MIN_CROP_SIZE, height * aspectRatio);
+        left = handle.includes("w") ? right - width : left;
+        right = handle.includes("w") ? right : left + width;
+      }
+    } else {
+      bottom = top + height;
+      if (bottom > 1) {
+        bottom = 1;
+        height = Math.max(MIN_CROP_SIZE, 1 - top);
+        width = Math.max(MIN_CROP_SIZE, height * aspectRatio);
+        left = handle.includes("w") ? right - width : left;
+        right = handle.includes("w") ? right : left + width;
+      }
+    }
+    if (left < 0) {
+      left = 0;
+      width = Math.max(MIN_CROP_SIZE, right);
+      height = Math.max(MIN_CROP_SIZE, width / aspectRatio);
+    }
+    if (right > 1) {
+      right = 1;
+      width = Math.max(MIN_CROP_SIZE, 1 - left);
+      height = Math.max(MIN_CROP_SIZE, width / aspectRatio);
+    }
+  }
+
   return {
     x: left,
     y: top,
-    width: Math.max(MIN_CROP_SIZE, right - left),
-    height: Math.max(MIN_CROP_SIZE, bottom - top),
+    width,
+    height,
   };
 }
 
@@ -399,8 +441,64 @@ export function openEditImageDialog(
     aspectSelect.append(opt);
   }
 
+  const getOrientedDimensions = (): {
+    readonly width: number;
+    readonly height: number;
+    readonly natW: number;
+    readonly natH: number;
+  } => {
+    const natW =
+      previewImg.naturalWidth > 0
+        ? previewImg.naturalWidth
+        : (options.width ?? 320);
+    const natH =
+      previewImg.naturalHeight > 0
+        ? previewImg.naturalHeight
+        : (options.height ?? 200);
+    const rotated = state.rotation === 90 || state.rotation === 270;
+    return {
+      width: rotated ? natH : natW,
+      height: rotated ? natW : natH,
+      natW,
+      natH,
+    };
+  };
+
   const syncView = (): void => {
+    const dims = getOrientedDimensions();
+    const rotated = state.rotation === 90 || state.rotation === 270;
+    if (rotated && dims.natW > 0 && dims.natH > 0) {
+      const scale = Math.min(340 / dims.height, 480 / dims.width, 1);
+      const boxW = Math.max(1, Math.round(dims.width * scale));
+      const boxH = Math.max(1, Math.round(dims.height * scale));
+      frame.style.setProperty("width", `${String(boxW)}px`);
+      frame.style.setProperty("height", `${String(boxH)}px`);
+      previewImg.style.setProperty("position", "absolute");
+      previewImg.style.setProperty("left", "50%");
+      previewImg.style.setProperty("top", "50%");
+      previewImg.style.setProperty(
+        "width",
+        `${String(Math.max(1, Math.round(dims.natW * scale)))}px`,
+      );
+      previewImg.style.setProperty(
+        "height",
+        `${String(Math.max(1, Math.round(dims.natH * scale)))}px`,
+      );
+      previewImg.style.setProperty("max-width", "none");
+      previewImg.style.setProperty("max-height", "none");
+    } else {
+      frame.style.removeProperty("width");
+      frame.style.removeProperty("height");
+      previewImg.style.removeProperty("position");
+      previewImg.style.removeProperty("left");
+      previewImg.style.removeProperty("top");
+      previewImg.style.removeProperty("width");
+      previewImg.style.removeProperty("height");
+      previewImg.style.setProperty("max-width", "100%");
+      previewImg.style.setProperty("max-height", "340px");
+    }
     const transforms = [
+      ...(rotated ? ["translate(-50%, -50%)"] : []),
       `rotate(${String(state.rotation)}deg)`,
       `scaleX(${state.flipH ? "-1" : "1"})`,
       `scaleY(${state.flipV ? "-1" : "1"})`,
@@ -484,8 +582,21 @@ export function openEditImageDialog(
       const onMove = (moveEvent: PointerEvent): void => {
         const dx = (moveEvent.clientX - startX) / frameW;
         const dy = (moveEvent.clientY - startY) / frameH;
+        const targetRatio =
+          state.aspect === "1:1"
+            ? 1
+            : state.aspect === "4:3"
+              ? 4 / 3
+              : state.aspect === "16:9"
+                ? 16 / 9
+                : null;
+        const dims = getOrientedDimensions();
+        const normAspect =
+          targetRatio !== null && dims.width > 0 && dims.height > 0
+            ? targetRatio * (dims.height / dims.width)
+            : targetRatio;
         state = Object.assign({}, state, {
-          crop: resizeImageCropRect(initialCrop, handle, dx, dy),
+          crop: resizeImageCropRect(initialCrop, handle, dx, dy, normAspect),
         });
         syncView();
       };

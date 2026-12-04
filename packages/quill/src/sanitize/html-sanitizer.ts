@@ -11,7 +11,7 @@ import type {
   SanitizePolicyOptions,
   SanitizeResult,
 } from "./types.js";
-import { sanitizeUrl } from "./url.js";
+import { sanitizeSrcset, sanitizeUrl } from "./url.js";
 
 /**
  * Tags whose entire subtree is dropped, no matter what a plugin allows. Each
@@ -205,6 +205,17 @@ function sanitizeAttrs(
       }
       continue;
     }
+    if (name === "srcset") {
+      const sanitizedSrcset = sanitizeSrcset(value, {
+        allowDataImage: policy.allowDataImage && tag === "img",
+      });
+      if (sanitizedSrcset === null) {
+        removed.push(`<${tag} ${name}>`);
+        continue;
+      }
+      attrs[name] = sanitizedSrcset;
+      continue;
+    }
     if (URL_ATTRS.has(name)) {
       const result = sanitizeUrl(value, {
         allowDataImage:
@@ -244,6 +255,7 @@ export function sanitizeHtmlTree(
   function sanitizeNodes(
     input: readonly HtmlNode[],
     depth: number,
+    parentTag?: string,
   ): HtmlNode[] {
     const output: HtmlNode[] = [];
     for (const node of input) {
@@ -252,7 +264,12 @@ export function sanitizeHtmlTree(
         continue;
       }
       const tag = normalizeName(node.tag);
-      if (FORBIDDEN_TAGS.has(tag)) {
+      const isAllowedTaskCheckbox =
+        tag === "input" &&
+        parentTag === "li" &&
+        policy.allowedTags.has("input") &&
+        (node.attrs["type"] ?? "").trim().toLowerCase() === "checkbox";
+      if (FORBIDDEN_TAGS.has(tag) && !isAllowedTaskCheckbox) {
         removed.push(`<${tag}>`);
         continue;
       }
@@ -260,7 +277,7 @@ export function sanitizeHtmlTree(
         removed.push(`<${tag}> depth-limit`);
         continue;
       }
-      const children = sanitizeNodes(node.children, depth + 1);
+      const children = sanitizeNodes(node.children, depth + 1, tag);
       if (!policy.allowedTags.has(tag)) {
         removed.push(`<${tag}> unwrapped`);
         output.push(...children);

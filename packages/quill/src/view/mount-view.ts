@@ -22,6 +22,7 @@ import {
 import {
   activeMarksAtPoint,
   collectBlockPositions,
+  isTextBlock,
   nextGraphemeOffset,
   pointToPos,
   posToPoint,
@@ -780,7 +781,7 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
       createTransaction()
         .replace(from, to, [])
         .setSelection({ kind: "text", anchor: point, focus: point })
-        .setMeta({ origin: "input" })
+        .setMeta({ origin: "input", mergeWithPrevious: true })
         .build(),
     );
   };
@@ -830,14 +831,97 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
     return index === -1 ? null : (positions[index + 1]?.block.id ?? null);
   };
 
+  const findInlineAtomParent = (
+    node: QuillNode,
+    targetId: NodeId,
+  ): { readonly block: QuillNode; readonly offset: number } | null => {
+    if (node.type === "text") {
+      return null;
+    }
+    if (isTextBlock(node, registry.schema)) {
+      let offset = 0;
+      for (const child of node.content) {
+        if (child.id === targetId) {
+          return { block: node, offset };
+        }
+        offset += child.type === "text" ? (child.text?.length ?? 0) : 1;
+      }
+      return null;
+    }
+    for (const child of node.content) {
+      const found = findInlineAtomParent(child, targetId);
+      if (found !== null) {
+        return found;
+      }
+    }
+    return null;
+  };
+
   const navigateFromNodeSelection = (
     state: EditorState,
-    key: "ArrowUp" | "ArrowDown" | "Enter",
+    key: "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight" | "Enter",
   ): boolean => {
     if (state.selection.kind !== "node") {
       return false;
     }
     const targetId = state.selection.nodeId;
+    const inlineParent = findInlineAtomParent(state.doc, targetId);
+    if (inlineParent !== null && inlineParent.block.id !== undefined) {
+      const parentId = inlineParent.block.id;
+      if (key === "ArrowLeft") {
+        return editor.dispatch(
+          createTransaction()
+            .setSelection(
+              caretAt({ blockId: parentId, offset: inlineParent.offset }),
+            )
+            .setMeta({ origin: "api", addToHistory: false })
+            .build(),
+        );
+      }
+      if (key === "ArrowRight") {
+        return editor.dispatch(
+          createTransaction()
+            .setSelection(
+              caretAt({ blockId: parentId, offset: inlineParent.offset + 1 }),
+            )
+            .setMeta({ origin: "api", addToHistory: false })
+            .build(),
+        );
+      }
+      if (key === "Enter") {
+        const splitPos = pointToPos(
+          state.doc,
+          { blockId: parentId, offset: inlineParent.offset + 1 },
+          registry.schema,
+        );
+        const secondId = blockNextId();
+        return editor.dispatch(
+          createTransaction()
+            .split(splitPos, { secondId })
+            .setSelection(caretAt({ blockId: secondId, offset: 0 }))
+            .setMeta({ origin: "input" })
+            .build(),
+        );
+      }
+      const positions = collectBlockPositions(state.doc, registry.schema);
+      const blockIdx = positions.findIndex(
+        (candidate) => candidate.block.id === parentId,
+      );
+      if (blockIdx === -1) {
+        return false;
+      }
+      const neighbor =
+        key === "ArrowDown" ? positions[blockIdx + 1] : positions[blockIdx - 1];
+      if (neighbor?.block.id === undefined) {
+        return false;
+      }
+      return editor.dispatch(
+        createTransaction()
+          .setSelection(caretAt({ blockId: neighbor.block.id, offset: 0 }))
+          .setMeta({ origin: "api", addToHistory: false })
+          .build(),
+      );
+    }
     const topIndex = state.doc.content.findIndex(
       (child) => child.id === targetId,
     );
@@ -942,6 +1026,26 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
     }
     if (state.selection.kind === "node") {
       const targetId = state.selection.nodeId;
+      const inlineParent = findInlineAtomParent(state.doc, targetId);
+      if (inlineParent !== null && inlineParent.block.id !== undefined) {
+        const startPos = pointToPos(
+          state.doc,
+          { blockId: inlineParent.block.id, offset: inlineParent.offset },
+          registry.schema,
+        );
+        return editor.dispatch(
+          createTransaction()
+            .replace(startPos, startPos + 1, [])
+            .setSelection(
+              caretAt({
+                blockId: inlineParent.block.id,
+                offset: inlineParent.offset,
+              }),
+            )
+            .setMeta({ origin: "input" })
+            .build(),
+        );
+      }
       const stripped = replaceChildInTree(state.doc, targetId, []);
       if (stripped === state.doc) {
         return false;
@@ -1265,6 +1369,42 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
       const selectedNode = findNodeById(state.doc, state.selection.nodeId);
       if (selectedNode !== null) {
         input.preventDefault();
+        const inlineParent = findInlineAtomParent(
+          state.doc,
+          state.selection.nodeId,
+        );
+        if (inlineParent !== null && inlineParent.block.id !== undefined) {
+          const parentId = inlineParent.block.id;
+          const afterPos = pointToPos(
+            state.doc,
+            { blockId: parentId, offset: inlineParent.offset + 1 },
+            registry.schema,
+          );
+          if (text === "") {
+            const secondId = blockNextId();
+            editor.dispatch(
+              createTransaction()
+                .split(afterPos, { secondId })
+                .setSelection(caretAt({ blockId: secondId, offset: 0 }))
+                .setMeta({ origin: "input" })
+                .build(),
+            );
+          } else {
+            editor.dispatch(
+              createTransaction()
+                .replace(afterPos, afterPos, [createTextNode(text)])
+                .setSelection(
+                  caretAt({
+                    blockId: parentId,
+                    offset: inlineParent.offset + 1 + text.length,
+                  }),
+                )
+                .setMeta({ origin: "input" })
+                .build(),
+            );
+          }
+          return;
+        }
         const paraId = blockNextId();
         const inline = text === "" ? [] : [createTextNode(text)];
         const newPara =
@@ -1527,6 +1667,8 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
     if (
       (event.key === "ArrowUp" ||
         event.key === "ArrowDown" ||
+        event.key === "ArrowLeft" ||
+        event.key === "ArrowRight" ||
         event.key === "Enter") &&
       !event.ctrlKey &&
       !event.metaKey &&

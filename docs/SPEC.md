@@ -9,10 +9,10 @@
 | Layer | Packages | Runtime Rules |
 | :--- | :--- | :--- |
 | **Core** | `@zealakit/quill` (`packages/quill`) | Zero runtime `"dependencies"`; peer `@zealakit/ui-engine: ^1.0.0-beta.1`. DOM-free domains: `model/`, `commands/`, `plugins/`, `convert/`, `sanitize/`, `history/`. Browser-only: `view/` and private `dom/` (unexported, enforced by `check:domains` & `check:dom-private`). |
-| **Opt-In Plugins** | 22 packages *(expanding to 24 with `plugin-task-list` & `plugin-slash-menu`)* (`packages/plugin-*`) | Each package is `sideEffects: false`, peers `@zealakit/quill: ^1.0.0-beta.1`. Domain bridges peer headless cores only: `@zealakit/datagrid`, `@zealakit/pdf`, `@zealakit/media-{image,video,audio}`, and `@zealakit/ui-engine`. |
+| **Opt-In Plugins** | 24 packages (`packages/plugin-*`, including `plugin-task-list` & `plugin-slash-menu`) | Each package is `sideEffects: false`, peers `@zealakit/quill: ^1.0.0-beta.1`. Domain bridges peer headless cores only: `@zealakit/datagrid`, `@zealakit/pdf`, `@zealakit/media-{image,video,audio}`, and `@zealakit/ui-engine`. |
 | **Framework Adapters** | `@zealakit/quill-{react,vue,svelte,vanilla}` | Thin reactive/imperative wrappers over `@zealakit/quill` and exact `@zealakit/ui-engine: 1.0.0-beta.1` (for `/internal` lock/region helpers without leaking `/internal` types in `.d.ts`, enforced by `check:internal-leak`). |
-| **Conformance** | `@zealakit/quill-conformance` (private) | Shared DOM-driven parity suite (`[QL-CONF-1]`–`[QL-CONF-13]`, expanding to `[QL-CONF-14]`) run by all 4 adapter test suites. |
-| **Examples** | `examples/{react,markdown,nextjs,vue,svelte,vanilla}` *(expanding to add `examples/onenote`)* | 6 runnable applications *(7 with `examples/onenote`)* verifying bundler, SSR, Markdown sync, OneNote-style workspace, and full-feature integration. |
+| **Conformance** | `@zealakit/quill-conformance` (private) | Shared DOM-driven parity suite (`[QL-CONF-1]`–`[QL-CONF-15]`) run by all 4 adapter test suites. |
+| **Examples** | `examples/{react,markdown,nextjs,vue,svelte,vanilla,onenote}` | 7 runnable applications verifying bundler, SSR, Markdown sync, OneNote-style workspace, and full-feature integration. |
 
 ---
 
@@ -109,7 +109,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | `@zealakit/quill-plugin-paragraph` | Nodes: `paragraph`, `hard_break` | `paragraph.set`, `hardBreak.insert`, `selection.selectAll` | `paragraph` | `Mod-a`, `Shift-Enter`. `setup()` registers an `onTransaction` append hook enforcing the **trailing editable `paragraph` invariant**. |
 | `@zealakit/quill-plugin-heading` | Node: `heading` (`level: 1..6`) | `heading.set`, `heading.toggle` | `heading-1`..`heading-6` | `Mod-Alt-1..6`, `Mod-Alt-0` (`paragraph.set`); input rule `/^(#{1,6})\s$/`. |
-| `@zealakit/quill-plugin-basic-styles` | Marks: `bold`, `italic`, `underline`, `strike`, `code` | `bold.toggle`, `italic.toggle`, `underline.toggle`, `strike.toggle`, `code.toggle` | `bold`, `italic`, `underline`, `strike`, `code` | `Mod-b`, `Mod-i`, `Mod-u`, `Mod-Shift-s`, `Mod-e`; configurable `enabledMarks`. |
+| `@zealakit/quill-plugin-basic-styles` | Marks: `bold`, `italic`, `underline`, `strike`, `code` | `bold.toggle`, `italic.toggle`, `underline.toggle`, `strike.toggle`, `code.toggle` | `bold`, `italic`, `underline`, `strike`, `code` | `Mod-b`, `Mod-i`, `Mod-u`, `Mod-Shift-x`, `Mod-e`; configurable `enabledMarks`. |
 | `@zealakit/quill-plugin-font` | Marks: `color`, `background` | `font.setColor`, `font.unsetColor`, `font.setBackground`, `font.unsetBackground` | `text-color`, `highlight` | Validates colors via `normalizeCssColor`; downcasts `<span style="color: …">` and `<mark style="background-color: …">`. |
 | `@zealakit/quill-plugin-remove-format` | — | `removeFormat.clear` | `remove-format` | Clears `REMOVABLE_MARKS` (`bold`, `italic`, `underline`, `strike`, `code`, `color`, `background`); preserves `link` marks; optional `includeBlocks`. |
 | `@zealakit/quill-plugin-link` | Mark: `link` (`href`, `target`, `rel`) | `link.set`, `link.unset`, `link.toggle`, `link.openPopover` | `link`, `unlink` | `Mod-k`; URL sanitization via `sanitizeUrl`; enforces `noopener noreferrer`. |
@@ -148,7 +148,7 @@ Shipped in commit `96c8e10` and compliant with `Q-B7` / `X36` / `NS8`:
    - CSS colors validate against safe CSS allow-lists and invalid/orphaned cell keys are pruned.
 2. **Bridge Operations (`packages/plugin-datagrid/src/grid-bridge.ts`):**
    - Provides `insertRowBefore`, `insertRowAfter`, `deleteRow`, `insertColumnBefore`, `insertColumnAfter`, `deleteColumn`, `toggleHeaderRow`, `toggleHeaderColumn`, `updateTableStyle`, and `updateCellStyle` committing validated `DatagridEmbedAttrs` patches through `EmbedContext.update(patch)` as single undoable Quill transactions.
-3. **Properties Popovers (`packages/plugin-datagrid/src/grid-properties-popover.ts`) & Trigger Unification (`grid-toolbar.ts`):**
+3. **Properties Popovers (`packages/plugin-datagrid/src/grid-properties-popover.ts`) & Trigger Unification:**
    - `grid-properties-popover.ts` renders **`Grid/Table properties`** and **`Cell properties`** popovers directly on `@zealakit/ui-engine` (`createLayer`, `createFocusScope`, `@zealakit/ui-engine/position`).
    - Under `§4.3`, `plugin-datagrid` delegates contextual actions (`Column`, `Row`, `Grid/Table properties`, `Cell properties`, `Delete grid`) through the shared dual-mode contextual UI so they operate identically in `'bubble'` or `'contextmenu'` mode.
 
@@ -158,7 +158,7 @@ Shipped in commit `96c8e10` and compliant with `Q-B7` / `X36` / `NS8`:
 
 | Area | Files Migrated / Removed | Status |
 | :--- | :--- | :--- |
-| **Package & Size Baseline** | `packages/plugin-table/**` removed; `size-baseline.json` updated via `pnpm size:baseline` (26 entries). | Done |
+| **Package & Size Baseline** | `packages/plugin-table/**` removed; `size-baseline.json` updated via `pnpm size:baseline` (29 published entries). | Done |
 | **Core & Adapter Tests** | `packages/quill/tests/view/table-keymap.test.ts` (uses local mock table plugin), `packages/react/tests/toolbar-icons.test.ts` (uses `plugin-datagrid`; `"table"` icon key preserved in `DEFAULT_TOOLBAR_ICONS`). | Done |
 | **Conformance** | `packages/conformance/package.json`, `packages/conformance/src/index.ts` (`[QL-CONF-7]` & `[QL-CONF-12]` use `plugin-datagrid`). | Done |
 | **Examples** | `examples/react`, `examples/markdown` (GFM pipe table ↔ `datagrid` round-trip), `examples/vanilla` migrated to `plugin-datagrid`. | Done |
@@ -210,7 +210,7 @@ All contextual floating popups in `@zealakit/quill` and its plugins/adapters/exa
    | `plugin-link` | `text` | `text-link`: `Add link` / `Edit link` (`popover-trigger`), `Open link` (when selection has safe `link` mark), `Remove link`. |
    | `plugin-remove-format` | `text` | `text-clear`: `Remove format` (`removeFormat.clear`). |
    | `plugin-clipboard` | `text`, `node`, `embed` | `clipboard`: `Cut` (`clipboard.cut`), `Copy` (`clipboard.copy`), `Paste` (`clipboard.paste`), `Paste as plain text` (`clipboard.pastePlain`) via `@zealakit/ui-engine/clipboard`. |
-   | `plugin-datagrid` | `embed: "datagrid"` | `datagrid-structure` & `datagrid-props`: `Column` submenu (`Header column` switch, `Insert column left`, `Insert column right`, `Delete column`, `Select column`), `Row` submenu (`Header row` switch, `Insert row above`, `Insert row below`, `Delete row`, `Select row`), `Grid/Table properties` popover, `Cell properties` popover, `Delete grid` (omitting unsupported cell merge/split). Replaces standalone click-to-open toolbar in `grid-toolbar.ts`. |
+   | `plugin-datagrid` | `embed: "datagrid"` | `datagrid-structure` & `datagrid-props`: `Column` submenu (`Header column` switch, `Insert column left`, `Insert column right`, `Delete column`, `Select column`), `Row` submenu (`Header row` switch, `Insert row above`, `Insert row below`, `Delete row`, `Select row`), `Grid/Table properties` popover, `Cell properties` popover, `Delete grid` (omitting unsupported cell merge/split). |
    | `plugin-image` | `node: "image"` | `image-layout` & `image-actions`: `Inline`, `Wrap left`, `Wrap right`, `Break` (`image.setLayout`), `Edit image` (crop/transform modal trigger), `Remove image`. Layouts stay off main toolbar. |
    | `plugin-video` | `embed/node: "video"` | `media-layout` & `media-actions`: `Inline`, `Wrap left`, `Wrap right`, `Break` (`media.setVideoLayout`), `Remove video`. |
    | `plugin-audio` | `embed/node: "audio"` | `media-layout` & `media-actions`: `Inline`, `Wrap left`, `Wrap right`, `Break` (`media.setAudioLayout`), `Remove audio`. |
@@ -310,7 +310,7 @@ All 4 adapters pin `@zealakit/ui-engine` at `1.0.0-beta.1`, build DOM/VDOM with 
 
 | Gate | Command | Scope |
 | :--- | :--- | :--- |
-| **Build & Typecheck** | `pnpm build && pnpm typecheck` | Core, 22 plugins, 4 adapters (`tsc` + `svelte-package` + `svelte-check`), conformance. |
+| **Build & Typecheck** | `pnpm build && pnpm typecheck` | Core, 24 plugins, 4 adapters (`tsc` + `svelte-package` + `svelte-check`), conformance. |
 | **Test Suites** | `pnpm test && pnpm test:step-1b && pnpm test:scripts` | All 28 workspace packages, Node SSR hydration, guard script tests. |
 | **Style & Lint** | `pnpm format:check && pnpm lint` | `oxfmt` + `oxlint` (0 warnings, 0 errors). |
 | **Architectural Guards** | `pnpm check:domains`, `check:deps`, `check:engine-usage`, `check:dom-private`, `check:html-sinks`, `check:internal-leak`, `check:file-names`, `check:size-regression`, `check:isolation` | Enforces `Q-B1`, `Q-B7`, `D35`, `NS8`, `NQ12`, `X23`, `X30`, `X31`, `X36`. |

@@ -331,7 +331,7 @@ test("datagrid renders and edits cleanly when store.getState().editing is null w
           editing = null;
           await options.commitEdit?.({
             cell: target.cell as never,
-            nextValue: target.draftValue,
+            value: target.draftValue,
           });
           for (const l of listeners) l();
           return { status: "ok" };

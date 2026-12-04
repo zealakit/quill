@@ -2,6 +2,7 @@ declare module "@zealakit/pdf" {
   export type PdfInput = Uint8Array | ArrayBuffer | Blob | File;
   export type PdfDocumentHandle = {
     readonly id: string | number;
+    readonly pageCount: number;
     dispose(): Promise<void>;
   };
   export function openPdf(
@@ -15,8 +16,8 @@ declare module "@zealakit/pdf/html" {
   import type { PdfDocumentHandle, PdfInput } from "@zealakit/pdf";
   export type PdfExportWarning = {
     readonly code: string;
+    readonly pageIndex: number;
     readonly message: string;
-    readonly target?: string;
   };
   export type PdfToHtmlResult = {
     readonly html: string;

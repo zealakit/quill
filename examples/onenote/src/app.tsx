@@ -103,6 +103,7 @@ export function App(): ReactElement {
       } else {
         editor.setContent(page.initialHtml);
       }
+      editor.commands.run("history.clear");
     } finally {
       suppressSyncRef.current = false;
     }
