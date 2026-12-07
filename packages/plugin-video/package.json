@@ -57,8 +57,8 @@
   "dependencies": {},
   "peerDependencies": {
     "@zealakit/quill": "^1.0.0-beta.1",
-    "@zealakit/ui-engine": "^1.0.0-beta.1",
-    "@zealakit/media-video": "^1.0.0-beta.2"
+    "@zealakit/ui-engine": "^1.0.0-beta.2",
+    "@zealakit/media-video": "^1.0.0-beta.3"
   },
   "peerDependenciesMeta": {
     "@zealakit/media-video": {
@@ -68,7 +68,7 @@
   "devDependencies": {
     "@zealakit/quill": "workspace:^",
     "@zealakit/quill-plugin-paragraph": "workspace:^",
-    "@zealakit/ui-engine": "^1.0.0-beta.1",
+    "@zealakit/ui-engine": "^1.0.0-beta.2",
     "happy-dom": "^21.0.4"
   }
 }

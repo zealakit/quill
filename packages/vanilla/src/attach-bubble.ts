@@ -66,7 +66,7 @@ export function attachQuillBubble(
   element.setAttribute("role", "toolbar");
   element.setAttribute("aria-label", label);
   element.setAttribute("data-quill-ui", "true");
-  element.setAttribute("data-quill-bubble", "");
+  element.setAttribute("data-quill-bubble", "true");
   element.setAttribute("data-trigger-mode", triggerMode);
   element.hidden = true;
 
@@ -190,9 +190,18 @@ export function attachQuillBubble(
     }
   };
 
+  const contextTarget =
+    root ??
+    element.closest<HTMLElement>('[data-quill-root="true"]') ??
+    element.parentElement?.querySelector<HTMLElement>(
+      '[data-quill-root="true"], [contenteditable="true"]',
+    ) ??
+    element.parentElement ??
+    element;
+
   const stopContextMenu =
     triggerMode === "contextmenu"
-      ? onContextMenu(root ?? element.ownerDocument.body, (event) => {
+      ? onContextMenu(contextTarget, (event) => {
           const state = editor.getState();
           const eligible =
             !state.readOnly &&

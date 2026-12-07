@@ -38,6 +38,11 @@ test("[Plan06] mediaVideo mounts cleanly and removes body resize handles on dest
   const view = editor.mount(root);
   try {
     assert.ok(root.querySelector("video") !== null);
+    assert.equal(document.body.querySelector('[data-quill-ui="true"]'), null);
+    const host = root.querySelector<HTMLElement>('[data-quill-embed="video"]');
+    (host?.firstElementChild ?? host)?.dispatchEvent(
+      new FocusEvent("focusin", { bubbles: true }),
+    );
     assert.ok(document.body.querySelector('[data-quill-ui="true"]') !== null);
   } finally {
     view.destroy();

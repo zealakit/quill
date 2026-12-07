@@ -27,6 +27,21 @@ declare module "@zealakit/datagrid" {
     readonly editable?: boolean;
     readonly rangeSelectable?: boolean;
   };
+  export type ClipboardCell =
+    | {
+        readonly kind: "value";
+        readonly value: unknown;
+        readonly text?: string;
+      }
+    | { readonly kind: "empty" };
+  export type ClipboardData = {
+    readonly rows: readonly (readonly ClipboardCell[])[];
+  };
+  export type ClipboardParseResult =
+    | { readonly status: "ok"; readonly data: ClipboardData }
+    | { readonly status: "invalid"; readonly reason: string }
+    | { readonly status: "too-large" };
+  export function parseClipboardText(text: string): ClipboardParseResult;
   export type GridOptions<TRow, TRowId, TColumnId> = {
     readonly rows: readonly TRow[];
     readonly columns: readonly GridColumn<TRow, TColumnId>[];
@@ -39,12 +54,12 @@ declare module "@zealakit/datagrid" {
     };
     readonly commitEdit?: (ctx: {
       readonly cell: CellAddress<TRowId, TColumnId>;
-      readonly nextValue: unknown;
+      readonly value: unknown;
     }) => Promise<{ readonly ok: boolean }>;
     readonly commitCellChanges?: (
       changes: readonly {
         readonly cell: CellAddress<TRowId, TColumnId>;
-        readonly nextValue: unknown;
+        readonly value: unknown;
       }[],
     ) => Promise<{ readonly ok: boolean }>;
   };
@@ -73,7 +88,7 @@ declare module "@zealakit/datagrid" {
     commitEdit(sessionId: string): Promise<{ readonly status: string }>;
     cancelEdit(sessionId: string): { readonly status: string };
     copySelection(): { readonly status: string; readonly text?: string };
-    planPaste(data: { readonly text?: string }): { readonly status: string };
+    planPaste(data: ClipboardData): { readonly status: string };
     applyPaste(plan: unknown): Promise<{ readonly status: string }>;
     subscribe(listener: () => void): () => void;
     dispose(): void;

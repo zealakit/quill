@@ -4,8 +4,8 @@ import { expectedEnginePeer } from "../lib/engine-peer.mjs";
 import { sizeBudget } from "../lib/size-budget.mjs";
 
 test("[X23] /internal importers pin the exact beta; public importers use the caret range", () => {
-  assert.equal(expectedEnginePeer(false), "^1.0.0-beta.1");
-  assert.equal(expectedEnginePeer(true), "1.0.0-beta.1");
+  assert.equal(expectedEnginePeer(false), "^1.0.0-beta.2");
+  assert.equal(expectedEnginePeer(true), "1.0.0-beta.2");
 });
 
 test("[X31] the allowance is the smaller of 1 KB and 10 %", () => {

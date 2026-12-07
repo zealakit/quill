@@ -189,7 +189,38 @@ function validateMarks(
       throw shapeError("A mark needs a non-empty type");
     }
     checkStringLength(state, type);
-    marks.push({ type, attrs: readAttrs(state, own(entry, "attrs")) });
+    const rawAttrs = readAttrs(state, own(entry, "attrs"));
+    if (state.schema === undefined) {
+      marks.push({ type, attrs: rawAttrs });
+      continue;
+    }
+    const markSpec = state.schema.marks[type];
+    if (markSpec === undefined) {
+      marks.push({ type, attrs: rawAttrs });
+      continue;
+    }
+    const normalized = Object.create(null) as Record<string, unknown>;
+    let dropMark = false;
+    for (const [key, attrSpec] of Object.entries(markSpec.attrs ?? {})) {
+      const value = own(rawAttrs, key);
+      if (value === undefined) {
+        if (attrSpec.default !== undefined) {
+          normalized[key] = attrSpec.default;
+        }
+        continue;
+      }
+      if (attrSpec.validate !== undefined && !attrSpec.validate(value)) {
+        if (attrSpec.default === undefined) {
+          dropMark = true;
+          break;
+        }
+        continue;
+      }
+      normalized[key] = value;
+    }
+    if (!dropMark) {
+      marks.push({ type, attrs: normalized });
+    }
   }
   return marks;
 }

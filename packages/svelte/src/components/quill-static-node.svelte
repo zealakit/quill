@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sanitizeSrcset, sanitizeUrl } from "@zealakit/quill";
   import type { Mark, QuillNode } from "@zealakit/quill";
   import Self from "./quill-static-node.svelte";
 
@@ -10,6 +11,24 @@
 
   function stringAttr(value: unknown, fallback = ""): string {
     return typeof value === "string" ? value : fallback;
+  }
+
+  function safeLinkHref(value: unknown): string | undefined {
+    const raw = stringAttr(value);
+    if (raw === "") return undefined;
+    const checked = sanitizeUrl(raw);
+    return checked.safe ? checked.url : undefined;
+  }
+
+  function safeImageSrc(value: unknown): string {
+    const checked = sanitizeUrl(stringAttr(value), { allowDataImage: true });
+    return checked.safe ? checked.url : "";
+  }
+
+  function safeImageSrcset(value: unknown): string | undefined {
+    const raw = stringAttr(value);
+    if (raw === "") return undefined;
+    return sanitizeSrcset(raw, { allowDataImage: true }) ?? undefined;
   }
 
   function plainText(target: QuillNode): string {
@@ -38,10 +57,6 @@
     ordered_list: "ol",
     list_item: "li",
     horizontal_rule: "hr",
-    table: "table",
-    table_row: "tr",
-    table_cell: "td",
-    table_header: "th",
   };
 
   function blockTag(target: QuillNode): string {
@@ -72,7 +87,7 @@
     {:else if mark?.type === "code"}
       <code>{@render renderMarks(text, marks, idx + 1)}</code>
     {:else if mark?.type === "link"}
-      <a href={stringAttr(mark.attrs["href"])}>{@render renderMarks(text, marks, idx + 1)}</a>
+      <a href={safeLinkHref(mark.attrs["href"])}>{@render renderMarks(text, marks, idx + 1)}</a>
     {:else if mark?.type === "color"}
       <span style:color={stringAttr(mark.attrs["value"])}>{@render renderMarks(text, marks, idx + 1)}</span>
     {:else if mark?.type === "background"}
@@ -90,9 +105,17 @@
 {:else if node.type === "horizontal_rule"}
   <hr />
 {:else if node.type === "image"}
-  <img src={stringAttr(node.attrs["src"])} alt={stringAttr(node.attrs["alt"])} />
+  <img
+    src={safeImageSrc(node.attrs["src"])}
+    alt={stringAttr(node.attrs["alt"])}
+    srcset={safeImageSrcset(node.attrs["srcset"])}
+  />
 {:else if node.type === "code_block"}
   <pre><code>{plainText(node)}</code></pre>
+{:else if node.type === "merge-field" || node.type === "merge_field"}
+  <span data-quill-embed="merge_field" data-merge-field={stringAttr(node.attrs["key"])}
+    >{stringAttr(node.attrs["label"]) || stringAttr(node.attrs["key"])}</span
+  >
 {:else if node.type !== "heading" && BLOCK_TAGS[node.type] === undefined && node.content.length === 0}
   <div data-quill-embed={node.type} role="group"></div>
 {:else}

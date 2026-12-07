@@ -393,16 +393,43 @@ export function mountImageResize(
     });
   };
 
-  // `mount` runs before the reconciler's first render, so the selected `<img>`
-  // may not exist yet. Re-sync after the render (and on any later root mutation).
+  const hasImagesInDoc = (node: QuillNode): boolean => {
+    if (node.type === "image") {
+      return true;
+    }
+    for (const child of node.content) {
+      if (hasImagesInDoc(child)) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  let observingImages = false;
   const observer =
     typeof MutationObserver === "function"
       ? new MutationObserver(scheduleSync)
       : null;
-  observer?.observe(context.root, { childList: true, subtree: true });
+
+  const syncObserver = (state: EditorState): void => {
+    if (observer === null) return;
+    const hasImages = hasImagesInDoc(state.doc);
+    if (hasImages && !observingImages) {
+      observer.observe(context.root, { childList: true, subtree: true });
+      observingImages = true;
+    } else if (!hasImages && observingImages) {
+      observer.disconnect();
+      observingImages = false;
+    }
+  };
+
+  syncObserver(context.getState());
   scheduleSync();
 
-  const unsubscribe = context.subscribe(syncSelection);
+  const unsubscribe = context.subscribe((nextState) => {
+    syncObserver(nextState);
+    syncSelection(nextState);
+  });
 
   return () => {
     disposed = true;

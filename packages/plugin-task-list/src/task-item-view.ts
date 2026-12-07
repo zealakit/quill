@@ -6,7 +6,7 @@ import type {
 } from "@zealakit/quill";
 
 export function createTaskItemNodeView(
-  onToggleChecked: (nodeId: string, checked: boolean) => void,
+  onToggleChecked: (nodeId: string, checked: boolean, dom: HTMLElement) => void,
 ): NodeViewFactory {
   return (
     node: QuillNode,
@@ -16,6 +16,7 @@ export function createTaskItemNodeView(
       return null;
     }
     let current = node;
+    let isReadOnly = context.readOnly;
     const li = document.createElement("li");
     li.className = "quill-task-item";
     li.dataset["quillTaskItem"] = "true";
@@ -32,18 +33,18 @@ export function createTaskItemNodeView(
     checkbox.className = "quill-task-checkbox";
     checkbox.dataset["quillUi"] = "true";
     checkbox.checked = initialChecked;
-    checkbox.disabled = context.readOnly;
+    checkbox.disabled = isReadOnly;
     checkbox.setAttribute("aria-label", "Toggle task item");
 
     const stopPointer = (event: Event): void => {
       event.stopPropagation();
     };
     const handleChange = (): void => {
-      if (context.readOnly || current.id === undefined) {
+      if (isReadOnly || current.id === undefined) {
         checkbox.checked = Boolean(current.attrs["checked"]);
         return;
       }
-      onToggleChecked(current.id, checkbox.checked);
+      onToggleChecked(current.id, checkbox.checked, li);
     };
 
     checkbox.addEventListener("pointerdown", stopPointer);
@@ -58,9 +59,13 @@ export function createTaskItemNodeView(
     return {
       dom: li,
       contentDOM,
-      update(nextNode) {
+      update(nextNode, nextContext) {
         if (nextNode.type !== "task_item") {
           return false;
+        }
+        if (nextContext !== undefined) {
+          isReadOnly = nextContext.readOnly;
+          checkbox.disabled = isReadOnly;
         }
         current = nextNode;
         const checked = Boolean(nextNode.attrs["checked"]);

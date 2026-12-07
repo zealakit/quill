@@ -137,9 +137,9 @@ export function createDatagridBridge(
     formulaGuard: "prefix-quote",
     history: { enabled: false },
     sizing: buildSizing(current.attrs),
-    commitEdit: async ({ cell, nextValue }) => {
+    commitEdit: async ({ cell, value }) => {
       applyRowsPatch([
-        { rowId: cell.rowId, columnId: cell.columnId, nextValue },
+        { rowId: cell.rowId, columnId: cell.columnId, nextValue: value },
       ]);
       return { ok: true };
     },
@@ -148,7 +148,7 @@ export function createDatagridBridge(
         changes.map((c) => ({
           rowId: c.cell.rowId,
           columnId: c.cell.columnId,
-          nextValue: c.nextValue,
+          nextValue: c.value,
         })),
       );
       return { ok: true };

@@ -579,3 +579,23 @@ body,
   margin: 0 4px;
   background: var(--border);
 }
+
+[data-theme="dark"] .quill-image-edit-dialog,
+[data-theme="dark"] .quill-datagrid-properties-popover,
+[data-theme="dark"] .quill-merge-field-picker,
+[data-theme="dark"] .quill-link-popover {
+  background: var(--surface-elevated, #1e293b) !important;
+  color: var(--text, #f8fafc) !important;
+  border-color: var(--border, #334155) !important;
+}
+
+[data-theme="dark"] .quill-image-edit-dialog input,
+[data-theme="dark"] .quill-image-edit-dialog select,
+[data-theme="dark"] .quill-datagrid-properties-popover input,
+[data-theme="dark"] .quill-datagrid-properties-popover select,
+[data-theme="dark"] .quill-merge-field-picker input,
+[data-theme="dark"] .quill-link-popover input {
+  background: var(--surface, #0f172a);
+  color: var(--text, #f8fafc);
+  border-color: var(--border, #334155);
+}

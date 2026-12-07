@@ -259,7 +259,7 @@ export const QuillBubble = defineComponent({
         role: "toolbar",
         "aria-label": props.label,
         "data-quill-ui": "true",
-        "data-quill-bubble": "",
+        "data-quill-bubble": "true",
         "data-trigger-mode": props.triggerMode,
         ...(visible.value ? { "data-open": "" } : {}),
         hidden: !visible.value,

@@ -98,6 +98,16 @@ export const history = definePlugin<HistoryConfig>((config) => {
         run: (context) => runChange(context, "redo"),
         canRun: (state: EditorState) => !state.readOnly,
       },
+      "history.clear": {
+        run: (context) => {
+          const store = stores.get(context.schema);
+          if (store === undefined) {
+            return false;
+          }
+          store.history.clear();
+          return true;
+        },
+      },
     },
     keymap,
     toolbar: [

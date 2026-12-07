@@ -14,6 +14,8 @@ export type TransactionMeta = {
   readonly addToHistory?: boolean;
   readonly composing?: boolean;
   readonly scrollIntoView?: boolean;
+  /** When `true`, history merges this transaction into the previous undo entry. */
+  readonly mergeWithPrevious?: boolean;
   /**
    * Marks the constructor's initial content: it still runs the plugin transaction
    * normalizers, but the fresh document starts at `version` 0.

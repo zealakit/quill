@@ -58,6 +58,7 @@ const editor = createQuillEditor({
     placeholder({ placeholder: "Start writing…" }),
   ],
   content: INITIAL_CONTENT,
+  popupMode: false,
 });
 
 const app = document.querySelector<HTMLElement>("#app");

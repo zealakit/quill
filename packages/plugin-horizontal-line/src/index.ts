@@ -4,6 +4,7 @@ import {
   createTransaction,
   definePlugin,
   findNodeById,
+  isTextBlock,
   withContent,
 } from "@zealakit/quill";
 import type {
@@ -83,7 +84,11 @@ type Replacement = {
 function replaceBlock(
   node: QuillNode,
   blockId: string,
-  replace: (block: QuillNode, isLast: boolean) => Replacement,
+  replace: (
+    block: QuillNode,
+    isLast: boolean,
+    nextSibling: QuillNode | undefined,
+  ) => Replacement,
 ): { readonly doc: QuillNode; readonly replacement: Replacement } | null {
   if (node.type === "text") {
     return null;
@@ -95,7 +100,8 @@ function replaceBlock(
     }
     const isLast = index === node.content.length - 1;
     if (child.id === blockId) {
-      const replacement = replace(child, isLast);
+      const nextSibling = node.content[index + 1];
+      const replacement = replace(child, isLast, nextSibling);
       const content = [...node.content];
       content.splice(index, 1, ...replacement.nodes);
       return { doc: withContent(node, content), replacement };
@@ -137,7 +143,13 @@ export const horizontalLine = definePlugin<HorizontalLineConfig>((config) => {
   const enableInputRules = config.enableInputRules ?? true;
 
   const inputRules: InputRule[] = enableInputRules
-    ? [{ pattern: /^---\s$/, command: "horizontalRule.insert" }]
+    ? [
+        {
+          pattern: /^---\s$/,
+          command: "horizontalRule.insert",
+          args: () => ({ fromInputRule: true }),
+        },
+      ]
     : [];
 
   const upcast: UpcastRule = { tag: "hr", node: "horizontal_rule" };
@@ -163,7 +175,7 @@ export const horizontalLine = definePlugin<HorizontalLineConfig>((config) => {
     },
     commands: {
       "horizontalRule.insert": {
-        run(context) {
+        run(context, args) {
           const block = selectedBlock(context.state);
           const id = block?.id;
           if (block === null || id === undefined) {
@@ -172,22 +184,40 @@ export const horizontalLine = definePlugin<HorizontalLineConfig>((config) => {
           if (context.schema.nodes[block.type]?.group !== "block") {
             return false;
           }
+          const fromInputRule =
+            typeof args === "object" &&
+            args !== null &&
+            (args as { readonly fromInputRule?: unknown }).fromInputRule ===
+              true;
           const rule = createNode("horizontal_rule", {
             id: uniqueId(context.state.doc, `${id}-hr`),
           });
           const paragraphId = uniqueId(context.state.doc, `${id}-after`);
           const paragraph = createNode("paragraph", { id: paragraphId });
-          const empty = plainText(block) === "";
+          const empty = fromInputRule || plainText(block) === "";
           const result = replaceBlock(
             context.state.doc,
             id,
-            (current, isLast) => {
-              const trailing = isLast ? [paragraph] : [];
+            (current, isLast, nextSibling) => {
+              if (isLast) {
+                return {
+                  nodes: empty ? [rule, paragraph] : [current, rule, paragraph],
+                  focusId: paragraphId,
+                };
+              }
+              const nextIsTextBlock =
+                nextSibling !== undefined &&
+                isTextBlock(nextSibling, context.schema) &&
+                nextSibling.id !== undefined;
+              if (nextIsTextBlock && nextSibling.id !== undefined) {
+                return {
+                  nodes: empty ? [rule] : [current, rule],
+                  focusId: nextSibling.id,
+                };
+              }
               return {
-                nodes: empty
-                  ? [rule, ...trailing]
-                  : [current, rule, ...trailing],
-                ...(isLast ? { focusId: paragraphId } : {}),
+                nodes: empty ? [rule, paragraph] : [current, rule, paragraph],
+                focusId: paragraphId,
               };
             },
           );
@@ -195,6 +225,12 @@ export const horizontalLine = definePlugin<HorizontalLineConfig>((config) => {
             return false;
           }
           const transaction = createTransaction().replaceDoc(result.doc);
+          if (fromInputRule) {
+            transaction.setMeta({
+              origin: "command",
+              mergeWithPrevious: true,
+            });
+          }
           const selection = selectionFor(
             result.doc,
             context,

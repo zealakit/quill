@@ -15,8 +15,16 @@ export type SlashMenuPluginConfig = {
   readonly triggerChar?: string;
   /** Custom slash items. Defaults to `DEFAULT_SLASH_COMMANDS` filtered by registered commands. */
   readonly items?: readonly SlashCommandItem[];
+  /** Additional slash items appended to the base catalog. */
+  readonly extraItems?: readonly SlashCommandItem[];
+  /** Slash item IDs to exclude from the resolved catalog. */
+  readonly excludeCommandIds?: readonly string[];
   /** Maximum scrollable height of the palette list in px. */
   readonly maxHeight?: number;
+  /** Placeholder text for the slash palette filter input. */
+  readonly placeholder?: string;
+  /** Accessible label for the close button. */
+  readonly closeLabel?: string;
 };
 
 export const SLASH_MENU_PLUGIN_NAME = "slash-menu";
@@ -26,7 +34,19 @@ export function buildSlashMenuDefinition(
   config: SlashMenuPluginConfig,
 ): PluginDefinition {
   const triggerChar = config.triggerChar ?? "/";
-  const items = config.items ?? DEFAULT_SLASH_COMMANDS;
+  const baseItems = config.items ?? DEFAULT_SLASH_COMMANDS;
+  const combined =
+    config.extraItems !== undefined
+      ? [...baseItems, ...config.extraItems]
+      : baseItems;
+  const excluded =
+    config.excludeCommandIds !== undefined
+      ? new Set(config.excludeCommandIds)
+      : null;
+  const items =
+    excluded !== null
+      ? combined.filter((item) => !excluded.has(item.id))
+      : combined;
 
   return {
     name: SLASH_MENU_PLUGIN_NAME,
@@ -38,6 +58,12 @@ export function buildSlashMenuDefinition(
         items,
         ...(config.maxHeight !== undefined
           ? { maxHeight: config.maxHeight }
+          : {}),
+        ...(config.placeholder !== undefined
+          ? { placeholder: config.placeholder }
+          : {}),
+        ...(config.closeLabel !== undefined
+          ? { closeLabel: config.closeLabel }
           : {}),
       }),
   };

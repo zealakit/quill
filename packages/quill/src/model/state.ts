@@ -1,6 +1,11 @@
 import { QUILL_ERROR, QuillError } from "./errors.js";
 import { createNodeIdGenerator } from "./id-gen.js";
-import { createNode, structuralEqual } from "./node.js";
+import {
+  createNode,
+  findNodeById,
+  getBlockText,
+  structuralEqual,
+} from "./node.js";
 import { collectBlockPositions, posToPoint } from "./position.js";
 import type { ContentMatch, Schema } from "./schema.js";
 import type { ApplyContext } from "./steps.js";
@@ -155,24 +160,42 @@ function normalizeSelection(
   doc: QuillNode,
   schema: Schema,
 ): Selection {
+  if (selection.kind === "node") {
+    if (findNodeById(doc, selection.nodeId) !== null) {
+      return selection;
+    }
+    if (collectBlockPositions(doc, schema).length === 0) {
+      return { kind: "all" };
+    }
+    const first = posToPoint(doc, 1, schema);
+    return { kind: "text", anchor: first, focus: first };
+  }
   if (selection.kind !== "text") {
     return selection;
   }
-  const blockIds = new Set<NodeId>();
-  const collect = (node: QuillNode): void => {
-    if (node.id !== undefined) {
-      blockIds.add(node.id);
+  const anchorBlock = findNodeById(doc, selection.anchor.blockId);
+  const focusBlock = findNodeById(doc, selection.focus.blockId);
+  if (anchorBlock !== null && focusBlock !== null) {
+    const anchorMax =
+      anchorBlock.content.length === 0 ? 0 : getBlockText(anchorBlock).length;
+    const focusMax =
+      focusBlock.content.length === 0 ? 0 : getBlockText(focusBlock).length;
+    const anchorOffset = Math.max(
+      0,
+      Math.min(selection.anchor.offset, anchorMax),
+    );
+    const focusOffset = Math.max(0, Math.min(selection.focus.offset, focusMax));
+    if (
+      anchorOffset === selection.anchor.offset &&
+      focusOffset === selection.focus.offset
+    ) {
+      return selection;
     }
-    for (const child of node.content) {
-      collect(child);
-    }
-  };
-  collect(doc);
-  if (
-    blockIds.has(selection.anchor.blockId) &&
-    blockIds.has(selection.focus.blockId)
-  ) {
-    return selection;
+    return {
+      kind: "text",
+      anchor: { blockId: selection.anchor.blockId, offset: anchorOffset },
+      focus: { blockId: selection.focus.blockId, offset: focusOffset },
+    };
   }
   if (collectBlockPositions(doc, schema).length === 0) {
     return { kind: "all" };

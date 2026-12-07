@@ -108,9 +108,25 @@ export function mountPdfView(
       }
       const handle = activeHandle;
       if (handle === null || signal.aborted || destroyed) return;
+      const totalPages =
+        typeof handle.pageCount === "number" &&
+        Number.isFinite(handle.pageCount) &&
+        handle.pageCount > 0
+          ? Math.trunc(handle.pageCount)
+          : 0;
+      const clampedPage =
+        totalPages > 0
+          ? Math.min(totalPages, Math.max(1, attrs.page))
+          : attrs.page;
+      pageLabel.textContent =
+        totalPages > 0
+          ? `Page ${String(clampedPage)} of ${String(totalPages)}`
+          : `Page ${String(clampedPage)}`;
+      prevBtn.disabled = clampedPage <= 1;
+      nextBtn.disabled = totalPages > 0 && clampedPage >= totalPages;
       const rasterize =
         runtime.renderPage ?? (await import("@zealakit/pdf/render")).renderPage;
-      const rendered = await rasterize(handle, attrs.page - 1, {
+      const rendered = await rasterize(handle, clampedPage - 1, {
         scale: attrs.zoom,
         format: "raw-rgba",
         priority: "immediate",
@@ -154,6 +170,16 @@ export function mountPdfView(
   };
   const onNext = (): void => {
     const attrs = context.getSnapshot().attrs;
+    const totalPages =
+      activeHandle !== null &&
+      typeof activeHandle.pageCount === "number" &&
+      Number.isFinite(activeHandle.pageCount) &&
+      activeHandle.pageCount > 0
+        ? Math.trunc(activeHandle.pageCount)
+        : null;
+    if (totalPages !== null && attrs.page >= totalPages) {
+      return;
+    }
     context.update({ page: attrs.page + 1 });
   };
 

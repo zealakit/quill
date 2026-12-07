@@ -82,7 +82,7 @@ function createTestGridStoreFactory(): {
           const cell = editing.cell;
           const nextValue = editing.draftValue;
           editing = { status: "idle" };
-          await options.commitEdit?.({ cell: cell as never, nextValue });
+          await options.commitEdit?.({ cell: cell as never, value: nextValue });
           notify();
         }
         return { status: "committed" };

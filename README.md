@@ -12,7 +12,7 @@ styling.
   command bus, HTML/JSON conversion, HTML source validation (`validateHtmlSource`,
   `applyHtmlSource`), sanitizer, history, `ResourceStoreManager`, and the view that `mount()`
   attaches.
-- `@zealakit/quill-plugin-*` — 22 opt-in packages, one per behavior: text styles, headings,
+- `@zealakit/quill-plugin-*` — 24 opt-in packages, one per behavior: text styles, headings,
   lists, links, images, video, audio, PDF import/export, Data Grids, merge fields, clipboard,
   placeholders, and more.
 - `@zealakit/quill-react` — hooks, `createReactNodeView`, and Base Components (`Quill`,

@@ -128,11 +128,11 @@ export const DEFAULT_SLASH_COMMANDS: readonly SlashCommandItem[] = [
   },
   {
     id: "divider",
-    command: "hr.insert",
+    command: "horizontalRule.insert",
     label: "Divider",
     description: "Insert a horizontal rule",
     keywords: ["hr", "line", "separator", "divider"],
-    icon: "hr",
+    icon: "horizontal-rule",
     group: "basic",
   },
   {
@@ -155,7 +155,7 @@ export const DEFAULT_SLASH_COMMANDS: readonly SlashCommandItem[] = [
   },
   {
     id: "pdf",
-    command: "pdf.insert",
+    command: "pdf.insertEmbed",
     label: "PDF",
     description: "Embed a PDF document",
     keywords: ["document", "file", "pdf"],

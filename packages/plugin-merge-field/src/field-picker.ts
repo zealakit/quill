@@ -87,10 +87,39 @@ export function openMergeFieldPicker(
   };
 
   let visibleItems: MergeFieldItem[] = [];
+  const optionButtons: HTMLButtonElement[] = [];
+  let activeIndex = -1;
+
+  const setActiveIndex = (nextIndex: number): void => {
+    if (optionButtons.length === 0) {
+      activeIndex = -1;
+      return;
+    }
+    const clamped =
+      ((nextIndex % optionButtons.length) + optionButtons.length) %
+      optionButtons.length;
+    activeIndex = clamped;
+    for (let i = 0; i < optionButtons.length; i += 1) {
+      const btn = optionButtons[i];
+      if (btn === undefined) continue;
+      const isSelected = i === clamped;
+      btn.setAttribute("aria-selected", isSelected ? "true" : "false");
+      if (isSelected) {
+        btn.dataset["active"] = "true";
+        btn.style.setProperty("background", "rgba(148, 163, 184, 0.16)");
+        btn.scrollIntoView?.({ block: "nearest" });
+      } else {
+        delete btn.dataset["active"];
+        btn.style.setProperty("background", "transparent");
+      }
+    }
+  };
 
   const renderList = (query: string): void => {
     list.replaceChildren();
     visibleItems = [];
+    optionButtons.length = 0;
+    activeIndex = -1;
     const groups = filterMergeFields(options.fields, query);
     if (groups.length === 0) {
       const empty = doc.createElement("div");
@@ -152,10 +181,14 @@ export function openMergeFieldPicker(
           closeInternal(false);
           options.onSelect(item);
         });
+        optionButtons.push(btn);
         section.append(btn);
       }
 
       list.append(section);
+    }
+    if (optionButtons.length > 0) {
+      setActiveIndex(0);
     }
   };
 
@@ -166,12 +199,25 @@ export function openMergeFieldPicker(
     if (event.key !== "Escape") {
       event.stopPropagation();
     }
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setActiveIndex(activeIndex + 1);
+      return;
+    }
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActiveIndex(
+        activeIndex <= 0 ? optionButtons.length - 1 : activeIndex - 1,
+      );
+      return;
+    }
     if (event.key === "Enter") {
-      const first = visibleItems[0];
-      if (first !== undefined) {
+      const chosen =
+        activeIndex >= 0 ? visibleItems[activeIndex] : visibleItems[0];
+      if (chosen !== undefined) {
         event.preventDefault();
         closeInternal(false);
-        options.onSelect(first);
+        options.onSelect(chosen);
       }
     }
   });

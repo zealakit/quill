@@ -1,6 +1,7 @@
 import { isTextBlock } from "../model/position.js";
 import type { Schema } from "../model/schema.js";
 import type { Mark, QuillNode } from "../model/types.js";
+import { sanitizeSrcset, sanitizeUrl } from "../sanitize/url.js";
 import type {
   EmbedRuntimeMeta,
   MarkDowncastRule,
@@ -92,13 +93,33 @@ function tagForBlock(node: QuillNode, schema: Schema): string {
 
 /** Applies the HTML attributes an image node stores; shared by both render paths. */
 function applyImageAttrs(element: HTMLElement, node: QuillNode): void {
-  for (const name of ["src", "srcset", "sizes"] as const) {
-    const value = node.attrs[name];
-    if (typeof value === "string" && value !== "") {
-      element.setAttribute(name, value);
+  const rawSrc = node.attrs["src"];
+  if (typeof rawSrc === "string" && rawSrc !== "") {
+    const safeSrc = sanitizeUrl(rawSrc, { allowDataImage: true });
+    if (safeSrc.safe) {
+      element.setAttribute("src", safeSrc.url);
     } else {
-      element.removeAttribute(name);
+      element.removeAttribute("src");
     }
+  } else {
+    element.removeAttribute("src");
+  }
+  const rawSrcset = node.attrs["srcset"];
+  if (typeof rawSrcset === "string" && rawSrcset !== "") {
+    const safeSrcset = sanitizeSrcset(rawSrcset, { allowDataImage: true });
+    if (safeSrcset !== null) {
+      element.setAttribute("srcset", safeSrcset);
+    } else {
+      element.removeAttribute("srcset");
+    }
+  } else {
+    element.removeAttribute("srcset");
+  }
+  const sizes = node.attrs["sizes"];
+  if (typeof sizes === "string" && sizes !== "") {
+    element.setAttribute("sizes", sizes);
+  } else {
+    element.removeAttribute("sizes");
   }
   const alt = node.attrs["alt"];
   if (typeof alt === "string") {
@@ -244,8 +265,11 @@ function markElement(
 ): HTMLElement {
   if (mark.type === "link") {
     const anchor = doc.createElement("a");
-    const href = typeof mark.attrs.href === "string" ? mark.attrs.href : "";
-    anchor.setAttribute("href", href);
+    const rawHref = typeof mark.attrs.href === "string" ? mark.attrs.href : "";
+    const safeHref = sanitizeUrl(rawHref);
+    if (safeHref.safe) {
+      anchor.setAttribute("href", safeHref.url);
+    }
     for (const name of ["target", "rel"] as const) {
       const value = mark.attrs[name];
       if (typeof value === "string" && value !== "") {
@@ -378,6 +402,8 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
     element.replaceChildren(...children);
   }
 
+  let readOnlyChanged = false;
+
   function renderBlock(node: QuillNode): HTMLElement {
     const id = node.id ?? "";
     const frozen =
@@ -393,13 +419,13 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
         existingView !== undefined &&
         existingView.nodeViewInstance !== undefined
       ) {
-        if (existingView.node === node) {
+        if (existingView.node === node && !readOnlyChanged) {
           return existingView.element;
         }
         const instance = existingView.nodeViewInstance;
         if (
           existingView.node.type === node.type &&
-          instance.update?.(node) === true
+          instance.update?.(node, { readOnly }) === true
         ) {
           existingView.node = node;
           applyBlockAttrs(existingView.element, node);
@@ -479,7 +505,7 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
       return host;
     }
     const existing = id === "" ? undefined : rendered.get(id);
-    if (existing !== undefined && existing.node === node) {
+    if (existing !== undefined && existing.node === node && !readOnlyChanged) {
       return existing.element;
     }
     if (existing?.nodeViewInstance !== undefined) {
@@ -528,6 +554,7 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
     ) {
       return;
     }
+    readOnlyChanged = readOnly !== lastReadOnly;
     lastDoc = document_;
     lastReadOnly = readOnly;
     lastFrozen = nextFrozen;

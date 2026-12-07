@@ -165,7 +165,7 @@ export type {
   SanitizePolicyOptions,
   SanitizeResult,
 } from "./sanitize/types.js";
-export { isSafeUrl, sanitizeUrl } from "./sanitize/url.js";
+export { isSafeUrl, sanitizeSrcset, sanitizeUrl } from "./sanitize/url.js";
 export type { SanitizeUrlOptions, SanitizeUrlResult } from "./sanitize/url.js";
 export {
   createSanitizePolicy,

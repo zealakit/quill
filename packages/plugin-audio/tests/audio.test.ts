@@ -332,10 +332,13 @@ test("[AUDIO-CARET-AND-RESIZE] inserts at mid-document caret/selection, enforces
   try {
     const host = root.querySelector<HTMLElement>('[data-quill-embed="audio"]');
     const audioEl = root.querySelector("audio");
+    assert.ok(host !== null);
+    (host.firstElementChild ?? host).dispatchEvent(
+      new FocusEvent("focusin", { bubbles: true }),
+    );
     const handle = document.body.querySelector(
       '[data-quill-ui="true"][aria-label="Resize audio"]',
     );
-    assert.ok(host !== null);
     assert.ok(audioEl !== null);
     assert.ok(handle !== null);
     assert.equal(host.style.width, "fit-content");

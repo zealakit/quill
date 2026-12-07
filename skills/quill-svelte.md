@@ -54,7 +54,7 @@ Create the editor with `createQuillEditor()` and destroy it in `onDestroy(() => 
 ## Runes & Overlays
 
 - `quillState(editor, selector, equals?)`, `quillSelection(editor)`, `quillCommand(editor, name, args?)`, `quillEditable`.
-- Overlays use Svelte 5 snippets for triggers (`{#snippet trigger(triggerProps)}...{/snippet}`) and `bind:open`: `QuillPopover`, `QuillBubble` (`triggerMode?: "bubble" | "contextmenu"`), `QuillDialog`, `QuillMenu`, `QuillMenuItem`. Core contextual menus follow `editor.setPopupMode("bubble" | "contextmenu")`.
+- Overlays use Svelte 5 snippets for triggers (`{#snippet trigger(triggerProps)}...{/snippet}`) and `bind:open`: `QuillPopover`, `QuillBubble` (`triggerMode?: "bubble" | "contextmenu"`), `QuillDialog`, `QuillMenu`, `QuillMenuItem`. Core contextual menus follow `editor.setPopupMode("bubble" | "contextmenu" | false | ContextualPopupConfig)` (pass `popupMode: false` to `createQuillEditor` when mounting `<QuillBubble>` to avoid double bubbles). Opt-in plugins include `mergeField()`, `taskList()`, `slashMenu()`, and `datagrid()`.
 
 ## Domain Embed Plugins (Datagrid, PDF, Media), Resource Store & HTML Source Mode
 

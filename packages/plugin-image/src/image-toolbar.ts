@@ -136,6 +136,10 @@ export function mountImageToolbar(
       }
     }
 
+    if (nextSrc === null && !options.allowDataImage) {
+      return;
+    }
+
     if (disposed) return;
     const latest = findNodeById(context.getState().doc, nodeId);
     if (latest === null || latest.type !== "image") return;

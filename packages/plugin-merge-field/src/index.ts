@@ -178,6 +178,31 @@ export const mergeField: QuillPluginFactory<MergeFieldConfig> =
       },
     });
 
+    const findInlineNodeLocation = (
+      node: QuillNode,
+      targetId: string,
+    ): { readonly blockId: string; readonly offset: number } | null => {
+      if (node.type === "text") {
+        return null;
+      }
+      if (node.id !== undefined) {
+        let offset = 0;
+        for (const child of node.content) {
+          if (child.id === targetId) {
+            return { blockId: node.id, offset };
+          }
+          offset += child.type === "text" ? (child.text?.length ?? 0) : 1;
+        }
+      }
+      for (const child of node.content) {
+        const found = findInlineNodeLocation(child, targetId);
+        if (found !== null) {
+          return found;
+        }
+      }
+      return null;
+    };
+
     const insertField = (ctx: CommandContext, args?: unknown): boolean => {
       if (ctx.state.readOnly) {
         return false;
@@ -252,10 +277,25 @@ export const mergeField: QuillPluginFactory<MergeFieldConfig> =
             return true;
           }
           const savedSelection = state.selection;
+          const chipEl =
+            replaceNodeId !== undefined
+              ? viewCtx.root.querySelector<HTMLElement>(
+                  `[data-quill-id="${replaceNodeId}"]`,
+                )
+              : null;
           const toolbarBtn = doc.querySelector<HTMLElement>(
             '[data-command="mergeField.openPicker"]',
           );
-          const anchor = explicitAnchor ?? toolbarBtn ?? viewCtx.root;
+          const anchorRect = explicitAnchor?.getBoundingClientRect();
+          const hasExplicitRect =
+            anchorRect !== undefined &&
+            (anchorRect.width > 0 || anchorRect.height > 0);
+          const anchor =
+            (hasExplicitRect ? explicitAnchor : null) ??
+            chipEl ??
+            explicitAnchor ??
+            toolbarBtn ??
+            viewCtx.root;
           picker = openMergeFieldPicker(doc, {
             fields,
             anchor,
@@ -269,12 +309,25 @@ export const mergeField: QuillPluginFactory<MergeFieldConfig> =
                 const existing = findNodeById(current.doc, replaceNodeId);
                 if (existing !== null && existing.type === MERGE_FIELD_NODE) {
                   viewCtx.root.focus({ preventScroll: true });
-                  viewCtx.dispatch(
-                    createTransaction()
-                      .setNodeAttrs(replaceNodeId, attrs)
-                      .setMeta({ origin: "command" })
-                      .build(),
+                  const tx = createTransaction()
+                    .setNodeAttrs(replaceNodeId, attrs)
+                    .setMeta({ origin: "command" });
+                  const loc = findInlineNodeLocation(
+                    current.doc,
+                    replaceNodeId,
                   );
+                  if (loc !== null) {
+                    const point = {
+                      blockId: loc.blockId,
+                      offset: loc.offset + 1,
+                    };
+                    tx.setSelection({
+                      kind: "text",
+                      anchor: point,
+                      focus: point,
+                    });
+                  }
+                  viewCtx.dispatch(tx.build());
                   return;
                 }
               }
@@ -369,6 +422,22 @@ export const mergeField: QuillPluginFactory<MergeFieldConfig> =
                 : undefined;
             const nodeId = typeof rawId === "string" ? rawId : null;
             if (nodeId === null) return false;
+            const loc = findInlineNodeLocation(ctx.state.doc, nodeId);
+            if (loc !== null) {
+              const startPos = pointToPos(
+                ctx.state.doc,
+                { blockId: loc.blockId, offset: loc.offset },
+                ctx.schema,
+              );
+              const point = { blockId: loc.blockId, offset: loc.offset };
+              return ctx.dispatch(
+                createTransaction()
+                  .replace(startPos, startPos + 1, [])
+                  .setSelection({ kind: "text", anchor: point, focus: point })
+                  .setMeta({ origin: "command" })
+                  .build(),
+              );
+            }
             const visit = (
               node: QuillNode,
             ): { readonly doc: QuillNode; readonly found: boolean } => {

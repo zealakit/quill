@@ -8,6 +8,8 @@ const paragraph = definePlugin(() => ({
   schema: {
     nodes: { paragraph: { group: "block", content: "inline*", marks: "_" } },
   },
+  upcast: [{ tag: "p", node: "paragraph" }],
+  sanitize: { tags: ["p"] },
 }));
 
 function editorOf(): ReturnType<typeof createEditor> {

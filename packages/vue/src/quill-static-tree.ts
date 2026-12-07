@@ -1,5 +1,6 @@
 import { h } from "vue";
 import type { VNode, VNodeChild } from "vue";
+import { sanitizeSrcset, sanitizeUrl } from "@zealakit/quill";
 import type { Mark, QuillNode } from "@zealakit/quill";
 
 /**
@@ -17,10 +18,6 @@ const BLOCK_TAGS: Readonly<Record<string, string>> = {
   list_item: "li",
   code_block: "pre",
   horizontal_rule: "hr",
-  table: "table",
-  table_row: "tr",
-  table_cell: "td",
-  table_header: "th",
 };
 
 const MARK_TAGS: Readonly<Record<string, string>> = {
@@ -66,8 +63,11 @@ function plainText(node: QuillNode): string {
 }
 
 function renderImage(node: QuillNode, key: string): VNode {
+  const safeSrc = sanitizeUrl(stringAttr(node.attrs["src"]), {
+    allowDataImage: true,
+  });
   const attributes: Record<string, string | number> = {
-    src: stringAttr(node.attrs["src"]),
+    src: safeSrc.safe ? safeSrc.url : "",
     alt: stringAttr(node.attrs["alt"]),
   };
   for (const name of ["width", "height"] as const) {
@@ -78,25 +78,30 @@ function renderImage(node: QuillNode, key: string): VNode {
       attributes[name] = value;
     }
   }
-  for (const name of ["srcset", "sizes"] as const) {
-    const value = optionalStringAttr(node.attrs[name]);
-    if (value !== undefined) {
-      attributes[name] = value;
+  const rawSrcset = optionalStringAttr(node.attrs["srcset"]);
+  if (rawSrcset !== undefined) {
+    const safeSrcset = sanitizeSrcset(rawSrcset, { allowDataImage: true });
+    if (safeSrcset !== null) {
+      attributes["srcset"] = safeSrcset;
     }
+  }
+  const sizes = optionalStringAttr(node.attrs["sizes"]);
+  if (sizes !== undefined) {
+    attributes["sizes"] = sizes;
   }
   return h("img", { key, ...attributes });
 }
 
 function renderMark(mark: Mark, content: VNode | string, key: string): VNode {
   if (mark.type === "link") {
-    const href = stringAttr(mark.attrs["href"]);
+    const safeHref = sanitizeUrl(stringAttr(mark.attrs["href"]));
     const target = optionalStringAttr(mark.attrs["target"]);
     const rel = optionalStringAttr(mark.attrs["rel"]);
     return h(
       "a",
       {
         key,
-        href,
+        ...(safeHref.safe ? { href: safeHref.url } : {}),
         ...(target === undefined ? {} : { target }),
         ...(rel === undefined ? {} : { rel }),
       },
@@ -134,6 +139,19 @@ function renderInlineNode(node: QuillNode, key: string): VNode | string {
   if (node.type === "image") {
     return renderImage(node, key);
   }
+  if (node.type === "merge-field" || node.type === "merge_field") {
+    const fieldKey = stringAttr(node.attrs["key"]);
+    const label = stringAttr(node.attrs["label"]) || fieldKey;
+    return h(
+      "span",
+      {
+        key,
+        "data-quill-embed": "merge_field",
+        "data-merge-field": fieldKey,
+      },
+      label,
+    );
+  }
   return renderBlock(node, key);
 }
 
@@ -150,34 +168,9 @@ function renderChildren(
   return rendered;
 }
 
-function renderTable(node: QuillNode, key: string): VNode {
-  const rawHeaderRows = Number(node.attrs["headerRows"] ?? 0);
-  const headerRows = Number.isFinite(rawHeaderRows)
-    ? Math.max(0, Math.trunc(rawHeaderRows))
-    : 0;
-  const rows = node.content.filter((child) => child.type === "table_row");
-  const head = rows.slice(0, headerRows);
-  const body = rows.slice(headerRows);
-  const children: VNode[] = [];
-  if (head.length > 0) {
-    children.push(
-      h("thead", { key: `${key}:head` }, renderChildren(head, `${key}:head`)),
-    );
-  }
-  if (body.length > 0) {
-    children.push(
-      h("tbody", { key: `${key}:body` }, renderChildren(body, `${key}:body`)),
-    );
-  }
-  return h("table", { key }, children);
-}
-
 function renderBlock(node: QuillNode, key: string): VNode {
   if (node.type === "horizontal_rule") {
     return h("hr", { key });
-  }
-  if (node.type === "table") {
-    return renderTable(node, key);
   }
   if (
     node.type !== "heading" &&

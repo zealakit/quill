@@ -211,3 +211,17 @@ export async function highlightCodeBlock(
     return null;
   }
 }
+
+/**
+ * Disposes the shared Shiki highlighter instance and clears cached language state.
+ */
+export function disposeCodeBlockHighlighter(): void {
+  const instance = cachedHighlighter as
+    | (HighlighterCore & { readonly dispose?: () => void })
+    | null;
+  cachedHighlighter = null;
+  highlighterPromise = null;
+  loadedLanguages.clear();
+  pendingLanguages.clear();
+  instance?.dispose?.();
+}

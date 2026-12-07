@@ -22,6 +22,7 @@ import type {
 } from "@zealakit/quill";
 import {
   CODE_BLOCK_LANGUAGES,
+  disposeCodeBlockHighlighter,
   formatCodeBlockLanguageLabel,
   highlightCodeBlock,
   isPlainTextLanguage,
@@ -32,6 +33,7 @@ import {
 export type { CodeBlockLanguageOption } from "./shiki-highlighter.js";
 export {
   CODE_BLOCK_LANGUAGES,
+  disposeCodeBlockHighlighter,
   formatCodeBlockLanguageLabel,
   highlightCodeBlock,
   isPlainTextLanguage,
@@ -184,7 +186,11 @@ function uniqueId(doc: QuillNode, base: string): string {
 function createCodeBlockNodeView(
   initialNode: QuillNode,
   viewContext: NodeViewContext,
-  onSelectLanguage: (node: QuillNode, nextLanguage: string) => void,
+  onSelectLanguage: (
+    node: QuillNode,
+    nextLanguage: string,
+    dom: HTMLElement,
+  ) => void,
 ): NodeViewInstance {
   const doc = document;
   const dom = doc.createElement("pre");
@@ -300,7 +306,7 @@ function createCodeBlockNodeView(
 
   const handleSelectChange = (): void => {
     const nextLang = select.value;
-    onSelectLanguage(latestNode, nextLang);
+    onSelectLanguage(latestNode, nextLang, dom);
     applyLanguageChrome(nextLang);
     syncHighlight(lastCode, nextLang);
   };
@@ -317,9 +323,12 @@ function createCodeBlockNodeView(
   return {
     dom,
     contentDOM,
-    update(nextNode) {
+    update(nextNode, nextViewContext) {
       if (nextNode.type !== "code_block") {
         return false;
+      }
+      if (nextViewContext !== undefined) {
+        select.disabled = nextViewContext.readOnly;
       }
       latestNode = nextNode;
       const nextCode = plainText(nextNode);
@@ -351,7 +360,26 @@ const FENCE_ENTER_PATTERN = /^```([a-zA-Z0-9_+#-]*)$/;
 export const codeBlock = definePlugin<CodeBlockConfig>((config) => {
   const indentUnit = config.indentUnit ?? DEFAULT_INDENT_UNIT;
   const enableInputRules = config.enableInputRules ?? true;
-  let pluginDispatch: ((transaction: Transaction) => boolean) | null = null;
+  const mountedDispatches = new Map<
+    HTMLElement,
+    (transaction: Transaction) => boolean
+  >();
+
+  const dispatchForNodeView = (
+    dom: HTMLElement,
+    transaction: Transaction,
+  ): void => {
+    for (const [root, dispatchFn] of mountedDispatches.entries()) {
+      if (root.contains(dom)) {
+        dispatchFn(transaction);
+        return;
+      }
+    }
+    if (mountedDispatches.size === 1) {
+      const only = mountedDispatches.values().next().value;
+      only?.(transaction);
+    }
+  };
 
   const keymap: KeyBinding[] = [
     { key: "Tab", command: "codeBlock.insertTab" },
@@ -362,9 +390,11 @@ export const codeBlock = definePlugin<CodeBlockConfig>((config) => {
   const inputRules: InputRule[] = enableInputRules
     ? [
         {
-          pattern: /^```([a-zA-Z0-9_-]*)\s$/,
+          pattern: /^```([a-zA-Z0-9_+#-]*)\s$/,
           command: "codeBlock.set",
-          args: (match) => ({ language: match[1] ?? "" }),
+          args: (match) => ({
+            language: normalizeFenceLanguage(match[1] ?? ""),
+          }),
         },
       ]
     : [];
@@ -431,7 +461,13 @@ export const codeBlock = definePlugin<CodeBlockConfig>((config) => {
       );
       const start = Math.min(anchor, focus);
       const end = Math.max(anchor, focus);
-      const point = { blockId: id, offset: start + text.length };
+      const blockStart = pointToPos(
+        context.state.doc,
+        { blockId: id, offset: 0 },
+        context.schema,
+      );
+      const localStart = start - blockStart;
+      const point = { blockId: id, offset: localStart + text.length };
       return context.dispatch(
         createTransaction()
           .replace(start, end, [createTextNode(text)])
@@ -736,30 +772,35 @@ export const codeBlock = definePlugin<CodeBlockConfig>((config) => {
         },
       },
     ],
-    setup(context) {
-      pluginDispatch = context.dispatch;
+    mount(viewContext) {
+      mountedDispatches.set(viewContext.root, viewContext.dispatch);
       return () => {
-        pluginDispatch = null;
+        mountedDispatches.delete(viewContext.root);
       };
     },
-    ...(config.highlight !== false && typeof document !== "undefined"
+    ...(config.highlight !== false
       ? {
           nodeViews: {
             code_block: (node: QuillNode, viewContext: NodeViewContext) =>
-              createCodeBlockNodeView(node, viewContext, (target, nextLang) => {
-                if (target.id === undefined || pluginDispatch === null) {
-                  return;
-                }
-                pluginDispatch(
-                  createTransaction()
-                    .setNodeAttrs(target.id, {
-                      ...target.attrs,
-                      language: nextLang,
-                    })
-                    .setMeta({ origin: "command" })
-                    .build(),
-                );
-              }),
+              createCodeBlockNodeView(
+                node,
+                viewContext,
+                (target, nextLang, dom) => {
+                  if (target.id === undefined) {
+                    return;
+                  }
+                  dispatchForNodeView(
+                    dom,
+                    createTransaction()
+                      .setNodeAttrs(target.id, {
+                        ...target.attrs,
+                        language: nextLang,
+                      })
+                      .setMeta({ origin: "command" })
+                      .build(),
+                  );
+                },
+              ),
           },
         }
       : {}),

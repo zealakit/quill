@@ -1,7 +1,3 @@
-// The React Compiler `refs` heuristic cannot see through this adapter's merged
-// callback refs (they are only read inside callbacks/effects), so it is disabled
-// for this component file.
-// oxlint-disable react/refs
 import { useMemo, useSyncExternalStore } from "react";
 import type { Ref } from "react";
 import type { QuillNode } from "@zealakit/quill";

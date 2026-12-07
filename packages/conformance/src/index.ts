@@ -899,12 +899,14 @@ export function runQuillConformanceSuite(driver: QuillConformanceDriver): void {
       });
       assertTrailingParagraph("pdf.insertEmbed");
 
+      let datagridInserted = false;
       await harness.settle(() => {
-        editor.commands.run("datagrid.insert", {
-          rows: [{ a: 1 }],
-          columns: [{ key: "a", header: "A" }],
+        datagridInserted = editor.commands.run("datagrid.insert", {
+          columns: [{ id: "a", header: "A" }],
+          rows: [{ id: "r1", cells: { a: 1 } }],
         });
       });
+      assert.equal(datagridInserted, true);
       assertTrailingParagraph("datagrid.insert");
 
       // Trailing paragraph should not duplicate on subsequent edits

@@ -1,5 +1,5 @@
 declare module "@zealakit/media-image" {
-  export type ImageFormat = "png" | "jpeg" | "webp" | "avif" | "gif";
+  export type ImageFormat = "png" | "jpeg" | "webp" | "avif";
   export type ImageProbeResult = {
     readonly width: number;
     readonly height: number;
@@ -8,13 +8,19 @@ declare module "@zealakit/media-image" {
     readonly hasGps?: boolean;
   };
   export type ImageTransformResult = {
-    readonly bytes: Uint8Array;
+    readonly data: Uint8Array;
     readonly width: number;
     readonly height: number;
     readonly format: ImageFormat;
   };
+  export type ImagePlaceholder = {
+    readonly kind: "thumbhash" | "lqip";
+    readonly thumbhashBase64?: string;
+    readonly width: number;
+    readonly height: number;
+  };
   export type ImageAnalysisResult = {
-    readonly thumbhash?: string;
+    readonly placeholder: ImagePlaceholder;
     readonly width: number;
     readonly height: number;
   };
@@ -28,12 +34,14 @@ declare module "@zealakit/media-image" {
       readonly stripSensitive?: boolean;
       readonly signal?: AbortSignal;
     },
-  ): Promise<Uint8Array>;
+  ): Promise<ImageTransformResult>;
   export function transformImage(
     input: Uint8Array,
     options?: {
-      readonly width?: number;
-      readonly height?: number;
+      readonly resize?: {
+        readonly width?: number;
+        readonly height?: number;
+      };
       readonly format?: ImageFormat;
       readonly quality?: number;
       readonly signal?: AbortSignal;
@@ -41,7 +49,10 @@ declare module "@zealakit/media-image" {
   ): Promise<ImageTransformResult>;
   export function analyzeImage(
     input: Uint8Array,
-    options?: { readonly thumbhash?: boolean; readonly signal?: AbortSignal },
+    options?: {
+      readonly placeholderKind?: "thumbhash" | "lqip";
+      readonly signal?: AbortSignal;
+    },
   ): Promise<ImageAnalysisResult>;
   export function disposeImageWorkers(): Promise<void>;
 }

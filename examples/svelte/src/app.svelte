@@ -19,6 +19,7 @@
 
   const editor = createQuillEditor({
     plugins: [paragraph(), basicStyles(), heading(), history()],
+    popupMode: false,
     content: "<h2>Quill for Svelte 5</h2><p>Select text for the floating bubble toolbar.</p>",
   });
 

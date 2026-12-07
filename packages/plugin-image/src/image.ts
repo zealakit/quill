@@ -16,6 +16,7 @@ import {
   definePlugin,
   findNodeById,
   isTextBlock,
+  sanitizeSrcset,
   sanitizeUrl,
   withContent,
 } from "@zealakit/quill";
@@ -336,7 +337,12 @@ export function parseImageInsertArgs(
   if (!srcset.valid || !sizes.valid) {
     return null;
   }
-  let finalSrcset = srcset.value;
+  let finalSrcset =
+    srcset.value !== null
+      ? sanitizeSrcset(srcset.value, {
+          allowDataImage: resolved.allowDataImage,
+        })
+      : null;
   let finalSizes = sizes.value;
   if (finalSrcset === null) {
     const response = responseOf(safe.url, resolved);
@@ -634,10 +640,15 @@ export function parseImageResizeArgs(args: unknown): ImageResizeArgs | null {
 /** `<img>` → `image` attributes; an unsafe `src` is dropped by the sanitizer. */
 function upcastImageAttrs(
   element: HtmlElementNode,
+  allowDataImage = false,
 ): Readonly<Record<string, unknown>> {
   const width = parseDimension(element.attrs["width"]);
   const height = parseDimension(element.attrs["height"]);
-  const srcset = parseNullableString(element.attrs["srcset"]);
+  const rawSrcset = parseNullableString(element.attrs["srcset"]);
+  const srcset =
+    rawSrcset.value !== null
+      ? sanitizeSrcset(rawSrcset.value, { allowDataImage })
+      : null;
   const sizes = parseNullableString(element.attrs["sizes"]);
   const layout = parseLayout(element.attrs["data-layout"]);
   const align = parseWrapAlign(element.attrs["data-align"]);
@@ -645,14 +656,14 @@ function upcastImageAttrs(
     alt: typeof element.attrs["alt"] === "string" ? element.attrs["alt"] : "",
     width: width.value,
     height: height.value,
-    srcset: srcset.value,
+    srcset,
     sizes: sizes.value,
     layout,
     align: layout === "wrap" ? (align ?? "left") : align,
   };
   const rawSrc = element.attrs["src"];
   if (typeof rawSrc === "string") {
-    const safe = sanitizeUrl(rawSrc, { allowDataImage: true });
+    const safe = sanitizeUrl(rawSrc, { allowDataImage });
     if (safe.safe) {
       attrs["src"] = safe.url;
     }
@@ -661,12 +672,15 @@ function upcastImageAttrs(
 }
 
 /** `image` → `<img>`; returns `null` for a placeholder or an unsafe source. */
-function downcastImage(node: QuillNode): ReturnType<DowncastRule> {
+function downcastImage(
+  node: QuillNode,
+  allowDataImage = true,
+): ReturnType<DowncastRule> {
   const rawSrc = node.attrs["src"];
   if (typeof rawSrc !== "string" || rawSrc === "") {
     return null;
   }
-  const safe = sanitizeUrl(rawSrc, { allowDataImage: true });
+  const safe = sanitizeUrl(rawSrc, { allowDataImage });
   if (!safe.safe) {
     return null;
   }
@@ -676,7 +690,11 @@ function downcastImage(node: QuillNode): ReturnType<DowncastRule> {
   };
   const width = parseDimension(node.attrs["width"]);
   const height = parseDimension(node.attrs["height"]);
-  const srcset = parseNullableString(node.attrs["srcset"]);
+  const rawSrcset = parseNullableString(node.attrs["srcset"]);
+  const srcset =
+    rawSrcset.value !== null
+      ? sanitizeSrcset(rawSrcset.value, { allowDataImage })
+      : null;
   const sizes = parseNullableString(node.attrs["sizes"]);
   if (width.value !== null) {
     attrs["width"] = String(width.value);
@@ -684,8 +702,8 @@ function downcastImage(node: QuillNode): ReturnType<DowncastRule> {
   if (height.value !== null) {
     attrs["height"] = String(height.value);
   }
-  if (srcset.value !== null) {
-    attrs["srcset"] = srcset.value;
+  if (srcset !== null) {
+    attrs["srcset"] = srcset;
   }
   if (sizes.value !== null) {
     attrs["sizes"] = sizes.value;
@@ -700,19 +718,19 @@ function downcastImage(node: QuillNode): ReturnType<DowncastRule> {
   return { kind: "element", tag: "img", attrs, children: [] };
 }
 
-const upcast: UpcastRule = {
-  tag: "img",
-  node: IMAGE_NODE,
-  attrs: upcastImageAttrs,
-};
-
 /**
  * `FR-4.1` / `FR-4.1d` / `[NS9]` — the image block, its two commands and the
  * `<img>` sanitize/upcast/downcast contract.
  */
 export const image = definePlugin<ImageConfig>((config) => {
   const resolved = resolveConfig(config);
-  const downcast: DowncastRule = (node) => downcastImage(node);
+  const downcast: DowncastRule = (node) =>
+    downcastImage(node, resolved.allowDataImage);
+  const upcastRule: UpcastRule = {
+    tag: "img",
+    node: IMAGE_NODE,
+    attrs: (element) => upcastImageAttrs(element, resolved.allowDataImage),
+  };
   return {
     name: IMAGE_PLUGIN_NAME,
     version: VERSION,
@@ -969,7 +987,7 @@ export const image = definePlugin<ImageConfig>((config) => {
         stopResize?.();
       };
     },
-    upcast: [upcast],
+    upcast: [upcastRule],
     toolbar: [
       {
         command: "image.insert",

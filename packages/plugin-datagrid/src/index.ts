@@ -3,6 +3,8 @@ import {
   createTransaction,
   defineEmbed,
   definePlugin,
+  placeBlockAtSelection,
+  uniqueBlockId,
 } from "@zealakit/quill";
 import type { Cleanup, QuillPlugin, QuillPluginFactory } from "@zealakit/quill";
 import type { GridStoreFactory } from "./grid-bridge.js";
@@ -111,6 +113,7 @@ export const datagrid: QuillPluginFactory<DatagridPluginConfig> =
                 onRemove,
                 limits,
                 controllers,
+                mod.parseClipboardText,
               );
             }
           })
@@ -252,26 +255,31 @@ export const datagrid: QuillPluginFactory<DatagridPluginConfig> =
             if (ctx.state.readOnly) {
               return false;
             }
+            const normalizedArgs =
+              typeof args === "object" && args !== null && !("gridId" in args)
+                ? { ...args, gridId: uniqueBlockId(ctx.state.doc, "grid") }
+                : args;
             const validated =
               args !== undefined
-                ? validateDatagridAttrs(args, limits)
+                ? validateDatagridAttrs(normalizedArgs, limits)
                 : makeDefaultAttrs();
             if (validated === null) {
               return false;
             }
             const node = createNode("datagrid", {
-              id: `dg_${Math.random().toString(36).slice(2, 8)}`,
+              id: uniqueBlockId(ctx.state.doc, "dg"),
               attrs: validated,
             });
-            return ctx.dispatch(
-              createTransaction()
-                .replaceDoc({
-                  ...ctx.state.doc,
-                  content: [...ctx.state.doc.content, node],
-                })
-                .setMeta({ origin: "command" })
-                .build(),
-            );
+            const placed = placeBlockAtSelection(ctx.state, ctx.schema, node);
+            const tx = createTransaction()
+              .replaceDoc(placed.doc)
+              .setMeta({ origin: "command" });
+            if (node.id !== undefined) {
+              tx.setSelection({ kind: "node", nodeId: node.id });
+            } else if (placed.selection !== undefined) {
+              tx.setSelection(placed.selection);
+            }
+            return ctx.dispatch(tx.build());
           },
         },
         "datagrid.updateConfig": {

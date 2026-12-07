@@ -1,3 +1,4 @@
+import type { ClipboardParseResult } from "@zealakit/datagrid";
 import type { EmbedContext } from "@zealakit/quill";
 import type { Cleanup } from "@zealakit/quill";
 import {
@@ -127,6 +128,49 @@ export type DatagridContextController = {
   readonly removeGrid: () => void;
 };
 
+function findGridCellElement(
+  gridRoot: HTMLElement,
+  rowId: string,
+  columnId: string,
+): HTMLElement | null {
+  for (const el of gridRoot.querySelectorAll<HTMLElement>("[data-col-id]")) {
+    if (el.dataset["rowId"] === rowId && el.dataset["colId"] === columnId) {
+      return el;
+    }
+  }
+  return null;
+}
+
+function findGridColumnCells(
+  gridRoot: HTMLElement,
+  columnId: string,
+): HTMLElement[] {
+  const result: HTMLElement[] = [];
+  for (const el of gridRoot.querySelectorAll<HTMLElement>("[data-col-id]")) {
+    if (el.dataset["colId"] === columnId) {
+      result.push(el);
+    }
+  }
+  return result;
+}
+
+function fallbackParseClipboardText(text: string): ClipboardParseResult {
+  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  if (lines.length > 1 && lines[lines.length - 1] === "") {
+    lines.pop();
+  }
+  return {
+    status: "ok",
+    data: {
+      rows: lines.map((line) =>
+        line
+          .split("\t")
+          .map((cell) => ({ kind: "value" as const, value: cell, text: cell })),
+      ),
+    },
+  };
+}
+
 export function mountDatagridView(
   host: HTMLElement,
   context: EmbedContext<DatagridEmbedAttrs>,
@@ -134,6 +178,7 @@ export function mountDatagridView(
   onRemoveGrid?: (nodeId: string) => void,
   limits?: DatagridLimits,
   controllers?: Map<string, DatagridContextController>,
+  parseClipboardText?: (text: string) => ClipboardParseResult,
 ): Cleanup {
   const doc = host.ownerDocument;
   const gridRoot = doc.createElement("div");
@@ -210,11 +255,7 @@ export function mountDatagridView(
     openCellProperties: (rowId, columnId, anchor) => {
       if (!destroyed && !bridge.getReadOnly()) {
         const cellAnchor =
-          anchor ??
-          gridRoot.querySelector<HTMLElement>(
-            `[data-row-id="${rowId}"][data-col-id="${columnId}"]`,
-          ) ??
-          gridRoot;
+          anchor ?? findGridCellElement(gridRoot, rowId, columnId) ?? gridRoot;
         properties.openCellProperties(cellAnchor, rowId, columnId);
       }
     },
@@ -411,9 +452,7 @@ export function mountDatagridView(
               nextTotal += w;
             }
             gridRoot.style.setProperty("width", `${String(nextTotal)}px`);
-            for (const cellEl of gridRoot.querySelectorAll<HTMLElement>(
-              `[data-col-id="${col.id}"]`,
-            )) {
+            for (const cellEl of findGridColumnCells(gridRoot, col.id)) {
               applyFixedCellWidth(cellEl, currentWidth);
             }
           };
@@ -669,7 +708,11 @@ export function mountDatagridView(
     if (text === "" || bridge.getReadOnly()) {
       return;
     }
-    const plan = bridge.store.planPaste({ text });
+    const parsed = (parseClipboardText ?? fallbackParseClipboardText)(text);
+    if (parsed.status !== "ok") {
+      return;
+    }
+    const plan = bridge.store.planPaste(parsed.data);
     if (plan.status === "ready") {
       event.preventDefault();
       void bridge.store.applyPaste(plan);

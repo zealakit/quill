@@ -88,6 +88,7 @@ test("[Plan05] mountPdfView loads, renders, aborts stale pages, and disposes han
           loadPdf: async () => new Uint8Array([0x25, 0x50, 0x44, 0x46]),
           openPdf: async () => ({
             id: 1,
+            pageCount: 5,
             dispose: async () => {
               disposed += 1;
             },

@@ -20,15 +20,15 @@ test("[Plan06] wrapUploadAdapter transforms image bytes, strips metadata, and va
       },
       runtime: {
         probeImage: async () => ({ width: 800, height: 600, format: "jpeg" }),
-        stripImageMetadata: async (b) => b,
+        stripImageMetadata: async (b) => ({ data: b }),
         transformImage: async (b) => ({
-          bytes: b,
+          data: b,
           width: 800,
           height: 600,
           format: "webp",
         }),
         analyzeImage: async () => ({
-          thumbhash: "th_abc123",
+          placeholder: { kind: "thumbhash", thumbhashBase64: "th_abc123" },
           width: 800,
           height: 600,
         }),

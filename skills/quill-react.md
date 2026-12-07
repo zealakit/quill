@@ -136,7 +136,7 @@ function BoldSwitch({ editor }: { editor: Editor }) {
 
 The bubble is a floating `role="toolbar"` layer anchored to a non-collapsed text selection (or the pointer when `triggerMode="contextmenu"`). It
 stays hidden while the editor is read-only or an IME composition is active, and Escape hides it
-for that selection only. Core contextual actions from registered plugins can also be switched globally via `popupMode` on `createEditor` / `editor.setPopupMode("bubble" | "contextmenu")`. Buttons inside it are ordinary `QuillToolbarButton`s, so their pressed
+for that selection only. Core contextual actions from registered plugins can also be switched globally or per-target via `popupMode` (`"bubble" | "contextmenu" | false | ContextualPopupConfig`) on `createEditor` / `editor.setPopupMode(...)`. When mounting a custom `<QuillBubble>`, pass `popupMode: false` to `createEditor` to avoid overlapping bubbles. Buttons inside it are ordinary `QuillToolbarButton`s, so their pressed
 and disabled state comes from the command bus.
 
 Toolbar buttons pass `args` to `useQuillCommand`, so H1/H2/H3 and the four alignments each carry
@@ -205,8 +205,8 @@ Two integration rules:
 - **One downcast per node.** The alignment and indent plugins replace the downcast for
   `paragraph` and `heading`. If you install one of them, do not also let another plugin downcast
   the same node; the registry rejects the duplicate. Plan the plugin list as a set.
-- **Dependencies are explicit.** `list()` and `table()` require `paragraph()`; `autolink()`
-  requires `link()`; `imageUpload()` requires `image()`.
+- **Dependencies are explicit.** `list()`, `taskList()`, and `slashMenu()` require `paragraph()`; `autolink()`
+  requires `link()`. Also available: `mergeField()`, `taskList()`, `slashMenu()`, `datagrid()`.
 
 Configure a plugin immutably with `.configure()`; it returns a new factory:
 
@@ -217,9 +217,9 @@ const headingOnlyH1H2 = heading().configure({ levels: [1, 2] });
 ## Resize
 
 `image({ resizable: true })` (default) renders corner handles for a selected image;
-`table({ resizable: true })` renders vertical column separators. Both are body-mounted engine
+`datagrid()` renders interactive column resize handles. Both are body-mounted engine
 layers with `data-quill-ui="true"`, keyboard operable, and never appear in `getHTML()`. Use
-`image.resize` / `table.setColumnWidth` for programmatic changes.
+`image.resize` for programmatic image size changes.
 
 ## Popover, dialog, and menu
 
