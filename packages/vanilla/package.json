@@ -56,12 +56,12 @@
   },
   "peerDependencies": {
     "@zealakit/quill": "^1.0.0-beta.1",
-    "@zealakit/ui-engine": "1.0.0-beta.1"
+    "@zealakit/ui-engine": "1.0.0-beta.2"
   },
   "devDependencies": {
     "@zealakit/quill": "workspace:^",
     "@zealakit/quill-conformance": "workspace:^",
-    "@zealakit/ui-engine": "1.0.0-beta.1",
+    "@zealakit/ui-engine": "^1.0.0-beta.2",
     "happy-dom": "^21.0.4"
   }
 }

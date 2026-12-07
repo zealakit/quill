@@ -4,4 +4,4 @@
  * package that imports only the public entry uses the caret range.
  */
 export const expectedEnginePeer = (internal) =>
-  internal ? "1.0.0-beta.1" : "^1.0.0-beta.1";
+  internal ? "1.0.0-beta.2" : "^1.0.0-beta.2";

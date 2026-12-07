@@ -81,14 +81,14 @@
     "monitor": "node --strip-types monitor/server.ts"
   },
   "devDependencies": {
-    "@types/node": "^24.19.0",
+    "@types/node": "^26.6.11",
     "@zealakit/quill": "workspace:^",
     "@zealakit/quill-react": "workspace:^",
     "@zealakit/quill-svelte": "workspace:^",
     "@zealakit/quill-vanilla": "workspace:^",
     "@zealakit/quill-vue": "workspace:^",
-    "oxfmt": "0.79.0",
-    "oxlint": "1.94.0",
+    "oxfmt": "0.81.0",
+    "oxlint": "1.96.0",
     "typescript": "^6.0.3"
   }
 }

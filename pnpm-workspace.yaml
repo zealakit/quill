@@ -8,7 +8,19 @@ allowBuilds:
   esbuild: true
 
 minimumReleaseAgeExclude:
-  - "oxfmt@0.79.0"
-  - "oxlint@1.94.0"
-  - "@zealakit/datagrid@1.0.0-beta.2"
-  - "@zealakit/pdf@1.0.0-beta.1"
+  - "oxfmt@0.81.0"
+  - "oxlint@1.96.0"
+  - "@zealakit/ui-engine@1.0.0-beta.2"
+  - "@zealakit/datagrid@1.0.0-beta.3"
+  - "@zealakit/pdf@1.0.0-beta.2"
+  - "@zealakit/media-audio@1.0.0-beta.3"
+  - "@zealakit/media-image@1.0.0-beta.3"
+  - "@zealakit/media-video@1.0.0-beta.3"
+  - '@shikijs/core@4.6.1'
+  - '@shikijs/engine-javascript@4.6.1'
+  - '@shikijs/engine-oniguruma@4.6.1'
+  - '@shikijs/langs@4.6.1'
+  - '@shikijs/primitive@4.6.1'
+  - '@shikijs/themes@4.6.1'
+  - '@shikijs/types@4.6.1'
+  - shiki@4.6.1

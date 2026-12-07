@@ -223,14 +223,14 @@ test("[X36] check-isolation fails when another component is named", () => {
 test("[NQ7] check-engine-usage rejects an unknown engine subpath", () => {
   const bad = fixture({
     "packages/quill/package.json": manifest("@zealakit/quill", {
-      peerDependencies: { "@zealakit/ui-engine": "^1.0.0-beta.1" },
+      peerDependencies: { "@zealakit/ui-engine": "^1.0.0-beta.2" },
     }),
     "packages/quill/src/index.ts":
       'import { createDndSession } from "@zealakit/ui-engine/dnd";\nexport const x = createDndSession;\n',
   });
   const good = fixture({
     "packages/quill/package.json": manifest("@zealakit/quill", {
-      peerDependencies: { "@zealakit/ui-engine": "^1.0.0-beta.1" },
+      peerDependencies: { "@zealakit/ui-engine": "^1.0.0-beta.2" },
     }),
     "packages/quill/src/index.ts":
       'import { createLayer } from "@zealakit/ui-engine";\nexport const x = createLayer;\n',
@@ -247,7 +247,7 @@ test("[NQ7] check-engine-usage rejects an unknown engine subpath", () => {
 test("[X23] check-engine-usage requires the exact peer for /internal imports", () => {
   const bad = fixture({
     "packages/react/package.json": manifest("@zealakit/quill-react", {
-      peerDependencies: { "@zealakit/ui-engine": "^1.0.0-beta.1" },
+      peerDependencies: { "@zealakit/ui-engine": "^1.0.0-beta.2" },
     }),
     "packages/react/src/index.ts":
       'import { createRegion } from "@zealakit/ui-engine/internal";\nexport const x = createRegion;\n',
@@ -255,7 +255,7 @@ test("[X23] check-engine-usage requires the exact peer for /internal imports", (
   try {
     const result = run("check-engine-usage.mjs", bad);
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /expected "1\.0\.0-beta\.1"/);
+    assert.match(result.stderr, /expected "1\.0\.0-beta\.2"/);
   } finally {
     rmSync(bad, { recursive: true, force: true });
   }
