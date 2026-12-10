@@ -256,7 +256,7 @@ importers:
         version: 19.3.0(@types/react@19.3.0)
       '@vitejs/plugin-react':
         specifier: ^5.0.4
-        version: 5.2.0(vite@7.3.8(@types/node@24.19.2))
+        version: 5.2.0(vite@7.3.8(@types/node@26.6.11))
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
@@ -271,7 +271,7 @@ importers:
         version: 6.0.3
       vite:
         specifier: ^7.1.12
-        version: 7.3.8(@types/node@24.19.2)
+        version: 7.3.8(@types/node@26.6.11)
 
   examples/nextjs:
     dependencies:
@@ -399,7 +399,7 @@ importers:
         version: 19.3.0(@types/react@19.3.0)
       '@vitejs/plugin-react':
         specifier: ^5.0.4
-        version: 5.2.0(vite@7.3.8(@types/node@24.19.2))
+        version: 5.2.0(vite@7.3.8(@types/node@26.6.11))
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
@@ -414,7 +414,7 @@ importers:
         version: 6.0.3
       vite:
         specifier: ^7.1.12
-        version: 7.3.8(@types/node@24.19.2)
+        version: 7.3.8(@types/node@26.6.11)
 
   examples/react:
     dependencies:
@@ -514,7 +514,7 @@ importers:
         version: 19.3.0(@types/react@19.3.0)
       '@vitejs/plugin-react':
         specifier: ^5.0.4
-        version: 5.2.0(vite@7.3.8(@types/node@24.19.2))
+        version: 5.2.0(vite@7.3.8(@types/node@26.6.11))
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -529,7 +529,7 @@ importers:
         version: 6.0.3
       vite:
         specifier: ^7.1.12
-        version: 7.3.8(@types/node@24.19.2)
+        version: 7.3.8(@types/node@26.6.11)
 
   examples/svelte:
     dependencies:
@@ -557,7 +557,7 @@ importers:
     devDependencies:
       '@sveltejs/vite-plugin-svelte':
         specifier: ^6.2.1
-        version: 6.2.4(svelte@5.59.2)(vite@7.3.8(@types/node@24.19.2))
+        version: 6.2.4(svelte@5.59.2)(vite@7.3.8(@types/node@26.6.11))
       rollup:
         specifier: 4.68.2
         version: 4.68.2
@@ -569,7 +569,7 @@ importers:
         version: 6.0.3
       vite:
         specifier: ^7.1.12
-        version: 7.3.8(@types/node@24.19.2)
+        version: 7.3.8(@types/node@26.6.11)
 
   examples/vanilla:
     dependencies:
@@ -667,7 +667,7 @@ importers:
         version: 6.0.3
       vite:
         specifier: ^7.1.12
-        version: 7.3.8(@types/node@24.19.2)
+        version: 7.3.8(@types/node@26.6.11)
 
   packages/conformance:
     devDependencies:
@@ -771,6 +771,15 @@ importers:
         specifier: ^4.6.1
         version: 4.6.1
 
+  packages/plugin-composer:
+    devDependencies:
+      '@zealakit/quill':
+        specifier: workspace:^
+        version: link:../quill
+      '@zealakit/quill-plugin-paragraph':
+        specifier: workspace:^
+        version: link:../plugin-paragraph
+
   packages/plugin-datagrid:
     devDependencies:
       '@zealakit/quill':
@@ -848,6 +857,18 @@ importers:
       '@zealakit/quill':
         specifier: workspace:^
         version: link:../quill
+
+  packages/plugin-mdx:
+    devDependencies:
+      '@zealakit/quill':
+        specifier: workspace:^
+        version: link:../quill
+      '@zealakit/quill-plugin-basic-styles':
+        specifier: workspace:^
+        version: link:../plugin-basic-styles
+      '@zealakit/quill-plugin-paragraph':
+        specifier: workspace:^
+        version: link:../plugin-paragraph
 
   packages/plugin-merge-field:
     devDependencies:
@@ -1036,7 +1057,7 @@ importers:
         version: 3.5.47
       '@vue/test-utils':
         specifier: ^2.6.0
-        version: 2.6.0(@vue/compiler-dom@3.5.46)(@vue/server-renderer@3.5.47)(vue@3.5.47(typescript@6.0.3))
+        version: 2.6.0(@vue/compiler-dom@3.5.47)(@vue/server-renderer@3.5.47)(vue@3.5.47(typescript@6.0.3))
       '@zealakit/quill':
         specifier: workspace:^
         version: link:../quill
@@ -3445,22 +3466,22 @@ snapshots:
     optionalDependencies:
       typescript: 6.0.3
 
-  '@sveltejs/vite-plugin-svelte-inspector@5.0.2(@sveltejs/vite-plugin-svelte@6.2.4(svelte@5.59.2)(vite@7.3.8(@types/node@24.19.2)))(svelte@5.59.2)(vite@7.3.8(@types/node@24.19.2))':
+  '@sveltejs/vite-plugin-svelte-inspector@5.0.2(@sveltejs/vite-plugin-svelte@6.2.4(svelte@5.59.2)(vite@7.3.8(@types/node@26.6.11)))(svelte@5.59.2)(vite@7.3.8(@types/node@26.6.11))':
     dependencies:
-      '@sveltejs/vite-plugin-svelte': 6.2.4(svelte@5.59.2)(vite@7.3.8(@types/node@24.19.2))
+      '@sveltejs/vite-plugin-svelte': 6.2.4(svelte@5.59.2)(vite@7.3.8(@types/node@26.6.11))
       obug: 2.2.1
       svelte: 5.59.2
-      vite: 7.3.8(@types/node@24.19.2)
+      vite: 7.3.8(@types/node@26.6.11)
 
-  '@sveltejs/vite-plugin-svelte@6.2.4(svelte@5.59.2)(vite@7.3.8(@types/node@24.19.2))':
+  '@sveltejs/vite-plugin-svelte@6.2.4(svelte@5.59.2)(vite@7.3.8(@types/node@26.6.11))':
     dependencies:
-      '@sveltejs/vite-plugin-svelte-inspector': 5.0.2(@sveltejs/vite-plugin-svelte@6.2.4(svelte@5.59.2)(vite@7.3.8(@types/node@24.19.2)))(svelte@5.59.2)(vite@7.3.8(@types/node@24.19.2))
+      '@sveltejs/vite-plugin-svelte-inspector': 5.0.2(@sveltejs/vite-plugin-svelte@6.2.4(svelte@5.59.2)(vite@7.3.8(@types/node@26.6.11)))(svelte@5.59.2)(vite@7.3.8(@types/node@26.6.11))
       deepmerge: 4.3.1
       magic-string: 0.30.21
       obug: 2.2.1
       svelte: 5.59.2
-      vite: 7.3.8(@types/node@24.19.2)
-      vitefu: 1.1.4(vite@7.3.8(@types/node@24.19.2))
+      vite: 7.3.8(@types/node@26.6.11)
+      vitefu: 1.1.4(vite@7.3.8(@types/node@26.6.11))
 
   '@swc/helpers@0.5.23':
     dependencies:
@@ -3531,7 +3552,7 @@ snapshots:
 
   '@ungap/structured-clone@1.4.0': {}
 
-  '@vitejs/plugin-react@5.2.0(vite@7.3.8(@types/node@24.19.2))':
+  '@vitejs/plugin-react@5.2.0(vite@7.3.8(@types/node@26.6.11))':
     dependencies:
       '@babel/core': 7.29.13
       '@babel/plugin-transform-react-jsx-self': 7.29.7(@babel/core@7.29.13)
@@ -3539,7 +3560,7 @@ snapshots:
       '@rolldown/pluginutils': 1.0.0-rc.3
       '@types/babel__core': 7.20.5
       react-refresh: 0.18.0
-      vite: 7.3.8(@types/node@24.19.2)
+      vite: 7.3.8(@types/node@26.6.11)
     transitivePeerDependencies:
       - supports-color
 
@@ -3651,9 +3672,9 @@ snapshots:
 
   '@vue/shared@3.5.47': {}
 
-  '@vue/test-utils@2.6.0(@vue/compiler-dom@3.5.46)(@vue/server-renderer@3.5.47)(vue@3.5.47(typescript@6.0.3))':
+  '@vue/test-utils@2.6.0(@vue/compiler-dom@3.5.47)(@vue/server-renderer@3.5.47)(vue@3.5.47(typescript@6.0.3))':
     dependencies:
-      '@vue/compiler-dom': 3.5.46
+      '@vue/compiler-dom': 3.5.47
       js-beautify: 2.0.3
       vue: 3.5.47(typescript@6.0.3)
       vue-component-type-helpers: 3.3.14
@@ -4314,7 +4335,7 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.4
 
-  vite@7.3.8(@types/node@24.19.2):
+  vite@7.3.8(@types/node@26.6.11):
     dependencies:
       esbuild: 0.28.2
       fdir: 6.5.0(picomatch@4.0.7)
@@ -4323,12 +4344,12 @@ snapshots:
       rollup: 4.68.2
       tinyglobby: 0.2.17
     optionalDependencies:
-      '@types/node': 24.19.2
+      '@types/node': 26.6.11
       fsevents: 2.3.3
 
-  vitefu@1.1.4(vite@7.3.8(@types/node@24.19.2)):
+  vitefu@1.1.4(vite@7.3.8(@types/node@26.6.11)):
     optionalDependencies:
-      vite: 7.3.8(@types/node@24.19.2)
+      vite: 7.3.8(@types/node@26.6.11)
 
   vue-component-type-helpers@3.3.14: {}
 

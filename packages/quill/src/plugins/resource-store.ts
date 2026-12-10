@@ -2,7 +2,13 @@ import { sanitizeUrl } from "../sanitize/url.js";
 import { definePlugin } from "./define-plugin.js";
 import type { QuillPluginFactory } from "./types.js";
 
-export type ResourceKind = "image" | "video" | "audio" | "pdf";
+export type ResourceKind =
+  | "image"
+  | "video"
+  | "audio"
+  | "pdf"
+  | "file"
+  | "datagrid";
 export type ResourceStoreType = "aws" | "azure" | "vps" | "custom";
 export type ResourceStoreStatus = "connected" | "disconnected" | "error";
 

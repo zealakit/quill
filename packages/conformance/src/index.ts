@@ -46,10 +46,12 @@ import {
   assertSafeResourceStoreConfig,
   createEditor,
   createResourceStoreManager,
+  createTextNode,
   createToolbarIconElement,
   createTransaction,
   definePlugin,
   getBlockText,
+  pointToPos,
   renderToolbarIconSvg,
   validateHtmlSource,
 } from "@zealakit/quill";
@@ -1506,5 +1508,90 @@ export function runQuillConformanceSuite(driver: QuillConformanceDriver): void {
       await harness.destroy();
     }
     assert.equal(getTopLayer(), null, "zero ui-engine layers remain");
+  });
+
+  test(`[QL-CONF-16] editor.batch() coalesces multiple transactions into a single adapter update (${label})`, async () => {
+    const editor = createConformanceEditor();
+    let updates = 0;
+    const unsub = editor.subscribe(() => {
+      updates += 1;
+    });
+    const harness = await driver.mount(editor);
+    try {
+      await harness.settle(() => {
+        editor.batch(() => {
+          const id = editor.getState().doc.content[0]!.id!;
+          const p0 = pointToPos(
+            editor.getState().doc,
+            { blockId: id, offset: 0 },
+            editor.schema,
+          );
+          editor.dispatch(
+            createTransaction()
+              .replace(p0, p0, [createTextNode("Batch ")])
+              .build(),
+          );
+          const p1 = pointToPos(
+            editor.getState().doc,
+            { blockId: id, offset: 6 },
+            editor.schema,
+          );
+          editor.dispatch(
+            createTransaction()
+              .replace(p1, p1, [createTextNode("OK")])
+              .build(),
+          );
+        });
+      });
+      assert.equal(updates, 1, "batch emits one notification");
+      assert.ok(harness.content.textContent?.includes("Batch OK"));
+    } finally {
+      unsub();
+      await harness.destroy();
+    }
+  });
+
+  test(`[QL-CONF-17] deeply nested HTML and XSS payloads are safely bounded on setContent (${label})`, async () => {
+    const editor = createConformanceEditor();
+    const harness = await driver.mount(editor);
+    try {
+      const deep = `${"<div>".repeat(500)}<p onclick="alert(1)">Clean</p><script>alert(2)</script>${"</div>".repeat(500)}`;
+      await harness.settle(() => {
+        editor.setContent(deep);
+      });
+      assert.equal(harness.content.querySelector("script"), null);
+      assert.equal(harness.content.querySelector("[onclick]"), null);
+    } finally {
+      await harness.destroy();
+    }
+  });
+
+  test(`[QL-CONF-18] IME composition blocks accidental command/keymap dispatch (${label})`, async () => {
+    const editor = createConformanceEditor();
+    const harness = await driver.mount(editor);
+    try {
+      await harness.settle(() => {
+        harness.content.focus();
+      });
+      await harness.settle(() => {
+        harness.content.dispatchEvent(
+          new Event("compositionstart", { bubbles: true }),
+        );
+        harness.content.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "Enter",
+            isComposing: true,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+        harness.content.dispatchEvent(
+          new Event("compositionend", { bubbles: true }),
+        );
+      });
+      assert.equal(editor.getState().doc.content.length, 1);
+    } finally {
+      await harness.destroy();
+    }
   });
 }

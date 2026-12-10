@@ -158,6 +158,12 @@ export function validateHtmlSource(html: string): HtmlSourceValidationResult {
         i = gt + 1 + closeMatch.index + closeMatch[0].length;
         continue;
       }
+      if (stack.length >= 64) {
+        return {
+          ok: false,
+          message: "Malformed HTML: nesting depth exceeds 64",
+        };
+      }
       stack.push(tagName);
     }
 
@@ -191,21 +197,23 @@ export function applyHtmlSource(
     const doc = editor.parseHTML(html);
     const wasReadOnly = editor.isReadOnly();
     let dispatched = false;
-    try {
-      if (wasReadOnly) {
-        editor.setReadOnly(false);
+    editor.batch(() => {
+      try {
+        if (wasReadOnly) {
+          editor.setReadOnly(false);
+        }
+        dispatched = editor.dispatch(
+          createTransaction()
+            .replaceDoc(doc)
+            .setMeta({ origin: "api", addToHistory: true })
+            .build(),
+        );
+      } finally {
+        if (wasReadOnly) {
+          editor.setReadOnly(true);
+        }
       }
-      dispatched = editor.dispatch(
-        createTransaction()
-          .replaceDoc(doc)
-          .setMeta({ origin: "api", addToHistory: true })
-          .build(),
-      );
-    } finally {
-      if (wasReadOnly) {
-        editor.setReadOnly(true);
-      }
-    }
+    });
     if (!dispatched) {
       return {
         ok: false,

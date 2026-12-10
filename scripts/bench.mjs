@@ -42,8 +42,11 @@ const benchPlugin = definePlugin(() => ({
     { tag: "p", node: "paragraph" },
     { tag: "strong", mark: "bold" },
   ],
-  downcastNodes: {
-    paragraph: (_node, children) => `<p>${children}</p>`,
+  downcast: {
+    paragraph: (_node, children) => ({
+      tag: "p",
+      children: children(_node.content),
+    }),
   },
   downcastMarks: {
     bold: () => ({ tag: "strong" }),

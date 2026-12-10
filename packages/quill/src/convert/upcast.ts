@@ -431,12 +431,18 @@ function liftInlineRuns(
   return output;
 }
 
+const MAX_UPCAST_DEPTH = 64;
+
 function convertBlock(
   element: HtmlElementNode,
   rule: UpcastRule,
   type: string,
   context: UpcastContext,
+  depth: number = 0,
 ): QuillNode[] {
+  if (depth >= MAX_UPCAST_DEPTH) {
+    return [];
+  }
   let attrs: Readonly<Record<string, unknown>> | null = {};
   if (rule.attrs !== undefined) {
     try {
@@ -447,7 +453,7 @@ function convertBlock(
     }
   }
   if (attrs === null) {
-    return convertMixed(element.children, context, [], undefined);
+    return convertMixed(element.children, context, [], undefined, depth + 1);
   }
   const spec = context.schema.nodes[type];
   if (spec !== undefined && (spec.content ?? "").trim() === "") {
@@ -459,6 +465,7 @@ function convertBlock(
     context,
     [],
     holdsBlocks ? undefined : type,
+    depth + 1,
   );
   if (holdsBlocks) {
     return [
@@ -489,7 +496,11 @@ function convertMixed(
   context: UpcastContext,
   marks: readonly Mark[],
   target?: string,
+  depth: number = 0,
 ): QuillNode[] {
+  if (depth >= MAX_UPCAST_DEPTH) {
+    return [];
+  }
   const output: QuillNode[] = [];
   for (const node of nodes) {
     if (node.kind === "text") {
@@ -513,7 +524,9 @@ function convertMixed(
     const nodeType = nodeRule?.node;
     if (nodeRule !== undefined && nodeType !== undefined) {
       if (isBlockType(nodeType, context.schema)) {
-        output.push(...convertBlock(node, nodeRule, nodeType, context));
+        output.push(
+          ...convertBlock(node, nodeRule, nodeType, context, depth + 1),
+        );
       } else {
         output.push(convertInlineNode(node, nodeRule, nodeType, context));
       }
@@ -532,11 +545,15 @@ function convertMixed(
       marked = true;
     }
     if (marked) {
-      output.push(...convertMixed(node.children, context, nextMarks, target));
+      output.push(
+        ...convertMixed(node.children, context, nextMarks, target, depth + 1),
+      );
       continue;
     }
     // Unmatched tag (or a rule naming an unknown node): unwrap, keep children.
-    output.push(...convertMixed(node.children, context, marks, target));
+    output.push(
+      ...convertMixed(node.children, context, marks, target, depth + 1),
+    );
   }
   return output;
 }
@@ -577,7 +594,11 @@ function repairNode(
   node: QuillNode,
   context: UpcastContext,
   target?: string,
+  depth: number = 0,
 ): readonly QuillNode[] {
+  if (depth >= MAX_UPCAST_DEPTH) {
+    return [];
+  }
   if (node.type === "text") {
     const text = node.text ?? "";
     return text === ""
@@ -598,7 +619,7 @@ function repairNode(
     // Unknown node type (for example a plugin that was removed): unwrap it.
     const unwrapped: QuillNode[] = [];
     for (const child of node.content) {
-      unwrapped.push(...repairNode(child, context, target));
+      unwrapped.push(...repairNode(child, context, target, depth + 1));
     }
     return unwrapped;
   }
@@ -607,7 +628,7 @@ function repairNode(
     if (validated === null) {
       const unwrapped: QuillNode[] = [];
       for (const child of node.content) {
-        unwrapped.push(...repairNode(child, context, target));
+        unwrapped.push(...repairNode(child, context, target, depth + 1));
       }
       return unwrapped;
     }
@@ -621,7 +642,12 @@ function repairNode(
   const repaired: QuillNode[] = [];
   for (const child of node.content) {
     repaired.push(
-      ...repairNode(child, context, holdsBlocks ? undefined : node.type),
+      ...repairNode(
+        child,
+        context,
+        holdsBlocks ? undefined : node.type,
+        depth + 1,
+      ),
     );
   }
   const content = holdsBlocks

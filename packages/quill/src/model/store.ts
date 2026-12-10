@@ -32,6 +32,7 @@ export type EditorStore = {
     listener: (value: T) => void,
     equals?: (a: T, b: T) => boolean,
   ): Cleanup;
+  batch<T>(fn: () => T): T;
   destroy(): void;
 };
 
@@ -57,6 +58,8 @@ export function createEditorStore(options: StoreOptions): EditorStore {
     nextId,
   );
   let destroyed = false;
+  let batchDepth = 0;
+  let batchInitialState: EditorState | null = null;
   const listeners = new Set<StateListener>();
   const selectors = new Set<SelectorSubscription>();
   let listenerSnapshot: readonly StateListener[] | null = null;
@@ -127,8 +130,28 @@ export function createEditorStore(options: StoreOptions): EditorStore {
       }
       const previous = state;
       state = result.state;
-      notify(previous);
+      if (batchDepth === 0) {
+        notify(previous);
+      }
       return { ok: true, state };
+    },
+    batch<T>(fn: () => T): T {
+      if (batchDepth === 0) {
+        batchInitialState = state;
+      }
+      batchDepth += 1;
+      try {
+        return fn();
+      } finally {
+        batchDepth -= 1;
+        if (batchDepth === 0) {
+          const initial = batchInitialState;
+          batchInitialState = null;
+          if (!destroyed && initial !== null && state !== initial) {
+            notify(initial);
+          }
+        }
+      }
     },
     subscribe(listener) {
       if (destroyed) {

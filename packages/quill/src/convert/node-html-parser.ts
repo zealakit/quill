@@ -310,7 +310,12 @@ function skipDeclaration(html: string, start: number): number {
  * content. Unmatched close tags are ignored, unclosed elements are closed at the
  * end of input, and nothing ever throws.
  */
-export function parseHtmlNodes(html: string): HtmlNode[] {
+const DEFAULT_MAX_HTML_DEPTH = 64;
+
+export function parseHtmlNodes(
+  html: string,
+  maxDepth: number = DEFAULT_MAX_HTML_DEPTH,
+): HtmlNode[] {
   const roots: HtmlNode[] = [];
   const stack: OpenElement[] = [];
   let index = 0;
@@ -385,6 +390,11 @@ export function parseHtmlNodes(html: string): HtmlNode[] {
 
     if (VOID_TAGS.has(tag) || tail.selfClosing) {
       childrenOf(roots, stack).push(elementNode(tag, tail.attrs, []));
+      continue;
+    }
+
+    if (stack.length >= maxDepth) {
+      // Bound nesting depth so deeply nested HTML cannot blow the call stack.
       continue;
     }
 

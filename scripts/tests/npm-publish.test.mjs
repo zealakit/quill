@@ -8,7 +8,7 @@ import {
 
 test("discoverPublicPackages orders core -> topologically sorted plugins -> adapters", () => {
   const packages = discoverPublicPackages();
-  assert.equal(packages.length, 29);
+  assert.equal(packages.length, 31);
   assert.equal(packages[0]?.expectedName, "@zealakit/quill");
 
   const names = packages.map((pkg) => pkg.expectedName);
@@ -65,8 +65,8 @@ test("parseArgs handles pnpm '--' separator, flags, and rejects invalid combinat
 test("selectTargets resolves groups and single plugin directory names", () => {
   const packages = discoverPublicPackages();
   assert.equal(selectTargets("core", packages).length, 1);
-  assert.equal(selectTargets("plugins", packages).length, 24);
+  assert.equal(selectTargets("plugins", packages).length, 26);
   assert.equal(selectTargets("react", packages).length, 1);
   assert.equal(selectTargets("plugin-datagrid", packages).length, 1);
-  assert.equal(selectTargets("all", packages).length, 29);
+  assert.equal(selectTargets("all", packages).length, 31);
 });

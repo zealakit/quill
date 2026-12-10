@@ -68,6 +68,7 @@ export type Editor = {
     equals?: (a: T, b: T) => boolean,
   ): () => void;
   dispatch(transaction: Transaction): boolean;
+  batch<T>(fn: () => T): T;
   getHTML(): string;
   parseHTML(html: string): QuillNode;
   getJSON(): DocumentJSON;
@@ -232,6 +233,7 @@ export function createEditor(options: CreateEditorOptions = {}): Editor {
     subscribeSelector: (selector, listener, equals) =>
       store.subscribeSelector(selector, listener, equals),
     dispatch,
+    batch: (fn) => store.batch(fn),
     getHTML: () =>
       downcastDoc(store.getState().doc, registry, { onError: report }),
     parseHTML: (html: string): QuillNode =>
@@ -286,6 +288,7 @@ export function createEditor(options: CreateEditorOptions = {}): Editor {
         commands,
         getState: () => store.getState(),
         dispatch,
+        batch: (fn) => store.batch(fn),
         subscribe: (listener) => store.subscribe(listener),
         nextId,
         onError: report,

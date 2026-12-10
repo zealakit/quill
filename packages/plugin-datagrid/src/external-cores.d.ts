@@ -3,10 +3,18 @@ declare module "@zealakit/datagrid" {
     readonly rowId: TRowId;
     readonly columnId: TColumnId;
   };
+  export type CellHorizontalAlign = "left" | "center" | "right";
+  export type CellVerticalAlign = "top" | "middle" | "bottom";
+  export type CellAlignment = {
+    readonly align?: CellHorizontalAlign;
+    readonly verticalAlign?: CellVerticalAlign;
+  };
   export type GridColumn<TRow, TColumnId> = {
     readonly id: TColumnId;
     readonly header?: string;
     readonly getValue?: (row: TRow) => unknown;
+    readonly align?: CellHorizontalAlign;
+    readonly verticalAlign?: CellVerticalAlign;
   };
   export type EditingState<TRowId, TColumnId> =
     | null
@@ -91,6 +99,13 @@ declare module "@zealakit/datagrid" {
     planPaste(data: ClipboardData): { readonly status: string };
     applyPaste(plan: unknown): Promise<{ readonly status: string }>;
     subscribe(listener: () => void): () => void;
+    getCellAlignment?: (
+      cell: CellAddress<TRowId, TColumnId>,
+    ) => CellAlignment | undefined;
+    setCellAlignment?: (
+      cell: CellAddress<TRowId, TColumnId>,
+      alignment: CellAlignment | undefined,
+    ) => void;
     dispose(): void;
   };
   export function createGridStore<TRow, TRowId, TColumnId>(

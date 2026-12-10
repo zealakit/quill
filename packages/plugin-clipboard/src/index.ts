@@ -35,8 +35,17 @@ export { CLIPBOARD_JSON_FORMAT } from "@zealakit/quill";
 export type ClipboardConfig = {
   /** HTML larger than this is refused and pasted as plain text. Default 10 MB. */
   readonly maxHtmlBytes?: number;
+  /** Maximum plain-text characters accepted per paste (truncates excess). */
+  readonly maxTextChars?: number;
+  /** Force all pastes to plain text (e.g. compact chat composer mode). */
+  readonly plainTextOnly?: boolean;
   /** Registers `Mod-Shift-v` → `clipboard.pastePlain`. Default `true`. */
   readonly enablePlainPasteKeymap?: boolean;
+  /** Optional handler for pasted files (`DataTransfer.files`). Return `true` if handled. */
+  readonly onPasteFiles?: (
+    files: readonly File[],
+    context: { readonly readOnly: boolean },
+  ) => boolean | void;
   /** Receives an oversize-HTML report, so the host can surface it. */
   readonly onError?: (error: unknown) => void;
 };
@@ -878,13 +887,39 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
       return;
     }
     const payload = context.view.readClipboard(event.clipboardData);
-    const decision = decidePaste(payload, {
+    if (payload.files.length > 0 && config.onPasteFiles) {
+      const handled = config.onPasteFiles(payload.files, {
+        readOnly: context.getState().readOnly,
+      });
+      if (handled === true) {
+        event.preventDefault();
+        return;
+      }
+    }
+    let decision = decidePaste(payload, {
       schemaFingerprint: context.schema.fingerprint,
       maxHtmlBytes,
-      plain,
+      plain: plain || config.plainTextOnly === true,
     });
     if (decision.kind === "none") {
       return;
+    }
+    if (
+      config.maxTextChars !== undefined &&
+      decision.kind === "text" &&
+      decision.text.length > config.maxTextChars
+    ) {
+      decision = {
+        ...decision,
+        text: decision.text.slice(0, config.maxTextChars),
+      };
+      config.onError?.(
+        new QuillError(
+          QUILL_ERROR.documentLimit,
+          `Pasted text truncated to ${String(config.maxTextChars)} characters`,
+          { limit: config.maxTextChars },
+        ),
+      );
     }
     if (decision.kind === "text" && decision.reason === "oversized-html") {
       config.onError?.(

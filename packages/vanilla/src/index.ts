@@ -14,6 +14,8 @@ export { attachQuillBubble } from "./attach-bubble.js";
 export type { AttachQuillBubbleOptions } from "./attach-bubble.js";
 export { attachQuillContent } from "./attach-content.js";
 export type { AttachQuillContentOptions } from "./attach-content.js";
+export { attachQuillComposer } from "./attach-composer.js";
+export type { AttachQuillComposerOptions } from "./attach-composer.js";
 export { attachQuillToolbar } from "./attach-toolbar.js";
 export type {
   AttachQuillToolbarOptions,

@@ -23,6 +23,8 @@ export type {
 export { Quill } from "./components/quill.js";
 export type { QuillProps } from "./components/quill.js";
 export { QuillContent } from "./components/quill-content.js";
+export { QuillComposer } from "./components/quill-composer.js";
+export type { QuillComposerProps } from "./components/quill-composer.js";
 export type { QuillContentProps } from "./components/quill-content.js";
 export { createReactNodeView } from "./node-view.js";
 export type {

@@ -1,0 +1,221 @@
+import type {
+  DowncastRule,
+  HtmlElementNode,
+  NodeSpec,
+  UpcastRule,
+} from "@zealakit/quill";
+
+type AttrMap = Readonly<Record<string, unknown>>;
+import {
+  isValidMdxComponentName,
+  sanitizeMdxProps,
+  type MdxPluginConfig,
+} from "./sanitizer.js";
+
+function parseJsonObject(raw: unknown): Record<string, unknown> | null {
+  if (typeof raw !== "string" || raw.trim() === "") {
+    return null;
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      typeof parsed !== "object" ||
+      parsed === null ||
+      Array.isArray(parsed)
+    ) {
+      return null;
+    }
+    return parsed as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+export function createMdxNodes(
+  config: MdxPluginConfig,
+): Readonly<Record<string, NodeSpec>> {
+  return {
+    mdx_frontmatter: {
+      group: "block",
+      atom: true,
+      isolating: true,
+      attrs: {
+        raw: { default: "" },
+        data: { default: {} },
+      },
+      validateAttrs(rawInput: unknown): AttrMap | null {
+        const attrs = (
+          typeof rawInput === "object" && rawInput !== null ? rawInput : {}
+        ) as AttrMap;
+        const raw = typeof attrs["raw"] === "string" ? attrs["raw"] : "";
+        const data =
+          typeof attrs["data"] === "object" &&
+          attrs["data"] !== null &&
+          !Array.isArray(attrs["data"])
+            ? attrs["data"]
+            : {};
+        return { raw, data };
+      },
+    },
+    mdx_block: {
+      group: "block",
+      content: "block*",
+      isolating: true,
+      attrs: {
+        componentName: { default: "Component" },
+        props: { default: {} },
+        selfClosing: { default: false },
+        expressionText: { default: "" },
+      },
+      validateAttrs(rawInput: unknown): AttrMap | null {
+        const attrs = (
+          typeof rawInput === "object" && rawInput !== null ? rawInput : {}
+        ) as AttrMap;
+        const componentName =
+          typeof attrs["componentName"] === "string"
+            ? attrs["componentName"]
+            : "";
+        if (!isValidMdxComponentName(componentName, config)) {
+          return null;
+        }
+        const rawProps =
+          typeof attrs["props"] === "object" &&
+          attrs["props"] !== null &&
+          !Array.isArray(attrs["props"])
+            ? (attrs["props"] as Record<string, unknown>)
+            : {};
+        const props = sanitizeMdxProps(componentName, rawProps, config);
+        const selfClosing = attrs["selfClosing"] === true;
+        const expressionText =
+          typeof attrs["expressionText"] === "string"
+            ? attrs["expressionText"]
+            : "";
+        return { componentName, props, selfClosing, expressionText };
+      },
+    },
+    mdx_inline: {
+      group: "inline",
+      atom: true,
+      attrs: {
+        componentName: { default: "Component" },
+        props: { default: {} },
+        selfClosing: { default: true },
+        expressionText: { default: "" },
+      },
+      validateAttrs(rawInput: unknown): AttrMap | null {
+        const attrs = (
+          typeof rawInput === "object" && rawInput !== null ? rawInput : {}
+        ) as AttrMap;
+        const componentName =
+          typeof attrs["componentName"] === "string"
+            ? attrs["componentName"]
+            : "";
+        if (!isValidMdxComponentName(componentName, config)) {
+          return null;
+        }
+        const rawProps =
+          typeof attrs["props"] === "object" &&
+          attrs["props"] !== null &&
+          !Array.isArray(attrs["props"])
+            ? (attrs["props"] as Record<string, unknown>)
+            : {};
+        const props = sanitizeMdxProps(componentName, rawProps, config);
+        const expressionText =
+          typeof attrs["expressionText"] === "string"
+            ? attrs["expressionText"]
+            : "";
+        return { componentName, props, selfClosing: true, expressionText };
+      },
+    },
+  };
+}
+
+export function createMdxUpcastRules(
+  config: MdxPluginConfig,
+): readonly UpcastRule[] {
+  return [
+    {
+      tag: "div",
+      when: (node: HtmlElementNode) =>
+        node.attrs["data-mdx-frontmatter"] !== undefined,
+      node: "mdx_frontmatter",
+      attrs: (node: HtmlElementNode) => ({
+        raw: node.attrs["data-mdx-frontmatter"] ?? "",
+        data: parseJsonObject(node.attrs["data-mdx-data"]) ?? {},
+      }),
+    },
+    {
+      tag: "div",
+      when: (node: HtmlElementNode) =>
+        typeof node.attrs["data-mdx-component"] === "string" &&
+        isValidMdxComponentName(node.attrs["data-mdx-component"], config),
+      node: "mdx_block",
+      attrs: (node: HtmlElementNode) => {
+        const name = node.attrs["data-mdx-component"] ?? "Component";
+        const parsed = parseJsonObject(node.attrs["data-mdx-props"]) ?? {};
+        return {
+          componentName: name,
+          props: sanitizeMdxProps(name, parsed, config),
+          selfClosing: node.attrs["data-mdx-self-closing"] === "true",
+          expressionText: node.attrs["data-mdx-expr"] ?? "",
+        };
+      },
+    },
+    {
+      tag: "span",
+      when: (node: HtmlElementNode) =>
+        typeof node.attrs["data-mdx-inline"] === "string" &&
+        isValidMdxComponentName(node.attrs["data-mdx-inline"], config),
+      node: "mdx_inline",
+      attrs: (node: HtmlElementNode) => {
+        const name = node.attrs["data-mdx-inline"] ?? "Component";
+        const parsed = parseJsonObject(node.attrs["data-mdx-props"]) ?? {};
+        return {
+          componentName: name,
+          props: sanitizeMdxProps(name, parsed, config),
+          selfClosing: true,
+          expressionText: node.attrs["data-mdx-expr"] ?? "",
+        };
+      },
+    },
+  ];
+}
+
+export const MDX_DOWNCAST_RULES: Readonly<Record<string, DowncastRule>> = {
+  mdx_frontmatter: (node) => ({
+    kind: "element",
+    tag: "div",
+    attrs: {
+      "data-mdx-frontmatter": String(node.attrs["raw"] ?? ""),
+      "data-mdx-data": JSON.stringify(node.attrs["data"] ?? {}),
+    },
+    children: [],
+  }),
+  mdx_block: (node, children) => ({
+    kind: "element",
+    tag: "div",
+    attrs: {
+      "data-mdx-component": String(node.attrs["componentName"] ?? "Component"),
+      "data-mdx-props": JSON.stringify(node.attrs["props"] ?? {}),
+      "data-mdx-self-closing": String(node.attrs["selfClosing"] === true),
+      ...(typeof node.attrs["expressionText"] === "string" &&
+      node.attrs["expressionText"] !== ""
+        ? { "data-mdx-expr": node.attrs["expressionText"] }
+        : {}),
+    },
+    children,
+  }),
+  mdx_inline: (node) => ({
+    kind: "element",
+    tag: "span",
+    attrs: {
+      "data-mdx-inline": String(node.attrs["componentName"] ?? "Component"),
+      "data-mdx-props": JSON.stringify(node.attrs["props"] ?? {}),
+      ...(typeof node.attrs["expressionText"] === "string" &&
+      node.attrs["expressionText"] !== ""
+        ? { "data-mdx-expr": node.attrs["expressionText"] }
+        : {}),
+    },
+    children: [],
+  }),
+};
