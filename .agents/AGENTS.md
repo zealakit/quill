@@ -36,8 +36,9 @@ into it — never duplicate instruction content outside `.agents/`.
 | Agent skills | `.agents/skills/*/SKILL.md` | — |
 | User-facing integration skills | `skills/quill-{react,vue,svelte,vanilla}.md` | — |
 | Guard scripts | `scripts/check-*.mjs` | — |
-| Grounded BRD & Spec | `docs/{brd,spec}.md` | — |
-| Specs (legacy pointers & embed note) | `specs/` | — |
+| Grounded BRD & Spec | `docs/specs/` (`brd`, `spec`, `embed-api-design`, 9 locales) | — |
+| Overview, Guide & Plugin Catalog | `docs/{overview,guide,plugins}/` (9 locales) | — |
+| Package Overviews | `docs/packages/{quill,react,vue,svelte,vanilla}/` (9 locales) | — |
 
 ## Commands
 

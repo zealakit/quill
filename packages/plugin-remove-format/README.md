@@ -1,19 +1,11 @@
 # @zealakit/quill-plugin-remove-format
 
-Removes inline formatting from a selection in `@zealakit/quill` while preserving links, block
-structure, and inline atoms such as images.
-
-Part of [Zealakit Quill](https://github.com/zealakit/quill/blob/main/README.md).
+Removes inline formatting from a selection in `@zealakit/quill` while preserving links, block structure, and inline atoms.
 
 > **Note**
-> Quill is a headless rich text editor core with one package per plugin and React and Vanilla
-> adapters. It ships no styles and renders no styled markup, so you keep full control of the
-> visuals. Collaborative editing, comments, embeds, source editing, and a Word paste pipeline
-> are not implemented.
+> Quill is a headless rich text editor core with one package per plugin and React, Vue, Svelte, and Vanilla adapters. It ships no styles and renders no styled markup, so you keep full control of the visuals. Collaborative editing and comments are not implemented.
 >
-> Quill is not a replacement for a full rich text editor product. Use it when you need a
-> headless editing model with a small command surface, or when an existing editor is hard to
-> extend.
+> Quill is not a replacement for a full rich text editor product. Use it when you need a headless editing model with a small command surface, or when an existing editor is hard to extend.
 
 ## Install
 
@@ -21,44 +13,17 @@ Part of [Zealakit Quill](https://github.com/zealakit/quill/blob/main/README.md).
 pnpm add @zealakit/quill @zealakit/quill-plugin-remove-format
 ```
 
-Peers `@zealakit/quill` `^1.0.0-beta.1`.
+## Documentation
 
-## Usage
-
-```ts
-import { createEditor } from "@zealakit/quill";
-import { paragraph } from "@zealakit/quill-plugin-paragraph";
-import { removeFormat } from "@zealakit/quill-plugin-remove-format";
-
-const editor = createEditor({
-  plugins: [paragraph(), removeFormat({ includeBlocks: true })],
-});
-
-editor.commands.run("removeFormat.clear");
-```
-
-## Options
-
-| Option | Type | Default | Description |
-| --- | --- | --- | --- |
-| `includeBlocks` | `boolean` | `false` | Reverts selected blocks to `paragraph` as well. |
-
-The command argument wins over the configured default.
-
-## Commands
-
-| Command | Arguments | Description |
-| --- | --- | --- |
-| `removeFormat.clear` | `{ includeBlocks?: boolean }` | Drops inline marks in the selection and clears `storedMarks`. |
-
-The cleared marks are `bold`, `italic`, `underline`, `strike`, `code`, `color`, and
-`background`. `link` is deliberately preserved, and inline atoms are untouched. On a collapsed
-caret the command clears `storedMarks` only.
-
-## Toolbar metadata
-
-The plugin publishes `{ command: "removeFormat.clear", label: "Remove formatting", icon:
-"remove-format", group: "basic-styles" }`.
+- [English](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.en-US.md#zealakitquill-plugin-remove-format)
+- [Tiếng Việt](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.vi-VN.md#zealakitquill-plugin-remove-format)
+- [中文](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.zh-CN.md#zealakitquill-plugin-remove-format)
+- [Русский](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.ru-RU.md#zealakitquill-plugin-remove-format)
+- [Español](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.es-ES.md#zealakitquill-plugin-remove-format)
+- [日本語](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.ja-JP.md#zealakitquill-plugin-remove-format)
+- [ລາວ](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.lo-LA.md#zealakitquill-plugin-remove-format)
+- [Français](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.fr-FR.md#zealakitquill-plugin-remove-format)
+- [Deutsch](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.de-DE.md#zealakitquill-plugin-remove-format)
 
 ## License
 

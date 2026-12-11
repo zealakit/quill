@@ -1,24 +1,32 @@
 # @zealakit/quill-plugin-image
 
-Image blocks, upload adapter, and Wasm image pipeline for [Zealakit Quill](https://github.com/zealakit/quill/blob/main/README.md) backed by `@zealakit/media-image`.
+Image blocks, upload adapter, and optional Wasm image pipeline for `@zealakit/quill` backed by `@zealakit/media-image`.
 
 > **Note**
-> `@zealakit/media-image` is an optional peer dependency needed only when using `wrapUploadAdapter()` / `@zealakit/quill-plugin-image/pipeline`.
+> Quill is a headless rich text editor core with one package per plugin and React, Vue, Svelte, and Vanilla adapters. It ships no styles and renders no styled markup, so you keep full control of the visuals. Collaborative editing and comments are not implemented.
+>
+> Quill is not a replacement for a full rich text editor product. Use it when you need a headless editing model with a small command surface, or when an existing editor is hard to extend.
 
 ## Install
 
 ```bash
-pnpm add @zealakit/quill @zealakit/quill-plugin-image @zealakit/ui-engine
+pnpm add @zealakit/quill @zealakit/quill-plugin-image
 ```
 
-## Subpath Exports
+Peers `@zealakit/quill` `^1.0.0-beta.1`, `@zealakit/ui-engine` `^1.0.0-beta.2`, and optional `@zealakit/media-image` `^1.0.0-beta.3`.
 
-| Import | Purpose |
-| --- | --- |
-| `@zealakit/quill-plugin-image` | `image()`, `imageUpload()`, and all image/upload types (zero Wasm). |
-| `@zealakit/quill-plugin-image/upload` | `imageUpload()` (`UploadAdapter`, progress, retry, abort). |
-| `@zealakit/quill-plugin-image/pipeline` | `wrapUploadAdapter()`, `disposeImagePluginWorkers()` Wasm EXIF/GPS strip, resize/transcode, ThumbHash (`@zealakit/media-image`). |
+## Documentation
+
+- [English](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.en-US.md#zealakitquill-plugin-image)
+- [Tiếng Việt](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.vi-VN.md#zealakitquill-plugin-image)
+- [中文](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.zh-CN.md#zealakitquill-plugin-image)
+- [Русский](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.ru-RU.md#zealakitquill-plugin-image)
+- [Español](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.es-ES.md#zealakitquill-plugin-image)
+- [日本語](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.ja-JP.md#zealakitquill-plugin-image)
+- [ລາວ](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.lo-LA.md#zealakitquill-plugin-image)
+- [Français](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.fr-FR.md#zealakitquill-plugin-image)
+- [Deutsch](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.de-DE.md#zealakitquill-plugin-image)
 
 ## License
 
-MIT © [Zealakit](https://github.com/zealakit/quill/blob/main/LICENSE)
+MIT © Zealakit

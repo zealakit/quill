@@ -329,6 +329,7 @@ Quill stays strictly **headless and opt-in** (no bundled presets—compose only 
 
 ## Related
 
-- [React package README](https://github.com/zealakit/quill/blob/main/packages/react/README.md)
-- [Core README](https://github.com/zealakit/quill/blob/main/packages/quill/README.md)
+- [React package overview](https://github.com/zealakit/quill/blob/main/docs/packages/react/overview.en-US.md)
+- [Core overview](https://github.com/zealakit/quill/blob/main/docs/packages/quill/overview.en-US.md)
+- [Developer guide](https://github.com/zealakit/quill/blob/main/docs/guide/guide.en-US.md)
 - [Vanilla guide](https://github.com/zealakit/quill/blob/main/skills/quill-vanilla.md)
