@@ -19,7 +19,7 @@
 pnpm add @zealakit/quill @zealakit/ui-engine
 ```
 
-核心声明 `@zealakit/ui-engine` `^1.0.0-beta.2` 为对等依赖。编辑行为位于各插件包中；按需安装并将其工厂函数传入 `createEditor`。
+核心声明 `@zealakit/ui-engine` `^1.0.0-beta.3` 为对等依赖。编辑行为位于各插件包中；按需安装并将其工厂函数传入 `createEditor`。
 
 ## Public API
 

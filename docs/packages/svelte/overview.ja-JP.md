@@ -15,7 +15,7 @@
 pnpm add @zealakit/quill @zealakit/quill-svelte @zealakit/quill-plugin-paragraph @zealakit/quill-plugin-basic-styles @zealakit/ui-engine svelte
 ```
 
-ピアー依存範囲：`@zealakit/quill` `^1.0.0-beta.1`、`@zealakit/ui-engine` `1.0.0-beta.2`（厳密指定）、`svelte` `^5.20.0`。
+ピアー依存範囲：`@zealakit/quill` `^1.0.0-beta.1`、`@zealakit/ui-engine` `1.0.0-beta.3`（厳密指定）、`svelte` `^5.20.0`。
 
 ## Usage
 

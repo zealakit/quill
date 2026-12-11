@@ -14,7 +14,7 @@
 | **Laufzeitziel** | Node.js `>=20`, ESM (`"type": "module"`), TypeScript `^6.0.3`, strikte `tsconfig.base.json` (`exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`) |
 | **Pakete (`packages/*`)** | **30 Pakete**: 1 Kern (`@zealakit/quill`), 24 Opt-in-Plugins (inkl. `plugin-merge-field`, `plugin-task-list`, `plugin-slash-menu`), 4 Framework-Adapter (`react`, `vue`, `svelte`, `vanilla`) und 1 private Konformitäts-Suite (`@zealakit/quill-conformance`) |
 | **Beispiele (`examples/*`)** | **7 Beispiel-Apps**: `examples/react`, `examples/markdown`, `examples/nextjs`, `examples/vue`, `examples/svelte`, `examples/vanilla`, `examples/onenote` |
-| **Ökosystem-Peer-Dependencies** | `@zealakit/ui-engine` (`^1.0.0-beta.1`; exakt `1.0.0-beta.1` in Adaptern, die `/internal` importieren), `@zealakit/datagrid` (`^1.0.0-beta.1`), `@zealakit/media-image` (`^1.0.0-beta.2`), `@zealakit/media-video` (`^1.0.0-beta.2`), `@zealakit/media-audio` (`^1.0.0-beta.2`), `@zealakit/pdf` (`^1.0.0-beta.1`) |
+| **Ökosystem-Peer-Dependencies** | `@zealakit/ui-engine` (`^1.0.0-beta.1`; exakt `1.0.0-beta.1` in Adaptern, die `/internal` importieren), `@zealakit/datagrid` (`^1.0.0-beta.1`), `@zealakit/media-image` (`^1.0.0-beta.3`), `@zealakit/media-video` (`^1.0.0-beta.3`), `@zealakit/media-audio` (`^1.0.0-beta.3`), `@zealakit/pdf` (`^1.0.0-beta.1`) |
 
 ---
 

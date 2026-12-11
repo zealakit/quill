@@ -56,10 +56,10 @@
     "prepack": "pnpm run build"
   },
   "peerDependencies": {
-    "@zealakit/ui-engine": "^1.0.0-beta.2"
+    "@zealakit/ui-engine": "^1.0.0-beta.3"
   },
   "devDependencies": {
-    "@zealakit/ui-engine": "^1.0.0-beta.2",
+    "@zealakit/ui-engine": "^1.0.0-beta.3",
     "fast-check": "^4.11.0",
     "happy-dom": "^21.0.4"
   }

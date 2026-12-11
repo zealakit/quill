@@ -19,7 +19,7 @@
 pnpm add @zealakit/quill @zealakit/quill-vanilla @zealakit/ui-engine
 ```
 
-ピアー依存：`@zealakit/quill` `^1.0.0-beta.1` および `@zealakit/ui-engine` `1.0.0-beta.2`（アダプターがエンジンの内部インタラクションロック `X23` をインポートするため厳密指定）。
+ピアー依存：`@zealakit/quill` `^1.0.0-beta.1` および `@zealakit/ui-engine` `1.0.0-beta.3`（アダプターがエンジンの内部インタラクションロック `X23` をインポートするため厳密指定）。
 
 ## Quick start
 

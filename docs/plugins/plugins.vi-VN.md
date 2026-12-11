@@ -60,7 +60,7 @@ Khối nhúng âm thanh với canvas dạng sóng tùy chọn cho `@zealakit/qui
 pnpm add @zealakit/quill @zealakit/quill-plugin-audio @zealakit/ui-engine
 ```
 
-Yêu cầu peer `@zealakit/ui-engine` `^1.0.0-beta.2` và peer tùy chọn `@zealakit/media-audio` `^1.0.0-beta.3` để giải phóng worker âm thanh (`disposeAudioPluginWorkers()`).
+Yêu cầu peer `@zealakit/ui-engine` `^1.0.0-beta.3` và peer tùy chọn `@zealakit/media-audio` `^1.0.0-beta.3` để giải phóng worker âm thanh (`disposeAudioPluginWorkers()`).
 
 ## @zealakit/quill-plugin-autolink
 
@@ -283,7 +283,7 @@ Bảng dữ liệu có cấu trúc nhúng cho `@zealakit/quill`, được hỗ t
 pnpm add @zealakit/quill @zealakit/quill-plugin-datagrid @zealakit/datagrid @zealakit/ui-engine
 ```
 
-Yêu cầu peer `@zealakit/datagrid` `^1.0.0-beta.3` và `@zealakit/ui-engine` `^1.0.0-beta.2`. Kết xuất bề mặt `role="grid"` không dùng HTML sink bên trong `EmbedRegion` của Quill và ủy quyền trạng thái bảng, kích thước cùng bảo vệ công thức clipboard cho `@zealakit/datagrid`.
+Yêu cầu peer `@zealakit/datagrid` `^1.0.0-beta.3` và `@zealakit/ui-engine` `^1.0.0-beta.3`. Kết xuất bề mặt `role="grid"` không dùng HTML sink bên trong `EmbedRegion` của Quill và ủy quyền trạng thái bảng, kích thước cùng bảo vệ công thức clipboard cho `@zealakit/datagrid`.
 
 ## @zealakit/quill-plugin-font
 
@@ -430,7 +430,7 @@ pnpm add @zealakit/quill @zealakit/quill-plugin-image @zealakit/ui-engine
 | `@zealakit/quill-plugin-image/upload` | `imageUpload()` (`UploadAdapter`, tiến trình, thử lại, hủy). |
 | `@zealakit/quill-plugin-image/pipeline` | `wrapUploadAdapter()` và `disposeImagePluginWorkers()` để xóa EXIF/GPS, đổi kích thước/chuyển mã và tạo ThumbHash bằng Wasm. |
 
-Yêu cầu peer `@zealakit/ui-engine` `^1.0.0-beta.2` và peer tùy chọn `@zealakit/media-image` `^1.0.0-beta.3` (chỉ cần cho `@zealakit/quill-plugin-image/pipeline`).
+Yêu cầu peer `@zealakit/ui-engine` `^1.0.0-beta.3` và peer tùy chọn `@zealakit/media-image` `^1.0.0-beta.3` (chỉ cần cho `@zealakit/quill-plugin-image/pipeline`).
 
 ## @zealakit/quill-plugin-indent
 
@@ -601,7 +601,7 @@ const editor = createEditor({
 });
 ```
 
-Yêu cầu peer `@zealakit/ui-engine` `^1.0.0-beta.2`. Xuất `MERGE_FIELD_PLUGIN_NAME`, `MERGE_FIELD_NODE`, `mergeField`, các helper schema và bộ chọn trường.
+Yêu cầu peer `@zealakit/ui-engine` `^1.0.0-beta.3`. Xuất `MERGE_FIELD_PLUGIN_NAME`, `MERGE_FIELD_NODE`, `mergeField`, các helper schema và bộ chọn trường.
 
 ## @zealakit/quill-plugin-paragraph
 
@@ -639,7 +639,7 @@ Nhập, xuất PDF dạng headless và xem trước trang bằng `<canvas>` cho 
 pnpm add @zealakit/quill @zealakit/quill-plugin-pdf @zealakit/pdf @zealakit/ui-engine
 ```
 
-Yêu cầu peer `@zealakit/pdf` `^1.0.0-beta.2` và `@zealakit/ui-engine` `^1.0.0-beta.2`. Tích hợp chuyển đổi HTML/Markdown từ PDF và raster hóa trang `<canvas>` qua `@zealakit/pdf` mà không phụ thuộc thư viện UI bên ngoài, đồng thời xuất `disposePdfPluginWorkers()`.
+Yêu cầu peer `@zealakit/pdf` `^1.0.0-beta.3` và `@zealakit/ui-engine` `^1.0.0-beta.3`. Tích hợp chuyển đổi HTML/Markdown từ PDF và raster hóa trang `<canvas>` qua `@zealakit/pdf` mà không phụ thuộc thư viện UI bên ngoài, đồng thời xuất `disposePdfPluginWorkers()`.
 
 ## @zealakit/quill-plugin-placeholder
 
@@ -722,7 +722,7 @@ const editor = createEditor({
 });
 ```
 
-Yêu cầu peer `@zealakit/ui-engine` `^1.0.0-beta.2`. Xuất `SLASH_MENU_PLUGIN_NAME`, `buildSlashMenuDefinition` và `slashMenu`.
+Yêu cầu peer `@zealakit/ui-engine` `^1.0.0-beta.3`. Xuất `SLASH_MENU_PLUGIN_NAME`, `buildSlashMenuDefinition` và `slashMenu`.
 
 ## @zealakit/quill-plugin-task-list
 
@@ -752,7 +752,7 @@ Khối nhúng video cho `@zealakit/quill`, được hỗ trợ bởi `@zealakit/
 pnpm add @zealakit/quill @zealakit/quill-plugin-video @zealakit/ui-engine
 ```
 
-Yêu cầu peer `@zealakit/ui-engine` `^1.0.0-beta.2` và peer tùy chọn `@zealakit/media-video` `^1.0.0-beta.3` để giải phóng worker video (`disposeVideoPluginWorkers()`). Kết xuất `<video controls>` trong `EmbedRegion` của Quill kèm tay nắm đổi kích thước từ `@zealakit/ui-engine/drag` (`NS8`).
+Yêu cầu peer `@zealakit/ui-engine` `^1.0.0-beta.3` và peer tùy chọn `@zealakit/media-video` `^1.0.0-beta.3` để giải phóng worker video (`disposeVideoPluginWorkers()`). Kết xuất `<video controls>` trong `EmbedRegion` của Quill kèm tay nắm đổi kích thước từ `@zealakit/ui-engine/drag` (`NS8`).
 
 ## License
 

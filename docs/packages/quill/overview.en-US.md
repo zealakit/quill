@@ -19,7 +19,7 @@ Part of [Zealakit Quill](https://github.com/zealakit/quill/blob/main/README.md).
 pnpm add @zealakit/quill @zealakit/ui-engine
 ```
 
-The core peers `@zealakit/ui-engine` `^1.0.0-beta.2`. Editing behavior lives in plugin packages; install the ones you use and pass their factories to `createEditor`.
+The core peers `@zealakit/ui-engine` `^1.0.0-beta.3`. Editing behavior lives in plugin packages; install the ones you use and pass their factories to `createEditor`.
 
 ## Public API
 

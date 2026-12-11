@@ -19,7 +19,7 @@ Teil von [Zealakit Quill](https://github.com/zealakit/quill/blob/main/README.md)
 pnpm add @zealakit/quill @zealakit/quill-vanilla @zealakit/ui-engine
 ```
 
-Peer-Dependencies: `@zealakit/quill` `^1.0.0-beta.1` und `@zealakit/ui-engine` `1.0.0-beta.2` (exakt, weil der Adapter die interne Interaktionssperre der Engine, `X23`, importiert).
+Peer-Dependencies: `@zealakit/quill` `^1.0.0-beta.1` und `@zealakit/ui-engine` `1.0.0-beta.3` (exakt, weil der Adapter die interne Interaktionssperre der Engine, `X23`, importiert).
 
 ## Quick start
 

@@ -13,7 +13,7 @@ Image blocks, upload adapter, and optional Wasm image pipeline for `@zealakit/qu
 pnpm add @zealakit/quill @zealakit/quill-plugin-image
 ```
 
-Peers `@zealakit/quill` `^1.0.0-beta.1`, `@zealakit/ui-engine` `^1.0.0-beta.2`, and optional `@zealakit/media-image` `^1.0.0-beta.3`.
+Peers `@zealakit/quill` `^1.0.0-beta.1`, `@zealakit/ui-engine` `^1.0.0-beta.3`, and optional `@zealakit/media-image` `^1.0.0-beta.3`.
 
 ## Documentation
 

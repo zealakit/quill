@@ -19,7 +19,7 @@ Fait partie de [Zealakit Quill](https://github.com/zealakit/quill/blob/main/READ
 pnpm add @zealakit/quill @zealakit/quill-vanilla @zealakit/ui-engine
 ```
 
-Dépendances peer : `@zealakit/quill` `^1.0.0-beta.1` et `@zealakit/ui-engine` `1.0.0-beta.2` (exacte, car l'adaptateur importe le verrou d'interaction interne du moteur, `X23`).
+Dépendances peer : `@zealakit/quill` `^1.0.0-beta.1` et `@zealakit/ui-engine` `1.0.0-beta.3` (exacte, car l'adaptateur importe le verrou d'interaction interne du moteur, `X23`).
 
 ## Quick start
 

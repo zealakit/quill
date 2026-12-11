@@ -19,7 +19,7 @@ TypeScript 向けのヘッドレス・リッチテキストエディタコア。
 pnpm add @zealakit/quill @zealakit/ui-engine
 ```
 
-コアは `@zealakit/ui-engine` `^1.0.0-beta.2` をピアー依存として要求します。編集機能は各プラグインパッケージに分離されているため、使用するものをインストールしてファクトリを `createEditor` に渡してください。
+コアは `@zealakit/ui-engine` `^1.0.0-beta.3` をピアー依存として要求します。編集機能は各プラグインパッケージに分離されているため、使用するものをインストールしてファクトリを `createEditor` に渡してください。
 
 ## Public API
 

@@ -14,7 +14,7 @@
 | **ເປົ້າໝາຍ Runtime** | Node.js `>=20`, ESM (`"type": "module"`), TypeScript `^6.0.3`, `tsconfig.base.json` ແບບເຂັ້ມງວດ (`exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`) |
 | **ແພັກເກັດ (`packages/*`)** | **30 ແພັກເກັດ**: 1 ແກນຫຼັກ (`@zealakit/quill`), 24 plugin ເລືອກຕິດຕັ້ງໄດ້ (ລວມທັງ `plugin-merge-field`, `plugin-task-list`, `plugin-slash-menu`), 4 adapter ຂອງ framework (`react`, `vue`, `svelte`, `vanilla`), ແລະ 1 ຊຸດທົດສອບຄວາມສອດຄ່ອງສ່ວນຕົວ (`@zealakit/quill-conformance`) |
 | **ຕົວຢ່າງ (`examples/*`)** | **7 ແອັບຕົວຢ່າງ**: `examples/react`, `examples/markdown`, `examples/nextjs`, `examples/vue`, `examples/svelte`, `examples/vanilla`, `examples/onenote` |
-| **Peer Dependencies ຂອງລະບົບນິເວດ** | `@zealakit/ui-engine` (`^1.0.0-beta.1`; ລະບຸ `1.0.0-beta.1` ແນ່ນອນໃນ adapter ທີ່ import `/internal`), `@zealakit/datagrid` (`^1.0.0-beta.1`), `@zealakit/media-image` (`^1.0.0-beta.2`), `@zealakit/media-video` (`^1.0.0-beta.2`), `@zealakit/media-audio` (`^1.0.0-beta.2`), `@zealakit/pdf` (`^1.0.0-beta.1`) |
+| **Peer Dependencies ຂອງລະບົບນິເວດ** | `@zealakit/ui-engine` (`^1.0.0-beta.1`; ລະບຸ `1.0.0-beta.1` ແນ່ນອນໃນ adapter ທີ່ import `/internal`), `@zealakit/datagrid` (`^1.0.0-beta.1`), `@zealakit/media-image` (`^1.0.0-beta.3`), `@zealakit/media-video` (`^1.0.0-beta.3`), `@zealakit/media-audio` (`^1.0.0-beta.3`), `@zealakit/pdf` (`^1.0.0-beta.1`) |
 
 ---
 

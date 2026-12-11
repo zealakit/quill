@@ -60,7 +60,7 @@ editor.commands.run("alignment.unset");
 pnpm add @zealakit/quill @zealakit/quill-plugin-audio @zealakit/ui-engine
 ```
 
-Peer 依赖 `@zealakit/ui-engine` `^1.0.0-beta.2` 以及可选的 `@zealakit/media-audio` `^1.0.0-beta.3`（用于音频 worker 清理 `disposeAudioPluginWorkers()`）。
+Peer 依赖 `@zealakit/ui-engine` `^1.0.0-beta.3` 以及可选的 `@zealakit/media-audio` `^1.0.0-beta.3`（用于音频 worker 清理 `disposeAudioPluginWorkers()`）。
 
 ## @zealakit/quill-plugin-autolink
 
@@ -283,7 +283,7 @@ const editor = createEditor({
 pnpm add @zealakit/quill @zealakit/quill-plugin-datagrid @zealakit/datagrid @zealakit/ui-engine
 ```
 
-Peer 依赖 `@zealakit/datagrid` `^1.0.0-beta.3` 和 `@zealakit/ui-engine` `^1.0.0-beta.2`。在 Quill `EmbedRegion` 内渲染零 HTML 注入风险的 `role="grid"` 表面，并将网格状态、尺寸调整和剪贴板公式防护委托给 `@zealakit/datagrid`。
+Peer 依赖 `@zealakit/datagrid` `^1.0.0-beta.3` 和 `@zealakit/ui-engine` `^1.0.0-beta.3`。在 Quill `EmbedRegion` 内渲染零 HTML 注入风险的 `role="grid"` 表面，并将网格状态、尺寸调整和剪贴板公式防护委托给 `@zealakit/datagrid`。
 
 ## @zealakit/quill-plugin-font
 
@@ -430,7 +430,7 @@ pnpm add @zealakit/quill @zealakit/quill-plugin-image @zealakit/ui-engine
 | `@zealakit/quill-plugin-image/upload` | `imageUpload()`（`UploadAdapter`、进度、重试、中止）。 |
 | `@zealakit/quill-plugin-image/pipeline` | `wrapUploadAdapter()` 和 `disposeImagePluginWorkers()`，用于 Wasm EXIF/GPS 清除、缩放/转码和 ThumbHash。 |
 
-Peer 依赖 `@zealakit/ui-engine` `^1.0.0-beta.2` 以及可选的 `@zealakit/media-image` `^1.0.0-beta.3`（仅在使用 `@zealakit/quill-plugin-image/pipeline` 时需要）。
+Peer 依赖 `@zealakit/ui-engine` `^1.0.0-beta.3` 以及可选的 `@zealakit/media-image` `^1.0.0-beta.3`（仅在使用 `@zealakit/quill-plugin-image/pipeline` 时需要）。
 
 ## @zealakit/quill-plugin-indent
 
@@ -601,7 +601,7 @@ const editor = createEditor({
 });
 ```
 
-Peer 依赖 `@zealakit/ui-engine` `^1.0.0-beta.2`。导出 `MERGE_FIELD_PLUGIN_NAME`、`MERGE_FIELD_NODE`、`mergeField`、schema 辅助函数和字段选择器。
+Peer 依赖 `@zealakit/ui-engine` `^1.0.0-beta.3`。导出 `MERGE_FIELD_PLUGIN_NAME`、`MERGE_FIELD_NODE`、`mergeField`、schema 辅助函数和字段选择器。
 
 ## @zealakit/quill-plugin-paragraph
 
@@ -639,7 +639,7 @@ editor.commands.run("hardBreak.insert");
 pnpm add @zealakit/quill @zealakit/quill-plugin-pdf @zealakit/pdf @zealakit/ui-engine
 ```
 
-Peer 依赖 `@zealakit/pdf` `^1.0.0-beta.2` 和 `@zealakit/ui-engine` `^1.0.0-beta.2`。通过 `@zealakit/pdf` 集成无头 PDF HTML/Markdown 转换和 `<canvas>` 页面光栅化，不引入任何外部 UI 组件库，并导出 `disposePdfPluginWorkers()`。
+Peer 依赖 `@zealakit/pdf` `^1.0.0-beta.3` 和 `@zealakit/ui-engine` `^1.0.0-beta.3`。通过 `@zealakit/pdf` 集成无头 PDF HTML/Markdown 转换和 `<canvas>` 页面光栅化，不引入任何外部 UI 组件库，并导出 `disposePdfPluginWorkers()`。
 
 ## @zealakit/quill-plugin-placeholder
 
@@ -722,7 +722,7 @@ const editor = createEditor({
 });
 ```
 
-Peer 依赖 `@zealakit/ui-engine` `^1.0.0-beta.2`。导出 `SLASH_MENU_PLUGIN_NAME`、`buildSlashMenuDefinition` 和 `slashMenu`。
+Peer 依赖 `@zealakit/ui-engine` `^1.0.0-beta.3`。导出 `SLASH_MENU_PLUGIN_NAME`、`buildSlashMenuDefinition` 和 `slashMenu`。
 
 ## @zealakit/quill-plugin-task-list
 
@@ -752,7 +752,7 @@ const editor = createEditor({
 pnpm add @zealakit/quill @zealakit/quill-plugin-video @zealakit/ui-engine
 ```
 
-Peer 依赖 `@zealakit/ui-engine` `^1.0.0-beta.2` 以及可选的 `@zealakit/media-video` `^1.0.0-beta.3`（用于视频 worker 清理 `disposeVideoPluginWorkers()`）。在 Quill `EmbedRegion` 内渲染 `<video controls>`，并附带 `@zealakit/ui-engine/drag` 缩放手柄（`NS8`）。
+Peer 依赖 `@zealakit/ui-engine` `^1.0.0-beta.3` 以及可选的 `@zealakit/media-video` `^1.0.0-beta.3`（用于视频 worker 清理 `disposeVideoPluginWorkers()`）。在 Quill `EmbedRegion` 内渲染 `<video controls>`，并附带 `@zealakit/ui-engine/drag` 缩放手柄（`NS8`）。
 
 ## License
 

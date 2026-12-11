@@ -19,7 +19,7 @@ Headless-компоненты и хуки rich text редактора для Re
 pnpm add @zealakit/quill @zealakit/quill-react react react-dom @zealakit/ui-engine
 ```
 
-Peer-зависимости: `@zealakit/quill` `^1.0.0-beta.1`, `@zealakit/ui-engine` `1.0.0-beta.2`, `react` `^18.0.0 || ^19.0.0` и `react-dom` `^18.0.0 || ^19.0.0`. Точная версия движка обязательна, так как адаптер импортирует внутреннюю блокировку взаимодействия движка (`X23`).
+Peer-зависимости: `@zealakit/quill` `^1.0.0-beta.1`, `@zealakit/ui-engine` `1.0.0-beta.3`, `react` `^18.0.0 || ^19.0.0` и `react-dom` `^18.0.0 || ^19.0.0`. Точная версия движка обязательна, так как адаптер импортирует внутреннюю блокировку взаимодействия движка (`X23`).
 
 ## Quick start
 

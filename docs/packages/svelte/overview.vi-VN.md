@@ -15,7 +15,7 @@ Base Component và bộ trợ giúp rune Svelte 5 cho trình soạn thảo rich 
 pnpm add @zealakit/quill @zealakit/quill-svelte @zealakit/quill-plugin-paragraph @zealakit/quill-plugin-basic-styles @zealakit/ui-engine svelte
 ```
 
-Peer ranges: `@zealakit/quill` `^1.0.0-beta.1`, `@zealakit/ui-engine` `1.0.0-beta.2` (chính xác), `svelte` `^5.20.0`.
+Peer ranges: `@zealakit/quill` `^1.0.0-beta.1`, `@zealakit/ui-engine` `1.0.0-beta.3` (chính xác), `svelte` `^5.20.0`.
 
 ## Usage
 

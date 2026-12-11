@@ -13,7 +13,7 @@ Inline atomic merge field tokens (`{{ Field }}`) and a searchable `@zealakit/ui-
 pnpm add @zealakit/quill @zealakit/quill-plugin-merge-field
 ```
 
-Peers `@zealakit/quill` `^1.0.0-beta.1` and `@zealakit/ui-engine` `^1.0.0-beta.2`.
+Peers `@zealakit/quill` `^1.0.0-beta.1` and `@zealakit/ui-engine` `^1.0.0-beta.3`.
 
 ## Documentation
 

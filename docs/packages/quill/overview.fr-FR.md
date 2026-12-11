@@ -19,7 +19,7 @@ Fait partie de [Zealakit Quill](https://github.com/zealakit/quill/blob/main/READ
 pnpm add @zealakit/quill @zealakit/ui-engine
 ```
 
-Le cœur déclare `@zealakit/ui-engine` `^1.0.0-beta.2` en peer dependency. Le comportement d'édition réside dans les paquets de plugins ; installez ceux que vous utilisez et passez leurs fabriques à `createEditor`.
+Le cœur déclare `@zealakit/ui-engine` `^1.0.0-beta.3` en peer dependency. Le comportement d'édition réside dans les paquets de plugins ; installez ceux que vous utilisez et passez leurs fabriques à `createEditor`.
 
 ## Public API
 

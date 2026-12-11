@@ -15,7 +15,7 @@ Headless, accessible rich text editor Base Components and composables for Vue 3,
 pnpm add @zealakit/quill @zealakit/quill-vue @zealakit/quill-plugin-paragraph @zealakit/quill-plugin-basic-styles @zealakit/ui-engine vue
 ```
 
-Peer ranges: `@zealakit/quill` `^1.0.0-beta.1`, `@zealakit/ui-engine` `1.0.0-beta.2` (exact), `vue` `^3.5.0`.
+Peer ranges: `@zealakit/quill` `^1.0.0-beta.1`, `@zealakit/ui-engine` `1.0.0-beta.3` (exact), `vue` `^3.5.0`.
 
 ## Usage
 

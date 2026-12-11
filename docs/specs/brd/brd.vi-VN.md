@@ -14,7 +14,7 @@
 | **Mục tiêu Runtime** | Node.js `>=20`, ESM (`"type": "module"`), TypeScript `^6.0.3`, `tsconfig.base.json` nghiêm ngặt (`exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`) |
 | **Gói (`packages/*`)** | **30 gói**: 1 lõi (`@zealakit/quill`), 24 plugin tùy chọn (bao gồm `plugin-merge-field`, `plugin-task-list`, `plugin-slash-menu`), 4 adapter framework (`react`, `vue`, `svelte`, `vanilla`), và 1 bộ kiểm thử tương thích nội bộ (`@zealakit/quill-conformance`) |
 | **Ví dụ (`examples/*`)** | **7 ứng dụng ví dụ**: `examples/react`, `examples/markdown`, `examples/nextjs`, `examples/vue`, `examples/svelte`, `examples/vanilla`, `examples/onenote` |
-| **Phụ thuộc ngang hàng hệ sinh thái** | `@zealakit/ui-engine` (`^1.0.0-beta.1`; chính xác `1.0.0-beta.1` trong các adapter import `/internal`), `@zealakit/datagrid` (`^1.0.0-beta.1`), `@zealakit/media-image` (`^1.0.0-beta.2`), `@zealakit/media-video` (`^1.0.0-beta.2`), `@zealakit/media-audio` (`^1.0.0-beta.2`), `@zealakit/pdf` (`^1.0.0-beta.1`) |
+| **Phụ thuộc ngang hàng hệ sinh thái** | `@zealakit/ui-engine` (`^1.0.0-beta.1`; chính xác `1.0.0-beta.1` trong các adapter import `/internal`), `@zealakit/datagrid` (`^1.0.0-beta.1`), `@zealakit/media-image` (`^1.0.0-beta.3`), `@zealakit/media-video` (`^1.0.0-beta.3`), `@zealakit/media-audio` (`^1.0.0-beta.3`), `@zealakit/pdf` (`^1.0.0-beta.1`) |
 
 ---
 

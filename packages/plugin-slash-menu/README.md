@@ -13,7 +13,7 @@ Opt-in `/` slash command palette built on `@zealakit/ui-engine` that filters com
 pnpm add @zealakit/quill @zealakit/quill-plugin-slash-menu
 ```
 
-Peers `@zealakit/quill` `^1.0.0-beta.1` and `@zealakit/ui-engine` `^1.0.0-beta.2`.
+Peers `@zealakit/quill` `^1.0.0-beta.1` and `@zealakit/ui-engine` `^1.0.0-beta.3`.
 
 ## Documentation
 

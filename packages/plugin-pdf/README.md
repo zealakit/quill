@@ -13,7 +13,7 @@ Headless PDF import, export, and `<canvas>` page previews for `@zealakit/quill` 
 pnpm add @zealakit/quill @zealakit/quill-plugin-pdf
 ```
 
-Peers `@zealakit/quill` `^1.0.0-beta.1`, `@zealakit/pdf` `^1.0.0-beta.2`, and `@zealakit/ui-engine` `^1.0.0-beta.2`.
+Peers `@zealakit/quill` `^1.0.0-beta.1`, `@zealakit/pdf` `^1.0.0-beta.3`, and `@zealakit/ui-engine` `^1.0.0-beta.3`.
 
 ## Documentation
 

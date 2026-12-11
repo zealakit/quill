@@ -14,7 +14,7 @@
 | **ランタイムターゲット** | Node.js `>=20`、ESM (`"type": "module"`)、TypeScript `^6.0.3`、厳格な `tsconfig.base.json` (`exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`) |
 | **パッケージ (`packages/*`)** | **30 パッケージ**: コア 1 (`@zealakit/quill`)、オプトインプラグイン 24（`plugin-merge-field`、`plugin-task-list`、`plugin-slash-menu` を含む）、フレームワークアダプター 4 (`react`, `vue`, `svelte`, `vanilla`)、およびプライベート適合性テストスイート 1 (`@zealakit/quill-conformance`) |
 | **サンプル (`examples/*`)** | **7 サンプルアプリ**: `examples/react`, `examples/markdown`, `examples/nextjs`, `examples/vue`, `examples/svelte`, `examples/vanilla`, `examples/onenote` |
-| **エコシステムピア依存関係** | `@zealakit/ui-engine` (`^1.0.0-beta.1`; `/internal` をインポートするアダプターでは厳密に `1.0.0-beta.1`)、`@zealakit/datagrid` (`^1.0.0-beta.1`)、`@zealakit/media-image` (`^1.0.0-beta.2`)、`@zealakit/media-video` (`^1.0.0-beta.2`)、`@zealakit/media-audio` (`^1.0.0-beta.2`)、`@zealakit/pdf` (`^1.0.0-beta.1`) |
+| **エコシステムピア依存関係** | `@zealakit/ui-engine` (`^1.0.0-beta.1`; `/internal` をインポートするアダプターでは厳密に `1.0.0-beta.1`)、`@zealakit/datagrid` (`^1.0.0-beta.1`)、`@zealakit/media-image` (`^1.0.0-beta.3`)、`@zealakit/media-video` (`^1.0.0-beta.3`)、`@zealakit/media-audio` (`^1.0.0-beta.3`)、`@zealakit/pdf` (`^1.0.0-beta.1`) |
 
 ---
 

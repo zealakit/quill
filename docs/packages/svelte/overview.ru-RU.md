@@ -15,7 +15,7 @@ Headless, доступные Base Components и хелперы рун Svelte 5 �
 pnpm add @zealakit/quill @zealakit/quill-svelte @zealakit/quill-plugin-paragraph @zealakit/quill-plugin-basic-styles @zealakit/ui-engine svelte
 ```
 
-Диапазоны peer-зависимостей: `@zealakit/quill` `^1.0.0-beta.1`, `@zealakit/ui-engine` `1.0.0-beta.2` (точная), `svelte` `^5.20.0`.
+Диапазоны peer-зависимостей: `@zealakit/quill` `^1.0.0-beta.1`, `@zealakit/ui-engine` `1.0.0-beta.3` (точная), `svelte` `^5.20.0`.
 
 ## Usage
 

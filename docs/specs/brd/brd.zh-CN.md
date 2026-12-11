@@ -14,7 +14,7 @@
 | **运行时目标** | Node.js `>=20`，ESM (`"type": "module"`)，TypeScript `^6.0.3`，严格 `tsconfig.base.json` (`exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`) |
 | **包 (`packages/*`)** | **30 个包**：1 个核心 (`@zealakit/quill`)，24 个可选插件（含 `plugin-merge-field`、`plugin-task-list`、`plugin-slash-menu`），4 个框架适配器 (`react`, `vue`, `svelte`, `vanilla`)，以及 1 个私有兼容性测试套件 (`@zealakit/quill-conformance`) |
 | **示例 (`examples/*`)** | **7 个示例应用**：`examples/react`, `examples/markdown`, `examples/nextjs`, `examples/vue`, `examples/svelte`, `examples/vanilla`, `examples/onenote` |
-| **生态对等依赖** | `@zealakit/ui-engine` (`^1.0.0-beta.1`；导入 `/internal` 的适配器中精确锁定 `1.0.0-beta.1`)、`@zealakit/datagrid` (`^1.0.0-beta.1`)、`@zealakit/media-image` (`^1.0.0-beta.2`)、`@zealakit/media-video` (`^1.0.0-beta.2`)、`@zealakit/media-audio` (`^1.0.0-beta.2`)、`@zealakit/pdf` (`^1.0.0-beta.1`) |
+| **生态对等依赖** | `@zealakit/ui-engine` (`^1.0.0-beta.1`；导入 `/internal` 的适配器中精确锁定 `1.0.0-beta.1`)、`@zealakit/datagrid` (`^1.0.0-beta.1`)、`@zealakit/media-image` (`^1.0.0-beta.3`)、`@zealakit/media-video` (`^1.0.0-beta.3`)、`@zealakit/media-audio` (`^1.0.0-beta.3`)、`@zealakit/pdf` (`^1.0.0-beta.1`) |
 
 ---
 

@@ -19,7 +19,7 @@ Headless-ядро rich text редактора для TypeScript. Предост
 pnpm add @zealakit/quill @zealakit/ui-engine
 ```
 
-Ядро объявляет peer-зависимость `@zealakit/ui-engine` `^1.0.0-beta.2`. Логика редактирования находится в пакетах плагинов; установите нужные и передайте их фабрики в `createEditor`.
+Ядро объявляет peer-зависимость `@zealakit/ui-engine` `^1.0.0-beta.3`. Логика редактирования находится в пакетах плагинов; установите нужные и передайте их фабрики в `createEditor`.
 
 ## Public API
 

@@ -13,7 +13,7 @@ Embedded structured data grids for `@zealakit/quill` rendered inside an `EmbedRe
 pnpm add @zealakit/quill @zealakit/quill-plugin-datagrid
 ```
 
-Peers `@zealakit/quill` `^1.0.0-beta.1`, `@zealakit/datagrid` `^1.0.0-beta.3`, and `@zealakit/ui-engine` `^1.0.0-beta.2`.
+Peers `@zealakit/quill` `^1.0.0-beta.1`, `@zealakit/datagrid` `^1.0.0-beta.3`, and `@zealakit/ui-engine` `^1.0.0-beta.3`.
 
 ## Documentation
 
