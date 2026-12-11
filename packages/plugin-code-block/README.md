@@ -1,5 +1,7 @@
 # @zealakit/quill-plugin-code-block
 
+[English](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.en-US.md#zealakitquill-plugin-code-block) · [Tiếng Việt](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.vi-VN.md#zealakitquill-plugin-code-block) · [中文](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.zh-CN.md#zealakitquill-plugin-code-block) · [Русский](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.ru-RU.md#zealakitquill-plugin-code-block) · [Español](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.es-ES.md#zealakitquill-plugin-code-block) · [日本語](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.ja-JP.md#zealakitquill-plugin-code-block) · [ລາວ](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.lo-LA.md#zealakitquill-plugin-code-block) · [Français](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.fr-FR.md#zealakitquill-plugin-code-block) · [Deutsch](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.de-DE.md#zealakitquill-plugin-code-block)
+
 Preformatted code blocks for `@zealakit/quill` with a validated language attribute, `Tab` indentation, and a fenced-code input rule.
 
 > **Note**
@@ -13,17 +15,11 @@ Preformatted code blocks for `@zealakit/quill` with a validated language attribu
 pnpm add @zealakit/quill @zealakit/quill-plugin-code-block
 ```
 
-## Documentation
+---
 
-- [English](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.en-US.md#zealakitquill-plugin-code-block)
-- [Tiếng Việt](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.vi-VN.md#zealakitquill-plugin-code-block)
-- [中文](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.zh-CN.md#zealakitquill-plugin-code-block)
-- [Русский](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.ru-RU.md#zealakitquill-plugin-code-block)
-- [Español](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.es-ES.md#zealakitquill-plugin-code-block)
-- [日本語](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.ja-JP.md#zealakitquill-plugin-code-block)
-- [ລາວ](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.lo-LA.md#zealakitquill-plugin-code-block)
-- [Français](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.fr-FR.md#zealakitquill-plugin-code-block)
-- [Deutsch](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.de-DE.md#zealakitquill-plugin-code-block)
+### 👉 [Read full documentation](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.en-US.md#zealakitquill-plugin-code-block)
+
+---
 
 ## License
 

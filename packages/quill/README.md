@@ -1,5 +1,7 @@
 # @zealakit/quill
 
+[English](https://github.com/zealakit/quill/blob/main/docs/packages/quill/overview.en-US.md) · [Tiếng Việt](https://github.com/zealakit/quill/blob/main/docs/packages/quill/overview.vi-VN.md) · [中文](https://github.com/zealakit/quill/blob/main/docs/packages/quill/overview.zh-CN.md) · [Русский](https://github.com/zealakit/quill/blob/main/docs/packages/quill/overview.ru-RU.md) · [Español](https://github.com/zealakit/quill/blob/main/docs/packages/quill/overview.es-ES.md) · [日本語](https://github.com/zealakit/quill/blob/main/docs/packages/quill/overview.ja-JP.md) · [ລາວ](https://github.com/zealakit/quill/blob/main/docs/packages/quill/overview.lo-LA.md) · [Français](https://github.com/zealakit/quill/blob/main/docs/packages/quill/overview.fr-FR.md) · [Deutsch](https://github.com/zealakit/quill/blob/main/docs/packages/quill/overview.de-DE.md)
+
 Headless rich text editor core for TypeScript. Provides an immutable document model, a schema, atomic transactions, a cached command bus, HTML upcast/downcast, a sanitizer, undo/redo, and a view that attaches to any element.
 
 > **Note**
@@ -13,18 +15,11 @@ Headless rich text editor core for TypeScript. Provides an immutable document mo
 pnpm add @zealakit/quill @zealakit/ui-engine
 ```
 
-## Documentation
+---
 
-- **Full Overview:**
-  - [English](https://github.com/zealakit/quill/blob/main/docs/packages/quill/overview.en-US.md)
-  - [Tiếng Việt](https://github.com/zealakit/quill/blob/main/docs/packages/quill/overview.vi-VN.md)
-  - [中文](https://github.com/zealakit/quill/blob/main/docs/packages/quill/overview.zh-CN.md)
-  - [Русский](https://github.com/zealakit/quill/blob/main/docs/packages/quill/overview.ru-RU.md)
-  - [Español](https://github.com/zealakit/quill/blob/main/docs/packages/quill/overview.es-ES.md)
-  - [日本語](https://github.com/zealakit/quill/blob/main/docs/packages/quill/overview.ja-JP.md)
-  - [ລາວ](https://github.com/zealakit/quill/blob/main/docs/packages/quill/overview.lo-LA.md)
-  - [Français](https://github.com/zealakit/quill/blob/main/docs/packages/quill/overview.fr-FR.md)
-  - [Deutsch](https://github.com/zealakit/quill/blob/main/docs/packages/quill/overview.de-DE.md)
+### 👉 [Read full documentation](https://github.com/zealakit/quill/blob/main/docs/packages/quill/overview.en-US.md)
+
+---
 
 ## License
 

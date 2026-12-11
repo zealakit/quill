@@ -1,5 +1,7 @@
 # @zealakit/quill-plugin-slash-menu
 
+[English](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.en-US.md#zealakitquill-plugin-slash-menu) · [Tiếng Việt](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.vi-VN.md#zealakitquill-plugin-slash-menu) · [中文](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.zh-CN.md#zealakitquill-plugin-slash-menu) · [Русский](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.ru-RU.md#zealakitquill-plugin-slash-menu) · [Español](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.es-ES.md#zealakitquill-plugin-slash-menu) · [日本語](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.ja-JP.md#zealakitquill-plugin-slash-menu) · [ລາວ](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.lo-LA.md#zealakitquill-plugin-slash-menu) · [Français](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.fr-FR.md#zealakitquill-plugin-slash-menu) · [Deutsch](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.de-DE.md#zealakitquill-plugin-slash-menu)
+
 Opt-in `/` slash command palette built on `@zealakit/ui-engine` that filters commands by registered `@zealakit/quill` plugins.
 
 > **Note**
@@ -15,17 +17,11 @@ pnpm add @zealakit/quill @zealakit/quill-plugin-slash-menu
 
 Peers `@zealakit/quill` `^1.0.0-beta.1` and `@zealakit/ui-engine` `^1.0.0-beta.3`.
 
-## Documentation
+---
 
-- [English](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.en-US.md#zealakitquill-plugin-slash-menu)
-- [Tiếng Việt](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.vi-VN.md#zealakitquill-plugin-slash-menu)
-- [中文](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.zh-CN.md#zealakitquill-plugin-slash-menu)
-- [Русский](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.ru-RU.md#zealakitquill-plugin-slash-menu)
-- [Español](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.es-ES.md#zealakitquill-plugin-slash-menu)
-- [日本語](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.ja-JP.md#zealakitquill-plugin-slash-menu)
-- [ລາວ](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.lo-LA.md#zealakitquill-plugin-slash-menu)
-- [Français](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.fr-FR.md#zealakitquill-plugin-slash-menu)
-- [Deutsch](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.de-DE.md#zealakitquill-plugin-slash-menu)
+### 👉 [Read full documentation](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.en-US.md#zealakitquill-plugin-slash-menu)
+
+---
 
 ## License
 

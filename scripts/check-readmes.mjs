@@ -195,6 +195,21 @@ function checkTranslatedGroup(
   return texts;
 }
 
+function checkSingleLineSwitcher(file, text, targets) {
+  const line = text
+    .split("\n")
+    .find((candidate) => targets.every((target) => candidate.includes(`](${base}/${target}`)));
+  if (!line) {
+    fail(`${file}: language links must be on a single line`);
+    return;
+  }
+  const expectedSeparatorCount = targets.length - 1;
+  const actualSeparatorCount = (line.match(/ · /g) ?? []).length;
+  if (actualSeparatorCount < expectedSeparatorCount) {
+    fail(`${file}: language links on switcher line must be separated by " · "`);
+  }
+}
+
 // 1. Legacy files must be removed
 for (const legacy of [
   "README_VI.md",
@@ -241,13 +256,15 @@ if (!existsSync(rootReadme)) {
   });
   for (const file of [
     ...rootOverviewFiles,
-    ...guideFiles,
-    ...pluginCatalogFiles,
+    "docs/guide/guide.en-US.md",
+    "docs/plugins/plugins.en-US.md",
+    ...coreAndAdapters.map((pkg) => `docs/packages/${pkg}/overview.en-US.md`),
   ]) {
     if (!readmeText.includes(`](${base}/${file})`)) {
       fail(`README.md: missing link to ${file}`);
     }
   }
+  checkSingleLineSwitcher("README.md", readmeText, rootOverviewFiles);
   if (!readmeText.includes(`${base}/docs/specs/`)) {
     fail("docs/README.md: missing link to docs/specs/");
   }
@@ -357,6 +374,7 @@ for (const pkg of coreAndAdapters) {
         fail(`${cardRel}: missing link to ${file}`);
       }
     }
+    checkSingleLineSwitcher(cardRel, cardText, pkgOverviews);
   }
 }
 
@@ -399,6 +417,11 @@ for (const { name, manifest } of pluginPackages) {
       fail(`${cardRel}: missing link to docs/plugins/plugins.${locale}.md`);
     }
   }
+  checkSingleLineSwitcher(
+    cardRel,
+    cardText,
+    locales.map((locale) => `docs/plugins/plugins.${locale}.md`),
+  );
 }
 
 finish(
