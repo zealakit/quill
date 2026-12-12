@@ -8,8 +8,9 @@ import {
 
 test("discoverPublicPackages orders core -> topologically sorted plugins -> adapters", () => {
   const packages = discoverPublicPackages();
-  assert.equal(packages.length, 31);
+  assert.equal(packages.length, 32);
   assert.equal(packages[0]?.expectedName, "@zealakit/quill");
+  assert.equal(packages[1]?.expectedName, "@zealakit/quill-viewer");
 
   const names = packages.map((pkg) => pkg.expectedName);
   assert.ok(
@@ -68,5 +69,6 @@ test("selectTargets resolves groups and single plugin directory names", () => {
   assert.equal(selectTargets("plugins", packages).length, 26);
   assert.equal(selectTargets("react", packages).length, 1);
   assert.equal(selectTargets("plugin-datagrid", packages).length, 1);
-  assert.equal(selectTargets("all", packages).length, 31);
+  assert.equal(selectTargets("all", packages).length, 32);
+  assert.equal(selectTargets("quill-viewer", packages).length, 1);
 });

@@ -6,6 +6,9 @@ importers:
   .:
     configDependencies: {}
     packageManagerDependencies:
+      '@pnpm/exe':
+        specifier: 12.18.0
+        version: 12.18.0
       pnpm:
         specifier: 12.18.0
         version: 12.18.0
@@ -89,6 +92,11 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@pnpm/exe@12.18.0':
+    resolution: {integrity: sha512-3t/p83vw9SXsJML6suMBThCtwCl4lUGp/ILcxECU1In+G+NmFwMV9D+2TcvU7kX8tbrHRoYhs3eOPepEVdD7tQ==}
+    engines: {node: '>=18'}
+    hasBin: true
+
   pnpm@12.18.0:
     resolution: {integrity: sha512-nXiC1dyCFH7PxOBiqjSDTgrQKWcQoYN6ERWuASEn02txCeMhrBWYod0KZVl2gbHpmRfhLtDXSerpEYeUM2O+sw==}
     engines: {node: '>=18'}
@@ -137,6 +145,23 @@ snapshots:
 
   '@pnpm/exe.win32-x64@12.18.0':
     optional: true
+
+  '@pnpm/exe@12.18.0':
+    optionalDependencies:
+      '@pnpm/exe.android-arm64': 12.18.0
+      '@pnpm/exe.android-x64': 12.18.0
+      '@pnpm/exe.darwin-arm64': 12.18.0
+      '@pnpm/exe.darwin-x64': 12.18.0
+      '@pnpm/exe.freebsd-x64': 12.18.0
+      '@pnpm/exe.linux-arm64': 12.18.0
+      '@pnpm/exe.linux-arm64-musl': 12.18.0
+      '@pnpm/exe.linux-ppc64': 12.18.0
+      '@pnpm/exe.linux-riscv64': 12.18.0
+      '@pnpm/exe.linux-s390x': 12.18.0
+      '@pnpm/exe.linux-x64': 12.18.0
+      '@pnpm/exe.linux-x64-musl': 12.18.0
+      '@pnpm/exe.win32-arm64': 12.18.0
+      '@pnpm/exe.win32-x64': 12.18.0
 
   pnpm@12.18.0:
     optionalDependencies:
@@ -705,8 +730,8 @@ importers:
         specifier: workspace:^
         version: link:../plugin-video
       '@zealakit/ui-engine':
-        specifier: ^1.0.0-beta.2
-        version: 1.0.0-beta.2
+        specifier: ^1.0.0-beta.3
+        version: 1.0.0-beta.3
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -726,8 +751,8 @@ importers:
         specifier: workspace:^
         version: link:../plugin-paragraph
       '@zealakit/ui-engine':
-        specifier: ^1.0.0-beta.2
-        version: 1.0.0-beta.2
+        specifier: ^1.0.0-beta.3
+        version: 1.0.0-beta.3
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -795,8 +820,8 @@ importers:
         specifier: workspace:^
         version: link:../plugin-paragraph
       '@zealakit/ui-engine':
-        specifier: ^1.0.0-beta.2
-        version: 1.0.0-beta.2
+        specifier: ^1.0.0-beta.3
+        version: 1.0.0-beta.3
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -834,8 +859,8 @@ importers:
         specifier: workspace:^
         version: link:../plugin-paragraph
       '@zealakit/ui-engine':
-        specifier: ^1.0.0-beta.2
-        version: 1.0.0-beta.2
+        specifier: ^1.0.0-beta.3
+        version: 1.0.0-beta.3
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -882,8 +907,8 @@ importers:
         specifier: workspace:^
         version: link:../plugin-paragraph
       '@zealakit/ui-engine':
-        specifier: ^1.0.0-beta.2
-        version: 1.0.0-beta.2
+        specifier: ^1.0.0-beta.3
+        version: 1.0.0-beta.3
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -903,8 +928,8 @@ importers:
         specifier: workspace:^
         version: link:../plugin-paragraph
       '@zealakit/ui-engine':
-        specifier: ^1.0.0-beta.2
-        version: 1.0.0-beta.2
+        specifier: ^1.0.0-beta.3
+        version: 1.0.0-beta.3
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -933,8 +958,8 @@ importers:
         specifier: workspace:^
         version: link:../plugin-paragraph
       '@zealakit/ui-engine':
-        specifier: ^1.0.0-beta.2
-        version: 1.0.0-beta.2
+        specifier: ^1.0.0-beta.3
+        version: 1.0.0-beta.3
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -966,8 +991,8 @@ importers:
         specifier: workspace:^
         version: link:../plugin-paragraph
       '@zealakit/ui-engine':
-        specifier: ^1.0.0-beta.2
-        version: 1.0.0-beta.2
+        specifier: ^1.0.0-beta.3
+        version: 1.0.0-beta.3
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -975,14 +1000,35 @@ importers:
   packages/quill:
     devDependencies:
       '@zealakit/ui-engine':
-        specifier: ^1.0.0-beta.2
-        version: 1.0.0-beta.2
+        specifier: ^1.0.0-beta.3
+        version: 1.0.0-beta.3
       fast-check:
         specifier: ^4.11.0
         version: 4.11.0
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
+
+  packages/quill-viewer:
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.3
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.3)
+      happy-dom:
+        specifier: ^21.0.4
+        version: 21.0.4
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+      shiki:
+        specifier: ^4.6.1
+        version: 4.6.1
 
   packages/react:
     devDependencies:
@@ -999,8 +1045,8 @@ importers:
         specifier: workspace:^
         version: link:../conformance
       '@zealakit/ui-engine':
-        specifier: ^1.0.0-beta.2
-        version: 1.0.0-beta.2
+        specifier: ^1.0.0-beta.3
+        version: 1.0.0-beta.3
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -1023,8 +1069,8 @@ importers:
         specifier: workspace:^
         version: link:../conformance
       '@zealakit/ui-engine':
-        specifier: ^1.0.0-beta.2
-        version: 1.0.0-beta.2
+        specifier: ^1.0.0-beta.3
+        version: 1.0.0-beta.3
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -1044,8 +1090,8 @@ importers:
         specifier: workspace:^
         version: link:../conformance
       '@zealakit/ui-engine':
-        specifier: ^1.0.0-beta.2
-        version: 1.0.0-beta.2
+        specifier: ^1.0.0-beta.3
+        version: 1.0.0-beta.3
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -1074,8 +1120,8 @@ importers:
         specifier: workspace:^
         version: link:../plugin-paragraph
       '@zealakit/ui-engine':
-        specifier: ^1.0.0-beta.2
-        version: 1.0.0-beta.2
+        specifier: ^1.0.0-beta.3
+        version: 1.0.0-beta.3
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -2190,8 +2236,8 @@ packages:
     resolution: {integrity: sha512-kKLZBNOkpk6ikjDwsSP9eBTmINU/AjDZopuz0C66jlKdjWisCcVcRfL1UCrWQWK9dJ/Jup2/FiD5MUufB4f3ag==}
     engines: {node: '>=20'}
 
-  '@zealakit/ui-engine@1.0.0-beta.2':
-    resolution: {integrity: sha512-wzl4rPb+FB+JDR4VoF9Eijx1HvpQZyqNjeenj20HSd6aU0rYS1KzQajKsHwAw4GLq6LdVRDBGV+x4a7+LUdAIQ==}
+  '@zealakit/ui-engine@1.0.0-beta.3':
+    resolution: {integrity: sha512-oUddUSKRVmP64rNQQ6pGmBGdjLueUgclgoBtBhx9Txqkzyf2Fs3eiVkJHrwdza114oLLf8r+w7oQ/9xRQbEqww==}
     engines: {node: '>=20'}
 
   abbrev@5.0.0:
@@ -3691,7 +3737,7 @@ snapshots:
 
   '@zealakit/ui-engine@1.0.0-beta.1': {}
 
-  '@zealakit/ui-engine@1.0.0-beta.2': {}
+  '@zealakit/ui-engine@1.0.0-beta.3': {}
 
   abbrev@5.0.0: {}
 

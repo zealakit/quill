@@ -1,0 +1,93 @@
+[data-quill-viewer="true"] {
+  line-height: 1.65;
+  color: inherit;
+}
+
+[data-quill-viewer="true"] [data-quill-media] {
+  margin-block: 1rem;
+}
+
+[data-quill-viewer="true"] [data-quill-media][data-layout="inline"] {
+  display: inline-block;
+  vertical-align: middle;
+  margin-block: 0.25rem;
+  margin-inline: 0.25rem;
+}
+
+[data-quill-viewer="true"] [data-quill-media][data-layout="wrap"] {
+  float: left;
+  max-width: 50%;
+  margin-inline-end: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+[data-quill-viewer="true"] [data-quill-media][data-layout="break"] {
+  display: block;
+  width: 100%;
+  clear: both;
+}
+
+[data-quill-viewer="true"] [data-quill-code-block="true"] {
+  border-radius: 0.5rem;
+  overflow: hidden;
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  margin-block: 1rem;
+}
+
+[data-quill-viewer="true"] [data-quill-code-header="true"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.75rem;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+}
+
+[data-quill-viewer="true"] [data-quill-code-block="true"] pre {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  overflow-x: auto;
+}
+
+[data-quill-viewer="true"] [data-code-line][data-highlighted="true"] {
+  display: block;
+  background-color: rgba(255, 255, 255, 0.08);
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+}
+
+[data-quill-viewer="true"] [data-callout] {
+  border-inline-start: 3px solid currentColor;
+  padding: 0.75rem 1rem;
+  margin-block: 1rem;
+  border-radius: 0.25rem;
+}
+
+[data-quill-viewer="true"] [data-quill-merge-field] {
+  display: inline-block;
+  padding: 0.05rem 0.35rem;
+  border-radius: 0.25rem;
+  font-weight: 500;
+}
+
+[data-quill-viewer="true"] [data-quill-merge-field][data-resolved="false"] {
+  border: 1px dashed rgba(128, 128, 128, 0.5);
+  opacity: 0.85;
+}
+
+[data-quill-viewer="true"] [data-quill-table-wrap="true"] {
+  overflow-x: auto;
+  margin-block: 1rem;
+}
+
+[data-quill-viewer="true"] table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+[data-quill-viewer="true"] th,
+[data-quill-viewer="true"] td {
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  padding: 0.5rem 0.75rem;
+}

@@ -45,7 +45,7 @@ type PackageJson = {
 
 export type PublicPackage = {
   readonly id: string;
-  readonly kind: "core" | "plugin" | "adapter";
+  readonly kind: "core" | "viewer" | "plugin" | "adapter";
   readonly dirName: string;
   readonly packageDir: string;
   readonly expectedName: string;
@@ -129,9 +129,11 @@ export function discoverPublicPackages(
     const kind: PublicPackage["kind"] =
       dirName === "quill"
         ? "core"
-        : dirName.startsWith("plugin-")
-          ? "plugin"
-          : "adapter";
+        : dirName === "quill-viewer"
+          ? "viewer"
+          : dirName.startsWith("plugin-")
+            ? "plugin"
+            : "adapter";
     const id = dirName === "quill" ? "core" : dirName;
     byDir.set(dirName, {
       id,
@@ -149,6 +151,11 @@ export function discoverPublicPackages(
     fail("packages/quill not found among publishable packages.");
   }
   ordered.push(core);
+
+  const viewer = byDir.get("quill-viewer");
+  if (viewer) {
+    ordered.push(viewer);
+  }
 
   // Topologically order plugins so peer-depended plugins (e.g. plugin-link, plugin-list)
   // publish before dependents (plugin-autolink, plugin-task-list).

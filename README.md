@@ -25,11 +25,12 @@ Status: **`1.0.0-beta.1` — beta pre-release; APIs may change until `1.0.0`.**
 # Core with the smallest useful plugin set
 pnpm add @zealakit/quill @zealakit/quill-plugin-paragraph @zealakit/quill-plugin-basic-styles @zealakit/quill-plugin-history
 
-# Framework adapters
+# Framework adapters & viewer
 pnpm add @zealakit/quill-react react react-dom
 pnpm add @zealakit/quill-vue vue
 pnpm add @zealakit/quill-svelte svelte
 pnpm add @zealakit/quill-vanilla
+pnpm add @zealakit/quill-viewer react
 ```
 
 ## Packages & Guides
@@ -39,6 +40,7 @@ pnpm add @zealakit/quill-vanilla
 - [`@zealakit/quill-vue`](https://github.com/zealakit/quill/blob/main/docs/packages/vue/overview.en-US.md) — Headless Base Components and composables for Vue 3.
 - [`@zealakit/quill-svelte`](https://github.com/zealakit/quill/blob/main/docs/packages/svelte/overview.en-US.md) — Headless Base Components and Svelte 5 rune helpers.
 - [`@zealakit/quill-vanilla`](https://github.com/zealakit/quill/blob/main/docs/packages/vanilla/overview.en-US.md) — Imperative attachment helpers for plain JavaScript and TypeScript.
+- [`@zealakit/quill-viewer`](https://github.com/zealakit/quill/blob/main/packages/quill-viewer/README.md) — Standalone, SSR-safe React viewer for Markdown, safe MDX, and serialized Quill documents.
 - [Plugin Catalog (26 Plugins)](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.en-US.md) — Complete reference for all `@zealakit/quill-plugin-*` packages.
 - [Developer Guide](https://github.com/zealakit/quill/blob/main/docs/guide/guide.en-US.md) — Architecture, plugin authoring, and customization guide.
 - [Technical Specs](https://github.com/zealakit/quill/blob/main/docs/specs/) ([BRD](https://github.com/zealakit/quill/blob/main/docs/specs/brd/brd.en-US.md), [SPEC](https://github.com/zealakit/quill/blob/main/docs/specs/spec/spec.en-US.md), [Embed API Design](https://github.com/zealakit/quill/blob/main/docs/specs/embed-api-design/embed-api-design.en-US.md))
