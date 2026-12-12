@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
-import { highlightCodeTokens, isPlainTextLanguage } from "./shiki.js";
-import type { ViewerCodeHighlighter, ViewerCodeToken } from "./types.js";
+import {
+  highlightCodeTokens,
+  isPlainTextLanguage,
+  type ViewerCodeHighlighter,
+  type ViewerCodeToken,
+} from "@zealakit/quill-viewer";
 
 export type ViewerCodeBlockProps = {
   readonly language: string;

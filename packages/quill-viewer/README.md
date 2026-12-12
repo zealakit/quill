@@ -1,59 +1,54 @@
-# @zealakit/quill-viewer
+# `@zealakit/quill-viewer`
 
-Standalone, SSR-safe React viewer for rendering **Markdown (`.md`)**, **safe MDX (`.mdx`)**, and **serialized Quill documents (`DocumentJSON` / `QuillNode`)** on websites (React SPA, Next.js, Astro) without bundling editor or DOM-editing dependencies.
+Standalone, framework-agnostic parser, metadata/TOC extractor, and Vanilla DOM renderer for Quill Markdown (`.md`), safe MDX (`.mdx`), and serialized Quill documents (`DocumentJSON`).
 
-> **Note**
-> `@zealakit/quill-viewer` has zero runtime dependencies (`"dependencies": {}`), uses no `dangerouslySetInnerHTML`, and never executes arbitrary JSX/JS expressions. All exports live at the package root (`@zealakit/quill-viewer`), with an optional base stylesheet at `@zealakit/quill-viewer/styles.css`.
+- **Zero framework or editor dependencies**: No `react`, `vue`, `svelte`, or `@zealakit/quill` runtime coupling.
+- **Framework adapters**: Use [`@zealakit/quill-viewer-react`](../quill-viewer-react/README.md), [`@zealakit/quill-viewer-vue`](../quill-viewer-vue/README.md), or [`@zealakit/quill-viewer-svelte`](../quill-viewer-svelte/README.md), or mount directly in Vanilla JS/TS and Astro.
 
-## Install
+## Installation
 
 ```bash
-pnpm add @zealakit/quill-viewer react
-# Optional: enable Shiki syntax highlighting
+pnpm add @zealakit/quill-viewer
+# Optional syntax highlighting
 pnpm add shiki
 ```
 
-## Quick Start (Markdown & MDX)
+## Vanilla DOM Usage
 
-```tsx
-import { QuillViewer } from "@zealakit/quill-viewer";
+```ts
+import { mountQuillViewer } from "@zealakit/quill-viewer";
 import "@zealakit/quill-viewer/styles.css";
 
-function Callout({ kind = "note", children }: { kind?: string; children?: React.ReactNode }) {
-  return <aside data-callout={kind}>{children}</aside>;
-}
+const viewer = mountQuillViewer(document.getElementById("article")!, {
+  content: "# Hello {{name}}\n\n<Callout title=\"Note\">Body</Callout>",
+  format: "mdx",
+  variables: { name: "World" },
+  components: {
+    Callout: (props, children, doc) => {
+      const aside = doc.createElement("aside");
+      aside.setAttribute("data-title", String(props.title ?? ""));
+      for (const child of children) aside.appendChild(child);
+      return aside;
+    },
+  },
+});
 
-export function Article({ source }: { source: string }) {
-  return (
-    <QuillViewer
-      content={source}
-      components={{ Callout }}
-      allowedComponents={["Callout"]}
-      onUnknownComponent="strip"
-      variables={{ "user.name": "Ada Lovelace" }}
-      headingAnchors
-      enableShiki
-      showCopyButton
-    />
-  );
-}
+// Later:
+viewer.update({ variables: { name: "Quill" } });
+viewer.destroy();
 ```
 
-## Serialized Quill Documents & Merge Fields
+## Metadata & Pure Parsing (SSR / Astro / Node)
 
-Pass a `DocumentJSON` or `QuillNode` directly to `<QuillViewer content={doc} variables={...} />`:
+```ts
+import { extractViewerMetadata, parseViewerContent } from "@zealakit/quill-viewer";
 
-- **Media layouts**: `image`, `video`, and `audio` preserve `inline`, `wrap`, and `break` via `data-quill-media` and `data-layout` (`data-wrap-width` when set).
-- **Datagrid snapshots**: `datagrid` nodes render semantic `<table>` markup with `data-quill-datagrid`, `<caption>`, `headerRow`, and `headerColumn`.
-- **Merge fields**: `{{ key }}` tokens and `merge_field` nodes resolve from `variables`, falling back to `previewValue`, `{{ label }}`, or `renderMissingVariable`.
-- **Pure helpers**: `extractTableOfContents(content)`, `extractViewerMetadata(content)`, `parseViewerContent(content)`, `slugifyHeading(text)`, `createShikiHighlighter()`, and `sanitizeViewerUrl(url)`.
+const meta = extractViewerMetadata(markdownSource);
+const ast = parseViewerContent(markdownSource);
+```
 
-## Security Model
+## Security
 
-- **Zero HTML sinks**: Renders React elements directly; raw `<script>`, `<img onerror=...>`, and raw HTML tags in Markdown are stripped.
-- **URL sanitization**: Blocks `javascript:`, `vbscript:`, protocol-relative `//`, and non-image `data:` URIs on links, media, and component URL props.
-- **Strict MDX allowlist**: `import`/`export` statements are stripped, `eval`/`new Function` are never used, only allowlisted PascalCase components render, and `on*`, `style`, `srcdoc`, `dangerouslySetInnerHTML`, and prototype-polluting props are removed.
-
-## License
-
-MIT © Zealakit
+- **Zero HTML sinks**: Renders via DOM APIs (`createElement` / `textContent`) with no `innerHTML` or `cssText`.
+- **URL & prop sanitization**: Blocks `javascript:`, `vbscript:`, unsafe `data:` URIs, `on*` event handlers, `style`, `srcdoc`, and prototype-pollution keys.
+- **Strict MDX allowlist**: Only components explicitly passed in `components` (with optional `allowedComponents` / `allowedProps`) are rendered; `import`/`export` statements and JS expressions are never evaluated.

@@ -1,5 +1,3 @@
-import type { ComponentType, ReactNode } from "react";
-
 export type ViewerInputFormat = "auto" | "markdown" | "mdx" | "quill";
 
 export type ViewerMediaLayout = "inline" | "wrap" | "break";
@@ -209,10 +207,6 @@ export type ViewerCodeHighlighter = {
   ) => Promise<readonly (readonly ViewerCodeToken[])[] | null>;
 };
 
-export type ViewerComponentMap = Readonly<
-  Record<string, ComponentType<Record<string, unknown>>>
->;
-
 export type QuillSerializedMark = {
   readonly type: string;
   readonly attrs?: Readonly<Record<string, unknown>>;
@@ -238,23 +232,15 @@ export type ViewerContentInput =
   | QuillSerializedDocument
   | QuillSerializedNode;
 
-export type ViewerMissingVariableRenderer = (info: {
-  readonly key: string;
-  readonly label: string;
-  readonly previewValue?: string | null;
-}) => ReactNode;
-
-export type QuillViewerProps = {
+export type ViewerSharedOptions = {
   readonly content: ViewerContentInput;
   readonly format?: ViewerInputFormat;
-  readonly components?: ViewerComponentMap;
   readonly allowedComponents?: readonly string[];
   readonly allowedProps?: Readonly<Record<string, readonly string[]>>;
   readonly onUnknownComponent?: "fallback" | "strip" | "text";
   readonly variables?: Readonly<
     Record<string, string | number | boolean | null | undefined>
   >;
-  readonly renderMissingVariable?: ViewerMissingVariableRenderer;
   readonly headingAnchors?: boolean;
   readonly enableShiki?: boolean;
   readonly shikiTheme?: string;
@@ -262,4 +248,35 @@ export type QuillViewerProps = {
   readonly showCopyButton?: boolean;
   readonly allowDataImageUrls?: boolean;
   readonly className?: string;
+};
+
+export type VanillaViewerComponent = (
+  props: Readonly<Record<string, unknown>>,
+  children: readonly Node[],
+  doc: Document,
+) => Node | string | null | undefined;
+
+export type VanillaViewerComponentMap = Readonly<
+  Record<string, VanillaViewerComponent>
+>;
+
+export type VanillaViewerMissingVariableRenderer = (
+  info: {
+    readonly key: string;
+    readonly label: string;
+    readonly previewValue?: string | null;
+  },
+  doc: Document,
+) => Node | string;
+
+export type VanillaViewerOptions = ViewerSharedOptions & {
+  readonly components?: VanillaViewerComponentMap;
+  readonly renderMissingVariable?: VanillaViewerMissingVariableRenderer;
+  readonly document?: Document;
+};
+
+export type VanillaViewerController = {
+  readonly element: HTMLElement;
+  readonly update: (next: Partial<VanillaViewerOptions>) => void;
+  readonly destroy: () => void;
 };

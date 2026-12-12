@@ -1,13 +1,14 @@
 import { createElement, Fragment, useMemo, type ReactNode } from "react";
+import {
+  isValidMdxComponentName,
+  parseViewerContent,
+  sanitizeViewerProps,
+  type ViewerBlockNode,
+  type ViewerInlineNode,
+  type ViewerTextMark,
+} from "@zealakit/quill-viewer";
 import { ViewerCodeBlock } from "./code-block.js";
-import { parseViewerContent } from "./parse.js";
-import { isValidMdxComponentName, sanitizeViewerProps } from "./sanitize.js";
-import type {
-  QuillViewerProps,
-  ViewerBlockNode,
-  ViewerInlineNode,
-  ViewerTextMark,
-} from "./types.js";
+import type { QuillViewerProps } from "./types.js";
 
 type RenderContext = {
   readonly props: QuillViewerProps;

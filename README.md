@@ -30,7 +30,10 @@ pnpm add @zealakit/quill-react react react-dom
 pnpm add @zealakit/quill-vue vue
 pnpm add @zealakit/quill-svelte svelte
 pnpm add @zealakit/quill-vanilla
-pnpm add @zealakit/quill-viewer react
+pnpm add @zealakit/quill-viewer
+pnpm add @zealakit/quill-viewer-react @zealakit/quill-viewer react
+pnpm add @zealakit/quill-viewer-vue @zealakit/quill-viewer vue
+pnpm add @zealakit/quill-viewer-svelte @zealakit/quill-viewer svelte
 ```
 
 ## Packages & Guides
@@ -40,7 +43,10 @@ pnpm add @zealakit/quill-viewer react
 - [`@zealakit/quill-vue`](https://github.com/zealakit/quill/blob/main/docs/packages/vue/overview.en-US.md) — Headless Base Components and composables for Vue 3.
 - [`@zealakit/quill-svelte`](https://github.com/zealakit/quill/blob/main/docs/packages/svelte/overview.en-US.md) — Headless Base Components and Svelte 5 rune helpers.
 - [`@zealakit/quill-vanilla`](https://github.com/zealakit/quill/blob/main/docs/packages/vanilla/overview.en-US.md) — Imperative attachment helpers for plain JavaScript and TypeScript.
-- [`@zealakit/quill-viewer`](https://github.com/zealakit/quill/blob/main/packages/quill-viewer/README.md) — Standalone, SSR-safe React viewer for Markdown, safe MDX, and serialized Quill documents.
+- [`@zealakit/quill-viewer`](https://github.com/zealakit/quill/blob/main/packages/quill-viewer/README.md) — Framework-agnostic parser, metadata/TOC extractor, and Vanilla DOM viewer for Markdown, safe MDX, and serialized Quill documents.
+- [`@zealakit/quill-viewer-react`](https://github.com/zealakit/quill/blob/main/packages/quill-viewer-react/README.md) — SSR-safe React viewer adapter for `@zealakit/quill-viewer`.
+- [`@zealakit/quill-viewer-vue`](https://github.com/zealakit/quill/blob/main/packages/quill-viewer-vue/README.md) — SSR-safe Vue 3 viewer adapter for `@zealakit/quill-viewer`.
+- [`@zealakit/quill-viewer-svelte`](https://github.com/zealakit/quill/blob/main/packages/quill-viewer-svelte/README.md) — SSR-safe Svelte 5 viewer adapter for `@zealakit/quill-viewer`.
 - [Plugin Catalog (26 Plugins)](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.en-US.md) — Complete reference for all `@zealakit/quill-plugin-*` packages.
 - [Developer Guide](https://github.com/zealakit/quill/blob/main/docs/guide/guide.en-US.md) — Architecture, plugin authoring, and customization guide.
 - [Technical Specs](https://github.com/zealakit/quill/blob/main/docs/specs/) ([BRD](https://github.com/zealakit/quill/blob/main/docs/specs/brd/brd.en-US.md), [SPEC](https://github.com/zealakit/quill/blob/main/docs/specs/spec/spec.en-US.md), [Embed API Design](https://github.com/zealakit/quill/blob/main/docs/specs/embed-api-design/embed-api-design.en-US.md))

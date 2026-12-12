@@ -129,7 +129,7 @@ export function discoverPublicPackages(
     const kind: PublicPackage["kind"] =
       dirName === "quill"
         ? "core"
-        : dirName === "quill-viewer"
+        : dirName === "quill-viewer" || dirName.startsWith("quill-viewer-")
           ? "viewer"
           : dirName.startsWith("plugin-")
             ? "plugin"
@@ -155,6 +155,16 @@ export function discoverPublicPackages(
   const viewer = byDir.get("quill-viewer");
   if (viewer) {
     ordered.push(viewer);
+  }
+  for (const viewerAdapterId of [
+    "quill-viewer-react",
+    "quill-viewer-vue",
+    "quill-viewer-svelte",
+  ]) {
+    const viewerAdapter = byDir.get(viewerAdapterId);
+    if (viewerAdapter) {
+      ordered.push(viewerAdapter);
+    }
   }
 
   // Topologically order plugins so peer-depended plugins (e.g. plugin-link, plugin-list)

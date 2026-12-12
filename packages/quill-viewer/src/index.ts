@@ -1,5 +1,9 @@
-export { QuillViewer } from "./quill-viewer.js";
-export { ViewerCodeBlock, type ViewerCodeBlockProps } from "./code-block.js";
+export {
+  createQuillViewer,
+  createViewerCodeBlockElement,
+  mountQuillViewer,
+  renderQuillViewerToDom,
+} from "./dom-renderer.js";
 export {
   parseMarkdown,
   parseMarkdownBlocks,
@@ -39,12 +43,15 @@ export type {
   QuillSerializedDocument,
   QuillSerializedMark,
   QuillSerializedNode,
-  QuillViewerProps,
+  VanillaViewerComponent,
+  VanillaViewerComponentMap,
+  VanillaViewerController,
+  VanillaViewerMissingVariableRenderer,
+  VanillaViewerOptions,
   ViewerBlockNode,
   ViewerCalloutKind,
   ViewerCodeHighlighter,
   ViewerCodeToken,
-  ViewerComponentMap,
   ViewerContentInput,
   ViewerDatagridColumn,
   ViewerDatagridRow,
@@ -57,7 +64,7 @@ export type {
   ViewerMdxPropValue,
   ViewerMediaLayout,
   ViewerMetadata,
-  ViewerMissingVariableRenderer,
+  ViewerSharedOptions,
   ViewerTableAlign,
   ViewerTextMark,
 } from "./types.js";
