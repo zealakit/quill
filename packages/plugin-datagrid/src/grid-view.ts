@@ -655,7 +655,7 @@ export function mountDatagridView(
         if (event.key === "Backspace" && currentValue === "") {
           event.preventDefault();
           event.stopPropagation();
-          void bridge.store.commitEdit(editing.sessionId);
+          bridge.store.cancelEdit(editing.sessionId);
           const nextRows = attrs.rows.map((row) =>
             row.id === editing.cell.rowId
               ? { ...row, cells: { ...row.cells, [editing.cell.columnId]: "" } }

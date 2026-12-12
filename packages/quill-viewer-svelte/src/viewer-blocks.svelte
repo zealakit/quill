@@ -13,6 +13,7 @@
   type Props = {
     readonly blocks: readonly ViewerBlockNode[];
     readonly components?: ViewerComponentMap | undefined;
+    readonly allowedComponents?: readonly string[] | undefined;
     readonly allowedProps?: Readonly<Record<string, readonly string[]>> | undefined;
     readonly onUnknownComponent?: "fallback" | "strip" | "text" | undefined;
     readonly variables?:
@@ -29,6 +30,7 @@
   let {
     blocks,
     components,
+    allowedComponents,
     allowedProps,
     onUnknownComponent,
     variables,
@@ -47,6 +49,7 @@
       <ViewerInlines
         nodes={block.children}
         {components}
+        {allowedComponents}
         {allowedProps}
         {onUnknownComponent}
         {variables}
@@ -71,6 +74,7 @@
       <ViewerInlines
         nodes={block.children}
         {components}
+        {allowedComponents}
         {allowedProps}
         {onUnknownComponent}
         {variables}
@@ -85,6 +89,7 @@
       <Self
         blocks={block.blocks}
         {components}
+        {allowedComponents}
         {allowedProps}
         {onUnknownComponent}
         {variables}
@@ -236,8 +241,8 @@
         src={block.src}
         alt={block.alt}
         title={block.title}
-        width={block.width}
-        height={block.height}
+        style:width={block.width}
+        style:height={block.height}
         loading="lazy"
       />
       {#if block.caption !== undefined}
@@ -256,8 +261,8 @@
         src={block.src}
         poster={block.poster}
         title={block.title}
-        width={block.width}
-        height={block.height}
+        style:width={block.width}
+        style:height={block.height}
         controls
         preload="metadata"
       ></video>
@@ -311,7 +316,7 @@
       <a href={block.src} rel="noopener noreferrer">{block.title}</a>
     </figure>
   {:else if block.type === "mdx_component"}
-    {@const Comp = isValidMdxComponentName(block.componentName)
+    {@const Comp = isValidMdxComponentName(block.componentName, allowedComponents)
       ? components?.[block.componentName]
       : undefined}
     {@const safeProps = sanitizeViewerProps(block.componentName, block.props, {
@@ -324,6 +329,7 @@
           <Self
             blocks={block.children}
             {components}
+            {allowedComponents}
             {allowedProps}
             {onUnknownComponent}
             {variables}
@@ -342,6 +348,7 @@
       <Self
         blocks={block.children}
         {components}
+        {allowedComponents}
         {allowedProps}
         {onUnknownComponent}
         {variables}
@@ -357,6 +364,7 @@
         <Self
           blocks={block.children}
           {components}
+          {allowedComponents}
           {allowedProps}
           {onUnknownComponent}
           {variables}

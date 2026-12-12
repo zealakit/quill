@@ -30,7 +30,7 @@ export const HARD_BREAK_NODE = "hard_break";
 /** Table parts whose content `Mod-a` selects first (`FR-1.3b`). */
 const CELL_TYPES: ReadonlySet<string> = new Set(["table_cell", "table_header"]);
 
-const VERSION = "1.0.0-beta.1";
+const VERSION = "1.0.0-beta.2";
 
 /** The block the caret (or a node selection) points at, if any. */
 function selectedBlock(state: EditorState): QuillNode | null {

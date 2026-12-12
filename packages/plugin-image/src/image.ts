@@ -46,7 +46,7 @@ export const IMAGE_PLUGIN_NAME = "image";
 /** The node this plugin contributes. */
 export const IMAGE_NODE = "image";
 
-const VERSION = "1.0.0-beta.1";
+const VERSION = "1.0.0-beta.2";
 
 export type ImageConfig = {
   /** Accept raster `data:image/*` URLs in `image.insert` and HTML upcast. */

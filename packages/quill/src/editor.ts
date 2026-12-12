@@ -237,7 +237,10 @@ export function createEditor(options: CreateEditorOptions = {}): Editor {
     getHTML: () =>
       downcastDoc(store.getState().doc, registry, { onError: report }),
     parseHTML: (html: string): QuillNode =>
-      upcastHtml(parseHtmlToNodesWithFallback(html), registry, { nextId }),
+      upcastHtml(parseHtmlToNodesWithFallback(html), registry, {
+        nextId,
+        onError: report,
+      }),
     getJSON: () => serializeJSON(store.getState().doc, schema.fingerprint),
     setContent(content) {
       if (destroyed) {

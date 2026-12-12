@@ -15,7 +15,7 @@ Base Component và composable cho trình soạn thảo rich text headless, hỗ 
 pnpm add @zealakit/quill @zealakit/quill-vue @zealakit/quill-plugin-paragraph @zealakit/quill-plugin-basic-styles @zealakit/ui-engine vue
 ```
 
-Peer ranges: `@zealakit/quill` `^1.0.0-beta.1`, `@zealakit/ui-engine` `1.0.0-beta.3` (chính xác), `vue` `^3.5.0`.
+Peer ranges: `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.3` (chính xác), `vue` `^3.5.0`.
 
 ## Usage
 

@@ -13,7 +13,7 @@ import {
 
 const richBlocks = definePlugin(() => ({
   name: "rich-blocks-fixture",
-  version: "1.0.0-beta.1",
+  version: "1.0.0-beta.2",
   schema: {
     nodes: {
       heading: {

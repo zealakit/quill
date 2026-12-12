@@ -9,7 +9,7 @@ import {
 
 const minimalParagraph = definePlugin(() => ({
   name: "paragraph",
-  version: "1.0.0-beta.1",
+  version: "1.0.0-beta.2",
   schema: {
     nodes: { paragraph: { group: "block", content: "inline*", marks: "_" } },
   },
@@ -17,7 +17,7 @@ const minimalParagraph = definePlugin(() => ({
 
 const minimalBlockquote = definePlugin(() => ({
   name: "blockquote",
-  version: "1.0.0-beta.1",
+  version: "1.0.0-beta.2",
   schema: {
     nodes: { blockquote: { group: "block", content: "block+" } },
   },

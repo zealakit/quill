@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   highlightCodeTokens,
   isPlainTextLanguage,
@@ -66,13 +66,37 @@ export function ViewerCodeBlock({
       ? new Set(highlightLines)
       : null;
 
+  const mountedRef = useRef(true);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (copyTimerRef.current !== undefined) {
+        globalThis.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleCopy = (): void => {
     const nav = globalThis.navigator;
     if (nav?.clipboard?.writeText) {
-      void nav.clipboard.writeText(code).then(() => {
-        setCopied(true);
-        globalThis.setTimeout(() => setCopied(false), 1500);
-      });
+      void nav.clipboard
+        .writeText(code)
+        .then(() => {
+          if (!mountedRef.current) return;
+          setCopied(true);
+          if (copyTimerRef.current !== undefined) {
+            globalThis.clearTimeout(copyTimerRef.current);
+          }
+          copyTimerRef.current = globalThis.setTimeout(() => {
+            if (!mountedRef.current) return;
+            setCopied(false);
+          }, 1500);
+        })
+        .catch(() => undefined);
     }
   };
 

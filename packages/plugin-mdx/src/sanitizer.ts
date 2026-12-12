@@ -144,7 +144,7 @@ export function parseMdxFrontmatter(input: string): {
   }
 
   const rawYaml = normalized.slice(4, eofEnd);
-  if (rawYaml.length > MAX_FRONTMATTER_BYTES) {
+  if (new TextEncoder().encode(rawYaml).byteLength > MAX_FRONTMATTER_BYTES) {
     throw new QuillError(
       QUILL_ERROR.documentLimit,
       `MDX frontmatter exceeds ${String(MAX_FRONTMATTER_BYTES)} bytes`,

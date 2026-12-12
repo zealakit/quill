@@ -17,7 +17,7 @@
 pnpm add @zealakit/quill @zealakit/quill-plugin-paragraph
 ```
 
-全部 26 个插件均以 `@zealakit/quill` `^1.0.0-beta.1` 作为 peer 依赖。
+全部 26 个插件均以 `@zealakit/quill` `^1.0.0-beta.2` 作为 peer 依赖。
 
 ## @zealakit/quill-plugin-alignment
 
@@ -90,7 +90,7 @@ const editor = createEditor({
 | --- | --- | --- | --- |
 | `autolink.apply` | `—` | 标记光标处结尾的 URL；由输入规则调用。 |
 
-Peer 依赖 `@zealakit/quill-plugin-link` `^1.0.0-beta.1`（`requires: ["link"]`）。仅识别 `http:`、`https:` 和 `mailto:` URL 并通过 `sanitizeUrl` 校验，末尾标点符号会保留在 `<a href="…">…</a>` 之外。
+Peer 依赖 `@zealakit/quill-plugin-link` `^1.0.0-beta.2`（`requires: ["link"]`）。仅识别 `http:`、`https:` 和 `mailto:` URL 并通过 `sanitizeUrl` 校验，末尾标点符号会保留在 `<a href="…">…</a>` 之外。
 
 ## @zealakit/quill-plugin-basic-styles
 

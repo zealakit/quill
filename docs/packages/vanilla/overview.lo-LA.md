@@ -19,7 +19,7 @@
 pnpm add @zealakit/quill @zealakit/quill-vanilla @zealakit/ui-engine
 ```
 
-Peer dependencies: `@zealakit/quill` `^1.0.0-beta.1` ແລະ `@zealakit/ui-engine` `1.0.0-beta.3` (ແນ່ນອນ, ເພາະອະແດັບເຕີ import ຕົວລັອກການໂຕ້ຕອບພາຍໃນຂອງ engine, `X23`).
+Peer dependencies: `@zealakit/quill` `^1.0.0-beta.2` ແລະ `@zealakit/ui-engine` `1.0.0-beta.3` (ແນ່ນອນ, ເພາະອະແດັບເຕີ import ຕົວລັອກການໂຕ້ຕອບພາຍໃນຂອງ engine, `X23`).
 
 ## Quick start
 

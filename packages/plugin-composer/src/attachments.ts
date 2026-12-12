@@ -47,12 +47,20 @@ export function createAttachmentManager(config: AttachmentManagerConfig) {
         config.onBlocked?.("max-attachments");
         return null;
       }
-      if (input.size > config.maxAttachmentBytes) {
+      if (
+        !Number.isFinite(input.size) ||
+        input.size < 0 ||
+        input.size > config.maxAttachmentBytes
+      ) {
         config.onBlocked?.("attachment-size");
         return null;
       }
       seq += 1;
       const id = input.id ?? `att-${String(seq)}`;
+      if (controllers.has(id)) {
+        controllers.get(id)?.abort();
+        items = items.filter((existing) => existing.id !== id);
+      }
       const controller = new AbortController();
       controllers.set(id, controller);
       const item: ComposerAttachment = Object.freeze({

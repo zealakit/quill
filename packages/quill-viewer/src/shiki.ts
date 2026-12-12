@@ -73,10 +73,15 @@ export function isPlainTextLanguage(language: string): boolean {
 export function createShikiHighlighter(options?: {
   readonly defaultTheme?: string;
 }): ViewerCodeHighlighter {
-  const defaultTheme = options?.defaultTheme ?? DEFAULT_THEME;
+  const requestedDefaultTheme = options?.defaultTheme ?? DEFAULT_THEME;
+  const effectiveDefaultTheme = THEME_LOADERS[requestedDefaultTheme]
+    ? requestedDefaultTheme
+    : DEFAULT_THEME;
   let corePromise: Promise<HighlighterCore | null> | null = null;
   const loadedLangs = new Set<string>();
   const loadedThemes = new Set<string>();
+  const pendingLangs = new Map<string, Promise<void>>();
+  const pendingThemes = new Map<string, Promise<void>>();
 
   const getCore = async (theme: string): Promise<HighlighterCore | null> => {
     if (corePromise === null) {
@@ -89,16 +94,17 @@ export function createShikiHighlighter(options?: {
           ] = await Promise.all([
             import("shiki/core"),
             import("shiki/engine/javascript"),
-            (THEME_LOADERS[defaultTheme] ?? THEME_LOADERS[DEFAULT_THEME])?.() ??
+            THEME_LOADERS[effectiveDefaultTheme]?.() ??
               import("shiki/themes/github-dark.mjs"),
           ]);
-          loadedThemes.add(defaultTheme);
+          loadedThemes.add(effectiveDefaultTheme);
           return createHighlighterCore({
             themes: [themeMod.default],
             langs: [],
             engine: createJavaScriptRegexEngine(),
           });
         } catch {
+          corePromise = null;
           return null;
         }
       })();
@@ -110,13 +116,22 @@ export function createShikiHighlighter(options?: {
     if (!loadedThemes.has(theme)) {
       const loader = THEME_LOADERS[theme];
       if (loader) {
-        try {
-          const mod = await loader();
-          await core.loadTheme(mod.default);
-          loadedThemes.add(theme);
-        } catch {
-          // Keep default theme
+        let inflight = pendingThemes.get(theme);
+        if (!inflight) {
+          inflight = (async () => {
+            try {
+              const mod = await loader();
+              await core.loadTheme(mod.default);
+              loadedThemes.add(theme);
+            } catch {
+              // Keep default theme
+            } finally {
+              pendingThemes.delete(theme);
+            }
+          })();
+          pendingThemes.set(theme, inflight);
         }
+        await inflight;
       }
     }
     return core;
@@ -126,7 +141,7 @@ export function createShikiHighlighter(options?: {
     async highlight(
       code: string,
       language: string,
-      theme = defaultTheme,
+      theme = effectiveDefaultTheme,
     ): Promise<readonly (readonly ViewerCodeToken[])[] | null> {
       const normalized = normalizeCodeLanguage(language);
       if (PLAIN_TEXT_LANGUAGES.has(normalized)) {
@@ -141,15 +156,28 @@ export function createShikiHighlighter(options?: {
         return null;
       }
       if (!loadedLangs.has(normalized)) {
+        let inflight = pendingLangs.get(normalized);
+        if (!inflight) {
+          inflight = (async () => {
+            try {
+              const mod = await loader();
+              await core.loadLanguage(mod.default);
+              loadedLangs.add(normalized);
+            } finally {
+              pendingLangs.delete(normalized);
+            }
+          })();
+          pendingLangs.set(normalized, inflight);
+        }
         try {
-          const mod = await loader();
-          await core.loadLanguage(mod.default);
-          loadedLangs.add(normalized);
+          await inflight;
         } catch {
           return null;
         }
       }
-      const resolvedTheme = loadedThemes.has(theme) ? theme : defaultTheme;
+      const resolvedTheme = loadedThemes.has(theme)
+        ? theme
+        : effectiveDefaultTheme;
       const result = core.codeToTokens(code, {
         lang: normalized,
         theme: resolvedTheme,

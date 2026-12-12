@@ -1,6 +1,6 @@
 {
   "name": "@zealakit/quill-viewer",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "license": "MIT",
   "author": "nqhed - Huy Ed. Nguyen",
   "repository": {
@@ -16,7 +16,9 @@
   "engines": {
     "node": ">=20"
   },
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/styles.css"
+  ],
   "private": false,
   "description": "Standalone, framework-agnostic parser and Vanilla DOM viewer for Quill Markdown, safe MDX, and serialized Quill documents.",
   "keywords": [

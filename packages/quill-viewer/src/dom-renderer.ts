@@ -99,22 +99,29 @@ export function createViewerCodeBlockElement(
       btn.setAttribute("aria-label", "Copy code");
       btn.textContent = "Copy";
       let timer: ReturnType<typeof setTimeout> | undefined;
+      let destroyed = false;
       const onClick = (): void => {
         const nav = globalThis.navigator;
         if (nav?.clipboard?.writeText) {
-          void nav.clipboard.writeText(code).then(() => {
-            btn.setAttribute("aria-label", "Copied");
-            btn.textContent = "Copied";
-            if (timer !== undefined) globalThis.clearTimeout(timer);
-            timer = globalThis.setTimeout(() => {
-              btn.setAttribute("aria-label", "Copy code");
-              btn.textContent = "Copy";
-            }, 1500);
-          });
+          void nav.clipboard
+            .writeText(code)
+            .then(() => {
+              if (destroyed) return;
+              btn.setAttribute("aria-label", "Copied");
+              btn.textContent = "Copied";
+              if (timer !== undefined) globalThis.clearTimeout(timer);
+              timer = globalThis.setTimeout(() => {
+                if (destroyed) return;
+                btn.setAttribute("aria-label", "Copy code");
+                btn.textContent = "Copy";
+              }, 1500);
+            })
+            .catch(() => undefined);
         }
       };
       btn.addEventListener("click", onClick);
       cleanups?.push(() => {
+        destroyed = true;
         btn.removeEventListener("click", onClick);
         if (timer !== undefined) globalThis.clearTimeout(timer);
       });
@@ -290,8 +297,8 @@ function renderInlineNodesDom(
         img.setAttribute("src", node.src);
         img.setAttribute("alt", node.alt);
         if (node.title !== undefined) img.setAttribute("title", node.title);
-        if (node.width !== undefined) img.setAttribute("width", node.width);
-        if (node.height !== undefined) img.setAttribute("height", node.height);
+        if (node.width !== undefined) img.style.width = node.width;
+        if (node.height !== undefined) img.style.height = node.height;
         img.setAttribute("loading", "lazy");
         img.setAttribute("data-quill-media", "image");
         img.setAttribute("data-layout", node.layout);
@@ -343,7 +350,10 @@ function renderInlineNodesDom(
         break;
       }
       case "mdx_inline_component": {
-        const comp = isValidMdxComponentName(node.componentName)
+        const comp = isValidMdxComponentName(
+          node.componentName,
+          options.allowedComponents,
+        )
           ? options.components?.[node.componentName]
           : undefined;
         const safeProps = sanitizeViewerProps(node.componentName, node.props, {
@@ -558,9 +568,8 @@ function renderBlockNodesDom(
         img.setAttribute("src", block.src);
         img.setAttribute("alt", block.alt);
         if (block.title !== undefined) img.setAttribute("title", block.title);
-        if (block.width !== undefined) img.setAttribute("width", block.width);
-        if (block.height !== undefined)
-          img.setAttribute("height", block.height);
+        if (block.width !== undefined) img.style.width = block.width;
+        if (block.height !== undefined) img.style.height = block.height;
         img.setAttribute("loading", "lazy");
         figure.appendChild(img);
         if (block.caption !== undefined) {
@@ -588,10 +597,10 @@ function renderBlockNodesDom(
           video.setAttribute("title", block.title);
         }
         if (block.width !== undefined) {
-          video.setAttribute("width", block.width);
+          video.style.width = block.width;
         }
         if (block.height !== undefined) {
-          video.setAttribute("height", block.height);
+          video.style.height = block.height;
         }
         video.controls = true;
         video.setAttribute("preload", "metadata");
@@ -671,7 +680,10 @@ function renderBlockNodesDom(
         break;
       }
       case "mdx_component": {
-        const comp = isValidMdxComponentName(block.componentName)
+        const comp = isValidMdxComponentName(
+          block.componentName,
+          options.allowedComponents,
+        )
           ? options.components?.[block.componentName]
           : undefined;
         const safeProps = sanitizeViewerProps(

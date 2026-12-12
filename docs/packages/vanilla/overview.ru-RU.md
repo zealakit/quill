@@ -19,7 +19,7 @@
 pnpm add @zealakit/quill @zealakit/quill-vanilla @zealakit/ui-engine
 ```
 
-Peer-зависимости: `@zealakit/quill` `^1.0.0-beta.1` и `@zealakit/ui-engine` `1.0.0-beta.3` (точная, так как адаптер импортирует внутреннюю блокировку взаимодействия движка, `X23`).
+Peer-зависимости: `@zealakit/quill` `^1.0.0-beta.2` и `@zealakit/ui-engine` `1.0.0-beta.3` (точная, так как адаптер импортирует внутреннюю блокировку взаимодействия движка, `X23`).
 
 ## Quick start
 

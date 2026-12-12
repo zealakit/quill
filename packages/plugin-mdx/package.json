@@ -1,6 +1,6 @@
 {
   "name": "@zealakit/quill-plugin-mdx",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "private": false,
   "description": "Bidirectional non-executing MDX parser, serializer, and component nodes for @zealakit/quill.",
   "keywords": [
@@ -55,7 +55,7 @@
     "prepack": "pnpm run build"
   },
   "peerDependencies": {
-    "@zealakit/quill": "^1.0.0-beta.1"
+    "@zealakit/quill": "^1.0.0-beta.2"
   },
   "devDependencies": {
     "@zealakit/quill": "workspace:^",

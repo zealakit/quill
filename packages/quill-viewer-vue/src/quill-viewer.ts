@@ -24,6 +24,7 @@ import type {
 
 type VueRenderContext = {
   readonly components: ViewerComponentMap | undefined;
+  readonly allowedComponents: readonly string[] | undefined;
   readonly allowedProps:
     | Readonly<Record<string, readonly string[]>>
     | undefined;
@@ -130,8 +131,14 @@ function renderInlineNodes(
           src: node.src,
           alt: node.alt,
           ...(node.title !== undefined ? { title: node.title } : {}),
-          ...(node.width !== undefined ? { width: node.width } : {}),
-          ...(node.height !== undefined ? { height: node.height } : {}),
+          ...(node.width !== undefined || node.height !== undefined
+            ? {
+                style: {
+                  ...(node.width !== undefined ? { width: node.width } : {}),
+                  ...(node.height !== undefined ? { height: node.height } : {}),
+                },
+              }
+            : {}),
           loading: "lazy",
           "data-quill-media": "image",
           "data-layout": node.layout,
@@ -178,7 +185,10 @@ function renderInlineNodes(
         );
       }
       case "mdx_inline_component": {
-        const comp = isValidMdxComponentName(node.componentName)
+        const comp = isValidMdxComponentName(
+          node.componentName,
+          ctx.allowedComponents,
+        )
           ? ctx.components?.[node.componentName]
           : undefined;
         const safeProps = sanitizeViewerProps(node.componentName, node.props, {
@@ -414,8 +424,18 @@ function renderBlockNodes(
               src: block.src,
               alt: block.alt,
               ...(block.title !== undefined ? { title: block.title } : {}),
-              ...(block.width !== undefined ? { width: block.width } : {}),
-              ...(block.height !== undefined ? { height: block.height } : {}),
+              ...(block.width !== undefined || block.height !== undefined
+                ? {
+                    style: {
+                      ...(block.width !== undefined
+                        ? { width: block.width }
+                        : {}),
+                      ...(block.height !== undefined
+                        ? { height: block.height }
+                        : {}),
+                    },
+                  }
+                : {}),
               loading: "lazy",
             }),
             block.caption !== undefined ? h("figcaption", block.caption) : null,
@@ -440,8 +460,18 @@ function renderBlockNodes(
               src: block.src,
               ...(block.poster !== undefined ? { poster: block.poster } : {}),
               ...(block.title !== undefined ? { title: block.title } : {}),
-              ...(block.width !== undefined ? { width: block.width } : {}),
-              ...(block.height !== undefined ? { height: block.height } : {}),
+              ...(block.width !== undefined || block.height !== undefined
+                ? {
+                    style: {
+                      ...(block.width !== undefined
+                        ? { width: block.width }
+                        : {}),
+                      ...(block.height !== undefined
+                        ? { height: block.height }
+                        : {}),
+                    },
+                  }
+                : {}),
               controls: true,
               preload: "metadata",
             }),
@@ -528,7 +558,10 @@ function renderBlockNodes(
           ],
         );
       case "mdx_component": {
-        const comp = isValidMdxComponentName(block.componentName)
+        const comp = isValidMdxComponentName(
+          block.componentName,
+          ctx.allowedComponents,
+        )
           ? ctx.components?.[block.componentName]
           : undefined;
         const safeProps = sanitizeViewerProps(
@@ -643,6 +676,7 @@ export const QuillViewer = defineComponent({
     return () => {
       const ctx: VueRenderContext = {
         components: props.components,
+        allowedComponents: props.allowedComponents,
         allowedProps: props.allowedProps,
         onUnknownComponent: props.onUnknownComponent,
         variables: props.variables,

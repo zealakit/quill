@@ -17,7 +17,7 @@ Instala `@zealakit/quill` junto con los paquetes de plugins que necesite tu edit
 pnpm add @zealakit/quill @zealakit/quill-plugin-paragraph
 ```
 
-Los 26 plugins declaran `@zealakit/quill` `^1.0.0-beta.1` como dependencia peer.
+Los 26 plugins declaran `@zealakit/quill` `^1.0.0-beta.2` como dependencia peer.
 
 ## @zealakit/quill-plugin-alignment
 
@@ -90,7 +90,7 @@ const editor = createEditor({
 | --- | --- | --- | --- |
 | `autolink.apply` | `—` | Marca la URL que termina en el cursor; invocada por la regla de entrada. |
 
-Requiere `@zealakit/quill-plugin-link` `^1.0.0-beta.1` (`requires: ["link"]`). Solo reconoce URL `http:`, `https:` y `mailto:` validadas con `sanitizeUrl`, dejando la puntuación final fuera de `<a href="…">…</a>`.
+Requiere `@zealakit/quill-plugin-link` `^1.0.0-beta.2` (`requires: ["link"]`). Solo reconoce URL `http:`, `https:` y `mailto:` validadas con `sanitizeUrl`, dejando la puntuación final fuera de `<a href="…">…</a>`.
 
 ## @zealakit/quill-plugin-basic-styles
 

@@ -133,7 +133,7 @@ const DEFAULT_CONFIG: AutolinkConfig = {
 export const autolink = definePlugin<AutolinkConfig>(
   (config) => ({
     name: "autolink",
-    version: "1.0.0-beta.1",
+    version: "1.0.0-beta.2",
     requires: [LINK_PLUGIN_NAME],
     commands: {
       "autolink.apply": {

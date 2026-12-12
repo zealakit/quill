@@ -381,23 +381,40 @@ function convertInlineNode(
   rule: UpcastRule,
   type: string,
   context: UpcastContext,
-): QuillNode {
-  const attrs = rule.attrs?.(element) ?? {};
+  depth: number,
+): QuillNode[] {
+  let rawAttrs: Readonly<Record<string, unknown>> | null | undefined;
+  try {
+    rawAttrs = rule.attrs?.(element);
+  } catch (error) {
+    context.onError?.({
+      plugin: "upcast",
+      hook: `upcast.attrs(${type})`,
+      error,
+    });
+    return convertMixed(element.children, context, [], undefined, depth + 1);
+  }
+  if (rawAttrs === null) {
+    return convertMixed(element.children, context, [], undefined, depth + 1);
+  }
+  const attrs = rawAttrs ?? {};
   const spec = context.schema.nodes[type];
   if (spec === undefined) {
-    return createNode(type, { id: context.nextId(), attrs });
+    return [createNode(type, { id: context.nextId(), attrs })];
   }
   if (spec.atom === true || (spec.content ?? "").trim() === "") {
-    return createNode(type, { id: context.nextId(), attrs });
+    return [createNode(type, { id: context.nextId(), attrs })];
   }
-  return createNode(type, {
-    id: context.nextId(),
-    attrs,
-    content: inlineContentOf(
-      convertMixed(element.children, context, [], type),
-      context,
-    ),
-  });
+  return [
+    createNode(type, {
+      id: context.nextId(),
+      attrs,
+      content: inlineContentOf(
+        convertMixed(element.children, context, [], type, depth + 1),
+        context,
+      ),
+    }),
+  ];
 }
 
 /** Wraps every inline run in `type`, lifting block children as siblings. */
@@ -528,7 +545,9 @@ function convertMixed(
           ...convertBlock(node, nodeRule, nodeType, context, depth + 1),
         );
       } else {
-        output.push(convertInlineNode(node, nodeRule, nodeType, context));
+        output.push(
+          ...convertInlineNode(node, nodeRule, nodeType, context, depth + 1),
+        );
       }
       continue;
     }

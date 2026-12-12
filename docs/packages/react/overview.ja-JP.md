@@ -19,7 +19,7 @@ React 向けのヘッドレス・リッチテキストエディタコンポー�
 pnpm add @zealakit/quill @zealakit/quill-react react react-dom @zealakit/ui-engine
 ```
 
-ピアー依存：`@zealakit/quill` `^1.0.0-beta.1`、`@zealakit/ui-engine` `1.0.0-beta.3`、`react` `^18.0.0 || ^19.0.0`、および `react-dom` `^18.0.0 || ^19.0.0`。アダプターがエンジンの内部インタラクションロック（`X23`）をインポートするため、正確なエンジンピアーバージョンが必要です。
+ピアー依存：`@zealakit/quill` `^1.0.0-beta.2`、`@zealakit/ui-engine` `1.0.0-beta.3`、`react` `^18.0.0 || ^19.0.0`、および `react-dom` `^18.0.0 || ^19.0.0`。アダプターがエンジンの内部インタラクションロック（`X23`）をインポートするため、正確なエンジンピアーバージョンが必要です。
 
 ## Quick start
 

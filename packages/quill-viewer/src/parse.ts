@@ -19,7 +19,7 @@ export type ViewerParseOptions = MarkdownParseOptions &
 
 function looksLikeMdx(source: string): boolean {
   const trimmed = source.trimStart();
-  if (trimmed.startsWith("---\n")) return true;
+  if (/^---\r?\n/.test(trimmed)) return true;
   if (/^(?:import|export)\s+/m.test(source)) return true;
   return /<[A-Z][A-Za-z0-9._-]*(?:\s+[^>]*)?(?:\/>|>)/.test(source);
 }

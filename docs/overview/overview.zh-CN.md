@@ -6,7 +6,7 @@
 
 面向 TypeScript、React、Vue 3、Svelte 5 和原生 JavaScript 的无样式、可访问富文本编辑器。Quill 负责文档模型、命令、插件与编辑界面；视觉样式完全由应用掌控。
 
-状态：**`1.0.0-beta.1` — beta 预发布版本；在 `1.0.0` 之前 API 可能会变动。**
+状态：**`1.0.0-beta.2` — beta 预发布版本；在 `1.0.0` 之前 API 可能会变动。**
 
 - `@zealakit/quill` — 框架无关核心：不可变文档、Schema、事务、命令总线、HTML/JSON 转换、HTML 源码校验（`validateHtmlSource`、`applyHtmlSource`）、安全过滤、历史记录、`ResourceStoreManager`、`defineEmbed` 以及 `mount()` 挂载视图。
 - `@zealakit/quill-plugin-*` — 26 个按需引入的独立插件包：文本样式、标题、列表、链接、图片、视频、音频、PDF 导入导出、Data Grid、合并字段、composer、MDX、剪贴板、占位符等。

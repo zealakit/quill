@@ -2,6 +2,7 @@ import {
   computed,
   defineComponent,
   h,
+  onMounted,
   onUnmounted,
   ref,
   watchEffect,
@@ -64,45 +65,57 @@ export const ViewerCodeBlock = defineComponent({
         : null,
     );
 
-    let cancelActive = false;
-    watchEffect((onCleanup) => {
-      cancelActive = false;
-      onCleanup(() => {
-        cancelActive = true;
-      });
-      if (!props.enableShiki || isPlainTextLanguage(props.language)) {
-        return;
-      }
-      const keySnapshot = activeKey.value;
-      void highlightCodeTokens(props.code, props.language, {
-        theme: props.shikiTheme,
-        ...(props.highlighter !== undefined
-          ? { highlighter: props.highlighter }
-          : {}),
-      })
-        .then((res) => {
-          if (!cancelActive && res !== null) {
-            tokenState.value = { key: keySnapshot, tokens: res };
-          }
+    let isMounted = false;
+    let stopHighlightWatch: (() => void) | undefined;
+    let copyTimer: ReturnType<typeof setTimeout> | undefined;
+
+    onMounted(() => {
+      isMounted = true;
+      stopHighlightWatch = watchEffect((onCleanup) => {
+        let cancelled = false;
+        onCleanup(() => {
+          cancelled = true;
+        });
+        if (!props.enableShiki || isPlainTextLanguage(props.language)) {
+          return;
+        }
+        const keySnapshot = activeKey.value;
+        void highlightCodeTokens(props.code, props.language, {
+          theme: props.shikiTheme,
+          ...(props.highlighter !== undefined
+            ? { highlighter: props.highlighter }
+            : {}),
         })
-        .catch(() => undefined);
+          .then((res) => {
+            if (!cancelled && isMounted && res !== null) {
+              tokenState.value = { key: keySnapshot, tokens: res };
+            }
+          })
+          .catch(() => undefined);
+      });
     });
 
-    let copyTimer: ReturnType<typeof setTimeout> | undefined;
     onUnmounted(() => {
+      isMounted = false;
+      stopHighlightWatch?.();
       if (copyTimer !== undefined) globalThis.clearTimeout(copyTimer);
     });
 
     const handleCopy = (): void => {
       const nav = globalThis.navigator;
       if (nav?.clipboard?.writeText) {
-        void nav.clipboard.writeText(props.code).then(() => {
-          copied.value = true;
-          if (copyTimer !== undefined) globalThis.clearTimeout(copyTimer);
-          copyTimer = globalThis.setTimeout(() => {
-            copied.value = false;
-          }, 1500);
-        });
+        void nav.clipboard
+          .writeText(props.code)
+          .then(() => {
+            if (!isMounted) return;
+            copied.value = true;
+            if (copyTimer !== undefined) globalThis.clearTimeout(copyTimer);
+            copyTimer = globalThis.setTimeout(() => {
+              if (!isMounted) return;
+              copied.value = false;
+            }, 1500);
+          })
+          .catch(() => undefined);
       }
     };
 

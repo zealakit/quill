@@ -19,7 +19,7 @@ Thuộc [Zealakit Quill](https://github.com/zealakit/quill/blob/main/README.md).
 pnpm add @zealakit/quill @zealakit/quill-react react react-dom @zealakit/ui-engine
 ```
 
-Peer dependencies: `@zealakit/quill` `^1.0.0-beta.1`, `@zealakit/ui-engine` `1.0.0-beta.3`, `react` `^18.0.0 || ^19.0.0`, và `react-dom` `^18.0.0 || ^19.0.0`. Phiên bản chính xác của engine là bắt buộc vì adapter import khóa tương tác nội bộ của engine (`X23`).
+Peer dependencies: `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.3`, `react` `^18.0.0 || ^19.0.0`, và `react-dom` `^18.0.0 || ^19.0.0`. Phiên bản chính xác của engine là bắt buộc vì adapter import khóa tương tác nội bộ của engine (`X23`).
 
 ## Quick start
 

@@ -6,7 +6,7 @@
 
 ຕົວແກ້ໄຂຂໍ້ຄວາມແບບ rich text ທີ່ເປັນ headless ແລະຮອງຮັບການເຂົ້າເຖິງສຳລັບ TypeScript, React, Vue 3, Svelte 5 ແລະ JavaScript ທຳມະດາ. Quill ຈັດການໂມເດວເອກະສານ, ຄຳສັ່ງ, plugin ແລະພື້ນທີ່ແກ້ໄຂ; ທ່ານຄວບຄຸມທຸກພິກເຊວຂອງຮູບແບບການສະແດງຜົນ.
 
-ສະຖານະ: **`1.0.0-beta.1` — ລຸ້ນທົດສອບ beta; API ອາດຈະປ່ຽນແປງຈົນຮອດ `1.0.0`.**
+ສະຖານະ: **`1.0.0-beta.2` — ລຸ້ນທົດສອບ beta; API ອາດຈະປ່ຽນແປງຈົນຮອດ `1.0.0`.**
 
 - `@zealakit/quill` — ແກນກາງທີ່ບໍ່ຂຶ້ນກັບ framework: ເອກະສານແບບ immutable, schema, transaction, command bus, ການແປງ HTML/JSON, ການກວດສອບແຫຼ່ງ HTML (`validateHtmlSource`, `applyHtmlSource`), ຕົວກອງຄວາມປອດໄພ, ປະຫວັດ, `ResourceStoreManager`, `defineEmbed` ແລະ view ທີ່ `mount()` ເຊື່ອມຕໍ່.
 - `@zealakit/quill-plugin-*` — 26 package ແບບ opt-in ແຍກຕາມໜ້າທີ່: ຮູບແບບຕົວອັກສອນ, ຫົວຂໍ້, ລາຍການ, ລິ້ງ, ຮູບພາບ, ວິດີໂອ, ສຽງ, ການນຳເຂົ້າ/ສົ່ງອອກ PDF, Data Grid, merge field, composer, MDX, clipboard, placeholder ແລະອື່ນໆ.

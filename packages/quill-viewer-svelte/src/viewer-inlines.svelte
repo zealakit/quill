@@ -11,6 +11,7 @@
   type Props = {
     readonly nodes: readonly ViewerInlineNode[];
     readonly components?: ViewerComponentMap | undefined;
+    readonly allowedComponents?: readonly string[] | undefined;
     readonly allowedProps?: Readonly<Record<string, readonly string[]>> | undefined;
     readonly onUnknownComponent?: "fallback" | "strip" | "text" | undefined;
     readonly variables?:
@@ -22,6 +23,7 @@
   let {
     nodes,
     components,
+    allowedComponents,
     allowedProps,
     onUnknownComponent,
     variables,
@@ -48,8 +50,8 @@
       src={node.src}
       alt={node.alt}
       title={node.title}
-      width={node.width}
-      height={node.height}
+      style:width={node.width}
+      style:height={node.height}
       loading="lazy"
       data-quill-media="image"
       data-layout={node.layout}
@@ -66,7 +68,7 @@
       </span>
     {/if}
   {:else if node.type === "mdx_inline_component"}
-    {@const Comp = isValidMdxComponentName(node.componentName)
+    {@const Comp = isValidMdxComponentName(node.componentName, allowedComponents)
       ? components?.[node.componentName]
       : undefined}
     {@const safeProps = sanitizeViewerProps(node.componentName, node.props, {
@@ -79,6 +81,7 @@
           <Self
             nodes={node.children}
             {components}
+            {allowedComponents}
             {allowedProps}
             {onUnknownComponent}
             {variables}
@@ -92,6 +95,7 @@
       <Self
         nodes={node.children}
         {components}
+        {allowedComponents}
         {allowedProps}
         {onUnknownComponent}
         {variables}
@@ -102,6 +106,7 @@
         <Self
           nodes={node.children}
           {components}
+          {allowedComponents}
           {allowedProps}
           {onUnknownComponent}
           {variables}

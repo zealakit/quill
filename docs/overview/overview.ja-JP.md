@@ -6,7 +6,7 @@
 
 TypeScript、React、Vue 3、Svelte 5、Vanilla JavaScript 向けのヘッドレスでアクセシブルなリッチテキストエディタです。Quill はドキュメントモデル、コマンド、プラグイン、編集サーフェスを担当し、スタイリングは完全にアプリケーション側で制御できます。
 
-ステータス：**`1.0.0-beta.1` — ベータ先行リリース。`1.0.0` までは API が変更される場合があります。**
+ステータス：**`1.0.0-beta.2` — ベータ先行リリース。`1.0.0` までは API が変更される場合があります。**
 
 - `@zealakit/quill` — フレームワーク非依存のコア：イミュータブルなドキュメント、スキーマ、トランザクション、コマンドバス、HTML/JSON 変換、HTML ソース検証（`validateHtmlSource`、`applyHtmlSource`）、サニタイザー、履歴、`ResourceStoreManager`、`defineEmbed`、および `mount()` が接続するビュー。
 - `@zealakit/quill-plugin-*` — 機能ごとの 26 個のオプトインパッケージ：テキストスタイル、見出し、リスト、リンク、画像、動画、音声、PDF インポート/エクスポート、Data Grid、マージフィールド、composer、MDX、クリップボード、プレースホルダーなど。

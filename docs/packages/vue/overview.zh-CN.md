@@ -15,7 +15,7 @@
 pnpm add @zealakit/quill @zealakit/quill-vue @zealakit/quill-plugin-paragraph @zealakit/quill-plugin-basic-styles @zealakit/ui-engine vue
 ```
 
-对等依赖范围：`@zealakit/quill` `^1.0.0-beta.1`，`@zealakit/ui-engine` `1.0.0-beta.3`（精确版本），`vue` `^3.5.0`。
+对等依赖范围：`@zealakit/quill` `^1.0.0-beta.2`，`@zealakit/ui-engine` `1.0.0-beta.3`（精确版本），`vue` `^3.5.0`。
 
 ## Usage
 

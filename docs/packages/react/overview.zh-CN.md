@@ -19,7 +19,7 @@
 pnpm add @zealakit/quill @zealakit/quill-react react react-dom @zealakit/ui-engine
 ```
 
-对等依赖：`@zealakit/quill` `^1.0.0-beta.1`、`@zealakit/ui-engine` `1.0.0-beta.3`、`react` `^18.0.0 || ^19.0.0` 以及 `react-dom` `^18.0.0 || ^19.0.0`。必须使用精确的引擎对等版本，因为适配器导入了引擎的内部交互锁（`X23`）。
+对等依赖：`@zealakit/quill` `^1.0.0-beta.2`、`@zealakit/ui-engine` `1.0.0-beta.3`、`react` `^18.0.0 || ^19.0.0` 以及 `react-dom` `^18.0.0 || ^19.0.0`。必须使用精确的引擎对等版本，因为适配器导入了引擎的内部交互锁（`X23`）。
 
 ## Quick start
 

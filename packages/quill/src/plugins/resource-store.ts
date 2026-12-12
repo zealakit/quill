@@ -117,7 +117,11 @@ function normalizeSecretKey(key: string): string {
   return key.toLowerCase().replace(/[_-]/g, "");
 }
 
-function assertSafeStoreUrl(url: string, fieldName: string): string {
+function assertSafeStoreUrl(
+  url: string,
+  fieldName: string,
+  options?: { readonly allowSignedParams?: boolean },
+): string {
   const result = sanitizeUrl(url, {
     allowDataImage: false,
     allowBlob: false,
@@ -139,11 +143,13 @@ function assertSafeStoreUrl(url: string, fieldName: string): string {
         `Refusing URL userinfo credentials in ${fieldName}; use a presigned or backend relay endpoint instead.`,
       );
     }
-    for (const paramKey of parsed.searchParams.keys()) {
-      if (FORBIDDEN_QUERY_PARAMS.has(paramKey.toLowerCase())) {
-        throw new Error(
-          `Refusing signed/secret query parameter "${paramKey}" in ${fieldName}; fetch short-lived presigned URLs at upload time instead.`,
-        );
+    if (options?.allowSignedParams !== true) {
+      for (const paramKey of parsed.searchParams.keys()) {
+        if (FORBIDDEN_QUERY_PARAMS.has(paramKey.toLowerCase())) {
+          throw new Error(
+            `Refusing signed/secret query parameter "${paramKey}" in ${fieldName}; fetch short-lived presigned URLs at upload time instead.`,
+          );
+        }
       }
     }
   } catch (error) {
@@ -357,6 +363,7 @@ export function createPresignedResourceStore(
         const safeUploadUrl = assertSafeStoreUrl(
           presign.uploadUrl,
           "presign.uploadUrl",
+          { allowSignedParams: true },
         );
         const safePublicUrl = assertSafeStoreUrl(
           presign.publicUrl,

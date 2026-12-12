@@ -6,7 +6,7 @@
 
 Ein barrierefreier Headless-Rich-Text-Editor für TypeScript, React, Vue 3, Svelte 5 und Vanilla JavaScript. Quill übernimmt das Dokumentmodell, Befehle, Plugins und die Bearbeitungsfläche; jedes Pixel des Stylings liegt in Ihrer Hand.
 
-Status: **`1.0.0-beta.1` — Beta-Vorabversion; APIs können sich bis `1.0.0` ändern.**
+Status: **`1.0.0-beta.2` — Beta-Vorabversion; APIs können sich bis `1.0.0` ändern.**
 
 - `@zealakit/quill` — der framework-unabhängige Kern: unveränderliches Dokument, Schema, Transaktionen, Command Bus, HTML/JSON-Konvertierung, HTML-Quellcode-Validierung (`validateHtmlSource`, `applyHtmlSource`), Sanitizer, Verlauf, `ResourceStoreManager`, `defineEmbed` und die View, die `mount()` einhängt.
 - `@zealakit/quill-plugin-*` — 26 Opt-in-Pakete, eines pro Verhalten: Textstile, Überschriften, Listen, Links, Bilder, Video, Audio, PDF-Import/-Export, Data Grids, Merge-Felder, Composer, MDX, Zwischenablage, Platzhalter und mehr.

@@ -10,7 +10,7 @@ import {
 
 const minimalParagraph = definePlugin(() => ({
   name: "paragraph",
-  version: "1.0.0-beta.1",
+  version: "1.0.0-beta.2",
   schema: {
     nodes: { paragraph: { group: "block", content: "inline*", marks: "_" } },
   },

@@ -56,7 +56,7 @@ export type CodeBlockConfig = {
   readonly theme?: string;
 };
 
-const VERSION = "1.0.0-beta.1";
+const VERSION = "1.0.0-beta.2";
 const DEFAULT_INDENT_UNIT = "  ";
 const DEFAULT_HIGHLIGHT_DEBOUNCE_MS = 30;
 const DEFAULT_CONFIG: CodeBlockConfig = {

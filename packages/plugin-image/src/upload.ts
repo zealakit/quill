@@ -45,7 +45,7 @@ import {
 /** The plugin name. */
 export const IMAGE_UPLOAD_PLUGIN_NAME = "image-upload";
 
-const VERSION = "1.0.0-beta.1";
+const VERSION = "1.0.0-beta.2";
 
 /** `Spec §16`: the normalized result an adapter resolves with. */
 export type UploadResult = {

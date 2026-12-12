@@ -1,6 +1,6 @@
 {
   "name": "@zealakit/quill-plugin-code-block",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "private": false,
   "description": "Preformatted code blocks with a language attribute.",
   "keywords": [
@@ -54,7 +54,7 @@
     "prepack": "pnpm run build"
   },
   "peerDependencies": {
-    "@zealakit/quill": "^1.0.0-beta.1",
+    "@zealakit/quill": "^1.0.0-beta.2",
     "shiki": "^4.6.0"
   },
   "peerDependenciesMeta": {

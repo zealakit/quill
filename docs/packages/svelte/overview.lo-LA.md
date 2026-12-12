@@ -15,7 +15,7 @@ Base Components ແລະ ຕົວຊ່ວຍ rune ຂອງ Svelte 5 ສຳ�
 pnpm add @zealakit/quill @zealakit/quill-svelte @zealakit/quill-plugin-paragraph @zealakit/quill-plugin-basic-styles @zealakit/ui-engine svelte
 ```
 
-ຂອບເຂດ peer: `@zealakit/quill` `^1.0.0-beta.1`, `@zealakit/ui-engine` `1.0.0-beta.3` (ແນ່ນອນ), `svelte` `^5.20.0`.
+ຂອບເຂດ peer: `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.3` (ແນ່ນອນ), `svelte` `^5.20.0`.
 
 ## Usage
 

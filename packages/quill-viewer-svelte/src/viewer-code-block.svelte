@@ -73,15 +73,35 @@
     };
   });
 
+  let isMounted = true;
+  let copyTimer: ReturnType<typeof setTimeout> | undefined;
+
+  $effect(() => {
+    isMounted = true;
+    return () => {
+      isMounted = false;
+      if (copyTimer !== undefined) {
+        globalThis.clearTimeout(copyTimer);
+        copyTimer = undefined;
+      }
+    };
+  });
+
   function handleCopy(): void {
     const nav = globalThis.navigator;
     if (nav?.clipboard?.writeText) {
-      void nav.clipboard.writeText(code).then(() => {
-        copied = true;
-        globalThis.setTimeout(() => {
-          copied = false;
-        }, 1500);
-      });
+      void nav.clipboard
+        .writeText(code)
+        .then(() => {
+          if (!isMounted) return;
+          copied = true;
+          if (copyTimer !== undefined) globalThis.clearTimeout(copyTimer);
+          copyTimer = globalThis.setTimeout(() => {
+            if (!isMounted) return;
+            copied = false;
+          }, 1500);
+        })
+        .catch(() => undefined);
     }
   }
 </script>

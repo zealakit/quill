@@ -209,6 +209,16 @@ export async function highlightCodeBlock(
       theme,
     }).tokens;
   } catch {
+    if (theme !== SHIKI_THEME) {
+      try {
+        return highlighter.codeToTokens(code, {
+          lang: normalized,
+          theme: SHIKI_THEME,
+        }).tokens;
+      } catch {
+        return null;
+      }
+    }
     return null;
   }
 }

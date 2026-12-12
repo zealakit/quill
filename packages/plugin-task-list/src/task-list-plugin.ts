@@ -87,7 +87,7 @@ export function buildTaskListDefinition(
 
   return {
     name: TASK_LIST_PLUGIN_NAME,
-    version: "1.0.0-beta.1",
+    version: "1.0.0-beta.2",
     requires: ["paragraph"],
     schema: { nodes: TASK_NODES },
     commands: createTaskListCommands(),

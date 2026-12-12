@@ -1272,20 +1272,6 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
         .build(),
     );
     if (!applied) {
-      const blank = registry.schema.defaultBlock(blockNextId);
-      const blankId = blank.id ?? blockNextId();
-      editor.dispatch(
-        createTransaction()
-          .replaceDoc(
-            createNode("doc", {
-              id: state.doc.id ?? blockNextId(),
-              content: [blank],
-            }),
-          )
-          .setSelection(caretAt({ blockId: blankId, offset: 0 }))
-          .setMeta({ origin: "input" })
-          .build(),
-      );
       return;
     }
     const nextState = editor.getState();

@@ -17,7 +17,7 @@
 pnpm add @zealakit/quill @zealakit/quill-plugin-paragraph
 ```
 
-全 26 プラグインは `@zealakit/quill` `^1.0.0-beta.1` を peer 依存として宣言しています。
+全 26 プラグインは `@zealakit/quill` `^1.0.0-beta.2` を peer 依存として宣言しています。
 
 ## @zealakit/quill-plugin-alignment
 
@@ -90,7 +90,7 @@ const editor = createEditor({
 | --- | --- | --- | --- |
 | `autolink.apply` | `—` | キャレット位置で終わる URL にマークを付与します（入力ルールから呼び出されます）。 |
 
-`@zealakit/quill-plugin-link` `^1.0.0-beta.1`（`requires: ["link"]`）を peer 依存とします。`http:`、`https:`、`mailto:` のみを認識して `sanitizeUrl` で検証し、末尾の句読点は `<a href="…">…</a>` の外側に残します。
+`@zealakit/quill-plugin-link` `^1.0.0-beta.2`（`requires: ["link"]`）を peer 依存とします。`http:`、`https:`、`mailto:` のみを認識して `sanitizeUrl` で検証し、末尾の句読点は `<a href="…">…</a>` の外側に残します。
 
 ## @zealakit/quill-plugin-basic-styles
 

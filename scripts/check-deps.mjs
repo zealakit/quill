@@ -11,7 +11,7 @@
  *    requires (exact when the package imports `/internal`);
  *  - `@zealakit/quill-conformance` is private and never published.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expectedEnginePeer } from "./lib/engine-peer.mjs";
@@ -24,9 +24,15 @@ import {
 
 const defaultRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const rootDir = resolveRoot(defaultRoot);
-const VERSION = "1.0.0-beta.1";
+const versionManifestPath = existsSync(path.join(rootDir, "package.json"))
+  ? path.join(rootDir, "package.json")
+  : path.join(defaultRoot, "package.json");
+const rootManifest = JSON.parse(readFileSync(versionManifestPath, "utf8"));
+const VERSION = rootManifest.version;
 const QUILL = "@zealakit/quill";
-const QUILL_RANGE = "^1.0.0-beta.1";
+const QUILL_RANGE = `^${VERSION}`;
+const VIEWER = "@zealakit/quill-viewer";
+const VIEWER_RANGE = `^${VERSION}`;
 const ENGINE = "@zealakit/ui-engine";
 const EXTERNAL_HEADLESS_CORES = new Map([
   ["@zealakit/quill-plugin-datagrid", new Set(["@zealakit/datagrid"])],
@@ -46,6 +52,10 @@ const isAdapter = (name) =>
   name === "@zealakit/quill-vue" ||
   name === "@zealakit/quill-svelte" ||
   name === "@zealakit/quill-vanilla";
+const isViewerAdapter = (name) =>
+  name === "@zealakit/quill-viewer-react" ||
+  name === "@zealakit/quill-viewer-vue" ||
+  name === "@zealakit/quill-viewer-svelte";
 
 for (const { dir, manifest, name } of packages) {
   const label = manifest.name ?? name;
@@ -88,6 +98,18 @@ for (const { dir, manifest, name } of packages) {
     if (manifest.devDependencies?.[QUILL] !== "workspace:^") {
       failures.push(
         `${label}: devDependencies["${QUILL}"] must be "workspace:^" during workspace dev`,
+      );
+    }
+  }
+  if (isViewerAdapter(label)) {
+    if (manifest.peerDependencies?.[VIEWER] !== VIEWER_RANGE) {
+      failures.push(
+        `${label}: peerDependencies["${VIEWER}"] must be "${VIEWER_RANGE}" (found "${manifest.peerDependencies?.[VIEWER]}")`,
+      );
+    }
+    if (manifest.devDependencies?.[VIEWER] !== "workspace:^") {
+      failures.push(
+        `${label}: devDependencies["${VIEWER}"] must be "workspace:^" during workspace dev`,
       );
     }
   }

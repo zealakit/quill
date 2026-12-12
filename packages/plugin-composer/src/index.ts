@@ -1,4 +1,5 @@
 import {
+  applyTransaction,
   createNode,
   createNodeIdGenerator,
   createTransaction,
@@ -67,6 +68,9 @@ export type ComposerStatus = {
 export type ComposerPluginStorage = {
   readonly getStatus: (state: EditorState) => ComposerStatus;
   readonly addAttachment: ReturnType<typeof createAttachmentManager>["add"];
+  readonly updateAttachment: ReturnType<
+    typeof createAttachmentManager
+  >["update"];
   readonly removeAttachment: ReturnType<
     typeof createAttachmentManager
   >["remove"];
@@ -78,7 +82,7 @@ export type ComposerPluginStorage = {
   readonly maxHeight: number | string;
 };
 
-const VERSION = "1.0.0-beta.1";
+const VERSION = "1.0.0-beta.2";
 const DEFAULT_MAX_ATTACHMENTS = 10;
 const DEFAULT_MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
 
@@ -128,6 +132,7 @@ export const composer = definePlugin<ComposerPluginConfig>(
     const storage: ComposerPluginStorage = {
       getStatus,
       addAttachment: (input) => attachments.add(input),
+      updateAttachment: (id, patch) => attachments.update(id, patch),
       removeAttachment: (id) => attachments.remove(id),
       clearAttachments: () => attachments.clear(),
       subscribe: (listener) => {
@@ -174,8 +179,22 @@ export const composer = definePlugin<ComposerPluginConfig>(
             if (added === 0) {
               return true;
             }
-            const currentLength = countCodePoints(extractPlainText(state.doc));
-            if (currentLength + added > config.maxLength) {
+            let nextLength: number;
+            try {
+              const applied = applyTransaction(state, transaction, {
+                schema: context.schema,
+                nextId,
+              });
+              nextLength = applied.ok
+                ? countCodePoints(extractPlainText(applied.state.doc))
+                : countCodePoints(extractPlainText(state.doc)) + added;
+            } catch {
+              const currentLength = countCodePoints(
+                extractPlainText(state.doc),
+              );
+              nextLength = currentLength + added;
+            }
+            if (nextLength > config.maxLength) {
               config.onBlocked?.("max-length");
               return false;
             }
@@ -211,8 +230,8 @@ export const composer = definePlugin<ComposerPluginConfig>(
               json: serializeJSON(state.doc, context.schema.fingerprint),
               attachments: currentAttachments,
             };
-            void config.onSubmit(payload);
-            if (config.clearOnSubmit !== false) {
+            const clearDraft = (): void => {
+              if (config.clearOnSubmit === false) return;
               const emptyDoc = createNode("doc", {
                 id: nextId(),
                 content: [
@@ -226,6 +245,20 @@ export const composer = definePlugin<ComposerPluginConfig>(
                   .build(),
               );
               attachments.clear();
+            };
+            const submitResult = config.onSubmit(payload);
+            if (
+              submitResult !== null &&
+              typeof submitResult === "object" &&
+              typeof (submitResult as PromiseLike<unknown>).then === "function"
+            ) {
+              void Promise.resolve(submitResult)
+                .then(() => {
+                  clearDraft();
+                })
+                .catch(() => undefined);
+            } else {
+              clearDraft();
             }
             return true;
           },

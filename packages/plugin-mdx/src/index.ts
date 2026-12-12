@@ -30,7 +30,7 @@ export type {
   MdxPluginConfig,
 } from "./sanitizer.js";
 
-const VERSION = "1.0.0-beta.1";
+const VERSION = "1.0.0-beta.2";
 
 let codecPromise: Promise<typeof MdxCodecNs> | null = null;
 

@@ -3,7 +3,7 @@ import {
   parseMarkdownBlocks,
   type MarkdownParseOptions,
 } from "./markdown-parser.js";
-import { isValidMdxComponentName, sanitizeViewerProps } from "./sanitize.js";
+import { sanitizeViewerProps } from "./sanitize.js";
 import { createSlugTracker } from "./slug.js";
 import type {
   ViewerBlockNode,
@@ -208,19 +208,44 @@ function parseSafeJsxProps(
   });
 }
 
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function parseFenceMarker(
+  trimmed: string,
+): { char: string; length: number; hasInfo: boolean } | null {
+  const match = /^(`{3,}|~{3,})(.*)$/.exec(trimmed);
+  if (!match?.[1]) return null;
+  return {
+    char: match[1][0] ?? "`",
+    length: match[1].length,
+    hasInfo: (match[2] ?? "").trim() !== "",
+  };
+}
+
 function stripEsmStatements(source: string): string {
   const lines = source.split("\n");
   const out: string[] = [];
-  let inFence = false;
+  let activeFence: { char: string; length: number } | null = null;
   for (const line of lines) {
     const trimmed = line.trim();
-    if (/^(?:`{3,}|~{3,})/.test(trimmed)) {
-      inFence = !inFence;
+    const fence = parseFenceMarker(trimmed);
+    if (fence) {
+      if (activeFence === null) {
+        activeFence = { char: fence.char, length: fence.length };
+      } else if (
+        fence.char === activeFence.char &&
+        fence.length >= activeFence.length &&
+        !fence.hasInfo
+      ) {
+        activeFence = null;
+      }
       out.push(line);
       continue;
     }
     if (
-      !inFence &&
+      activeFence === null &&
       (/^(?:import|export)\s+/.test(trimmed) ||
         /^export\s+default\s+/.test(trimmed))
     ) {
@@ -255,20 +280,29 @@ function parseMdxBodyBlocks(
   };
 
   let i = 0;
-  let inFence = false;
+  let activeFence: { char: string; length: number } | null = null;
 
   while (i < lines.length) {
     const line = lines[i] ?? "";
     const trimmed = line.trim();
 
-    if (/^(?:`{3,}|~{3,})/.test(trimmed)) {
-      inFence = !inFence;
+    const fence = parseFenceMarker(trimmed);
+    if (fence) {
+      if (activeFence === null) {
+        activeFence = { char: fence.char, length: fence.length };
+      } else if (
+        fence.char === activeFence.char &&
+        fence.length >= activeFence.length &&
+        !fence.hasInfo
+      ) {
+        activeFence = null;
+      }
       markdownBuffer.push(line);
       i += 1;
       continue;
     }
 
-    if (inFence) {
+    if (activeFence !== null) {
       markdownBuffer.push(line);
       i += 1;
       continue;
@@ -281,21 +315,12 @@ function parseMdxBodyBlocks(
       flushMarkdown();
       const name = selfClosingMatch[1];
       const props = parseSafeJsxProps(name, selfClosingMatch[2] ?? "", options);
-      if (isValidMdxComponentName(name, options.allowedComponents)) {
-        blocks.push({
-          type: "mdx_component",
-          componentName: name,
-          props,
-          children: [],
-        });
-      } else {
-        blocks.push({
-          type: "mdx_component",
-          componentName: name,
-          props,
-          children: [],
-        });
-      }
+      blocks.push({
+        type: "mdx_component",
+        componentName: name,
+        props,
+        children: [],
+      });
       i += 1;
       continue;
     }
@@ -340,8 +365,9 @@ function parseMdxBodyBlocks(
       let j = i + 1;
       const innerLines: string[] = [];
       let foundClose = false;
-      const sameOpenRe = new RegExp(`^<${name}(?:\\s|>|$)`);
-      const sameCloseRe = new RegExp(`^<\\/${name}>\\s*$`);
+      const escapedName = escapeRegex(name);
+      const sameOpenRe = new RegExp(`^<${escapedName}(?:\\s|>|$)`);
+      const sameCloseRe = new RegExp(`^<\\/${escapedName}>\\s*$`);
 
       while (j < lines.length) {
         const innerLine = lines[j] ?? "";

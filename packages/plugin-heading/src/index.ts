@@ -21,7 +21,7 @@ export type HeadingConfig = {
 
 export const ALL_HEADING_LEVELS: readonly HeadingLevel[] = [1, 2, 3, 4, 5, 6];
 
-const VERSION = "1.0.0-beta.1";
+const VERSION = "1.0.0-beta.2";
 
 const DEFAULT_CONFIG: HeadingConfig = {
   levels: ALL_HEADING_LEVELS,

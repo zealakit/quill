@@ -15,7 +15,7 @@ Base Components et composables d'éditeur de texte riche headless et accessible 
 pnpm add @zealakit/quill @zealakit/quill-vue @zealakit/quill-plugin-paragraph @zealakit/quill-plugin-basic-styles @zealakit/ui-engine vue
 ```
 
-Plages de dépendances peer : `@zealakit/quill` `^1.0.0-beta.1`, `@zealakit/ui-engine` `1.0.0-beta.3` (exacte), `vue` `^3.5.0`.
+Plages de dépendances peer : `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.3` (exacte), `vue` `^3.5.0`.
 
 ## Usage
 

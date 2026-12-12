@@ -583,7 +583,7 @@ function linkUpcastAttrs(
  */
 export const link = definePlugin(() => ({
   name: LINK_PLUGIN_NAME,
-  version: "1.0.0-beta.1",
+  version: "1.0.0-beta.2",
   schema: {
     marks: {
       [LINK_MARK]: linkMarkSpec,

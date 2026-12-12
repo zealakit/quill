@@ -37,6 +37,43 @@ export type SanitizeUrlResult = {
   readonly url: string;
 };
 
+function decodeEntitiesForScheme(input: string): string {
+  return input
+    .replace(/&#x([0-9a-f]+);?/gi, (_, hex: string) => {
+      const cp = Number.parseInt(hex, 16);
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff
+        ? String.fromCodePoint(cp)
+        : "";
+    })
+    .replace(/&#([0-9]+);?/g, (_, dec: string) => {
+      const cp = Number.parseInt(dec, 10);
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff
+        ? String.fromCodePoint(cp)
+        : "";
+    })
+    .replace(/&colon;?/gi, ":")
+    .replace(/&tab;?/gi, "\t")
+    .replace(/&newline;?/gi, "\n");
+}
+
+function stripInvisibleChars(input: string): string {
+  let out = "";
+  for (let i = 0; i < input.length; i += 1) {
+    const code = input.charCodeAt(i);
+    if (
+      code <= 0x1f ||
+      code === 0x7f ||
+      code === 0xad ||
+      (code >= 0x200b && code <= 0x200f) ||
+      code === 0xfeff
+    ) {
+      continue;
+    }
+    out += input[i] ?? "";
+  }
+  return out;
+}
+
 export function sanitizeViewerUrl(
   rawUrl: string,
   options?: {
@@ -44,16 +81,28 @@ export function sanitizeViewerUrl(
     readonly allowRelative?: boolean;
   },
 ): SanitizeUrlResult {
-  const trimmed = rawUrl.trim();
-  if (trimmed === "") {
+  const cleaned = stripInvisibleChars(rawUrl).trim();
+  if (cleaned === "") {
     return { safe: false, url: "" };
   }
 
-  // Strip ASCII control characters and whitespace when checking scheme to defeat `java\tscript:`
-  // eslint-disable-next-line no-control-regex
-  const normalizedForScheme = trimmed.replace(/[\u0000-\u0020]+/g, "");
+  let decodedForScheme = decodeEntitiesForScheme(cleaned);
+  try {
+    decodedForScheme = decodeURIComponent(decodedForScheme);
+  } catch {
+    // Malformed percent encoding; check raw decoded string
+  }
+  const normalizedForScheme = stripInvisibleChars(decodedForScheme).replace(
+    / +/g,
+    "",
+  );
 
-  if (normalizedForScheme.startsWith("//")) {
+  if (
+    normalizedForScheme.startsWith("//") ||
+    normalizedForScheme.startsWith("/\\") ||
+    normalizedForScheme.startsWith("\\/") ||
+    normalizedForScheme.startsWith("\\\\")
+  ) {
     return { safe: false, url: "" };
   }
 
@@ -66,7 +115,7 @@ export function sanitizeViewerUrl(
     if (options?.allowRelative === false) {
       return { safe: false, url: "" };
     }
-    return { safe: true, url: trimmed };
+    return { safe: true, url: cleaned };
   }
 
   const colonIdx = normalizedForScheme.indexOf(":");
@@ -77,12 +126,12 @@ export function sanitizeViewerUrl(
     if (options?.allowRelative === false) {
       return { safe: false, url: "" };
     }
-    return { safe: true, url: trimmed };
+    return { safe: true, url: cleaned };
   }
 
   const scheme = normalizedForScheme.slice(0, colonIdx).toLowerCase();
   if (SAFE_SCHEMES.has(scheme)) {
-    return { safe: true, url: trimmed };
+    return { safe: true, url: cleaned };
   }
 
   if (
@@ -90,7 +139,7 @@ export function sanitizeViewerUrl(
     options?.allowDataImageUrls !== false &&
     SAFE_DATA_IMAGE_RE.test(normalizedForScheme)
   ) {
-    return { safe: true, url: trimmed };
+    return { safe: true, url: cleaned };
   }
 
   return { safe: false, url: "" };

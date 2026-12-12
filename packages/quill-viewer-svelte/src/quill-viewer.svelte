@@ -38,6 +38,7 @@
   <ViewerBlocks
     blocks={ast.blocks}
     {components}
+    {allowedComponents}
     {allowedProps}
     {onUnknownComponent}
     {variables}

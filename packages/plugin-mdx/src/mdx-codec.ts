@@ -29,7 +29,7 @@ function parseJsxProps(
     unknown
   >;
   const propRe =
-    /([A-Za-z_][A-Za-z0-9_-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|\{([^{}]*)\}))?/g;
+    /([A-Za-z_][A-Za-z0-9_-]*)(?:\s*=\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|\{([^{}]*)\}))?/g;
   let match: RegExpExecArray | null = propRe.exec(rawProps);
   while (match !== null) {
     const key = match[1] ?? "";
@@ -38,9 +38,9 @@ function parseJsxProps(
     const expr = match[4];
     if (key.length > 0) {
       if (strDq !== undefined) {
-        raw[key] = strDq;
+        raw[key] = strDq.replace(/\\(["\\])/g, "$1");
       } else if (strSq !== undefined) {
-        raw[key] = strSq;
+        raw[key] = strSq.replace(/\\(['\\])/g, "$1");
       } else if (expr !== undefined) {
         const trimmed = expr.trim();
         if (trimmed === "true") raw[key] = true;
@@ -477,10 +477,11 @@ export function parseMdxToDocument(
   const maxBytes = config.maxBytes ?? DEFAULT_MDX_MAX_BYTES;
   const maxDepth = config.maxDepth ?? DEFAULT_MDX_MAX_DEPTH;
 
-  if (mdx.length > maxBytes) {
+  const mdxByteLength = new TextEncoder().encode(mdx).byteLength;
+  if (mdxByteLength > maxBytes) {
     throw new QuillError(
       QUILL_ERROR.documentLimit,
-      `MDX input length ${String(mdx.length)} exceeds maxBytes (${String(maxBytes)})`,
+      `MDX input length ${String(mdxByteLength)} bytes exceeds maxBytes (${String(maxBytes)})`,
       { limit: maxBytes },
     );
   }

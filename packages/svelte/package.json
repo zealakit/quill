@@ -1,6 +1,6 @@
 {
   "name": "@zealakit/quill-svelte",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "license": "MIT",
   "author": "nqhed - Huy Ed. Nguyen",
   "repository": {
@@ -58,7 +58,7 @@
     "prepack": "pnpm run build"
   },
   "peerDependencies": {
-    "@zealakit/quill": "^1.0.0-beta.1",
+    "@zealakit/quill": "^1.0.0-beta.2",
     "@zealakit/ui-engine": "1.0.0-beta.3",
     "svelte": "^5.20.0"
   },

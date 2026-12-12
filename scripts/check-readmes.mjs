@@ -198,7 +198,9 @@ function checkTranslatedGroup(
 function checkSingleLineSwitcher(file, text, targets) {
   const line = text
     .split("\n")
-    .find((candidate) => targets.every((target) => candidate.includes(`](${base}/${target}`)));
+    .find((candidate) =>
+      targets.every((target) => candidate.includes(`](${base}/${target}`)),
+    );
   if (!line) {
     fail(`${file}: language links must be on a single line`);
     return;

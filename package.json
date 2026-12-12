@@ -1,6 +1,6 @@
 {
   "name": "quill",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "private": true,
   "description": "Headless, opt-in plugin rich text editor for building fast, customizable document experiences.",
   "keywords": [
@@ -78,7 +78,8 @@
     "npm:publish:all": "pnpm check:local-engine && node --strip-types scripts/npm-publish.ts all",
     "readme:check": "node scripts/check-readmes.mjs",
     "release:check": "pnpm check:local-engine && pnpm check && pnpm pack:packages",
-    "monitor": "node --strip-types monitor/server.ts"
+    "monitor": "node --strip-types monitor/server.ts",
+    "npm:publish:viewers": "tsx scripts/npm-publish.ts viewers"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

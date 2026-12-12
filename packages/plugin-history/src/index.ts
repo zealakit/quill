@@ -21,7 +21,7 @@ export type HistoryConfig = {
   readonly depth?: number;
 };
 
-const VERSION = "1.0.0-beta.1";
+const VERSION = "1.0.0-beta.2";
 const DEFAULT_DEPTH = 100;
 
 export const HISTORY_COMMAND_UNDO = "history.undo";

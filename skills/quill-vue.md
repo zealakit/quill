@@ -16,7 +16,7 @@ pnpm add @zealakit/quill @zealakit/quill-vue \
   vue @zealakit/ui-engine
 ```
 
-Peer ranges: `@zealakit/quill` `^1.0.0-beta.1`, `@zealakit/ui-engine` `1.0.0-beta.1` (exact), `vue` `^3.5.0`.
+Peer ranges: `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.2` (exact), `vue` `^3.5.0`.
 
 ## Create and destroy the editor
 

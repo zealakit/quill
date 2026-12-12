@@ -266,6 +266,7 @@ export function parseArgs(
     "check",
     "core",
     "plugins",
+    "viewers",
     "all",
     ...ADAPTER_ORDER,
     ...packages.map((pkg) => pkg.dirName),
@@ -326,6 +327,9 @@ export function selectTargets(
   if (command === "core") return packages.filter((pkg) => pkg.kind === "core");
   if (command === "plugins") {
     return packages.filter((pkg) => pkg.kind === "plugin");
+  }
+  if (command === "viewers") {
+    return packages.filter((pkg) => pkg.kind === "viewer");
   }
   if (ADAPTER_ORDER.includes(command as AdapterId)) {
     return packages.filter((pkg) => pkg.dirName === command);
