@@ -189,6 +189,7 @@ async function ensureLanguageLoaded(
 export async function highlightCodeBlock(
   code: string,
   language: string,
+  theme: string = SHIKI_THEME,
 ): Promise<readonly (readonly ThemedToken[])[] | null> {
   const normalized = normalizeCodeLanguage(language);
   if (normalized === "" || code === "") {
@@ -205,9 +206,19 @@ export async function highlightCodeBlock(
   try {
     return highlighter.codeToTokens(code, {
       lang: normalized,
-      theme: SHIKI_THEME,
+      theme,
     }).tokens;
   } catch {
+    if (theme !== SHIKI_THEME) {
+      try {
+        return highlighter.codeToTokens(code, {
+          lang: normalized,
+          theme: SHIKI_THEME,
+        }).tokens;
+      } catch {
+        return null;
+      }
+    }
     return null;
   }
 }

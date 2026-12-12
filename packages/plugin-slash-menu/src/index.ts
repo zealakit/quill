@@ -50,7 +50,7 @@ export function buildSlashMenuDefinition(
 
   return {
     name: SLASH_MENU_PLUGIN_NAME,
-    version: "1.0.0-beta.1",
+    version: "1.0.0-beta.2",
     requires: ["paragraph"],
     mount: (viewCtx) =>
       mountSlashPalette(viewCtx, {

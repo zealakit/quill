@@ -1,66 +1,27 @@
 # @zealakit/quill-plugin-placeholder
 
-Empty-document placeholder decoration for `@zealakit/quill`. Sets two attributes on the mount
-root while the document is a single empty paragraph; your stylesheet renders the text.
+[English](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.en-US.md#zealakitquill-plugin-placeholder) · [Tiếng Việt](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.vi-VN.md#zealakitquill-plugin-placeholder) · [中文](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.zh-CN.md#zealakitquill-plugin-placeholder) · [Русский](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.ru-RU.md#zealakitquill-plugin-placeholder) · [Español](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.es-ES.md#zealakitquill-plugin-placeholder) · [日本語](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.ja-JP.md#zealakitquill-plugin-placeholder) · [ລາວ](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.lo-LA.md#zealakitquill-plugin-placeholder) · [Français](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.fr-FR.md#zealakitquill-plugin-placeholder) · [Deutsch](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.de-DE.md#zealakitquill-plugin-placeholder)
 
-Part of [Zealakit Quill](https://github.com/zealakit/quill/blob/main/README.md).
+Empty-document placeholder decoration for `@zealakit/quill` that sets `data-empty` and `data-placeholder` on the mount root.
 
 > **Note**
-> Quill is a headless rich text editor core with one package per plugin and React and Vanilla
-> adapters. It ships no styles and renders no styled markup, so you keep full control of the
-> visuals. Collaborative editing, comments, embeds, source editing, and a Word paste pipeline
-> are not implemented.
+> Quill is a headless rich text editor core with one package per plugin and React, Vue, Svelte, and Vanilla adapters. It ships no styles and renders no styled markup, so you keep full control of the visuals. Collaborative editing and comments are not implemented.
 >
-> Quill is not a replacement for a full rich text editor product. Use it when you need a
-> headless editing model with a small command surface, or when an existing editor is hard to
-> extend.
+> Quill is not a replacement for a full rich text editor product. Use it when you need a headless editing model with a small command surface, or when an existing editor is hard to extend.
 
 ## Install
 
 ```bash
-pnpm add @zealakit/quill @zealakit/quill-plugin-paragraph @zealakit/quill-plugin-placeholder
+pnpm add @zealakit/quill @zealakit/quill-plugin-placeholder
 ```
 
-Peers `@zealakit/quill` `^1.0.0-beta.1`. The empty state is defined as one `paragraph` block, so
-install the paragraph plugin.
+Use with `@zealakit/quill-plugin-paragraph`.
 
-## Usage
+---
 
-```ts
-import { createEditor } from "@zealakit/quill";
-import { paragraph } from "@zealakit/quill-plugin-paragraph";
-import { placeholder } from "@zealakit/quill-plugin-placeholder";
+### 👉 [Read full documentation](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.en-US.md#zealakitquill-plugin-placeholder)
 
-const editor = createEditor({
-  plugins: [paragraph(), placeholder({ placeholder: "Write something…" })],
-});
-
-editor.mount(document.querySelector("#editor") as HTMLElement);
-```
-
-```css
-[data-empty]::before {
-  content: attr(data-placeholder);
-  opacity: 0.5;
-}
-```
-
-## Options
-
-| Option | Type | Default | Description |
-| --- | --- | --- | --- |
-| `placeholder` | `string` | `"Start writing…"` | Text written to `data-placeholder`. |
-
-## Attributes
-
-| Attribute | Value | When |
-| --- | --- | --- |
-| `data-empty` | `"true"` | The document is one paragraph with no visible text. |
-| `data-placeholder` | the configured text | Same condition. |
-
-Both attributes are set on the mount element, not on a block, and are removed when the document
-becomes non-empty or the editor is destroyed. A heading, a second block, or an inline atom keeps
-the placeholder off.
+---
 
 ## License
 

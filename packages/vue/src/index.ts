@@ -17,6 +17,7 @@ export type {
 
 export { Quill } from "./components/quill.js";
 export { QuillContent } from "./components/quill-content.js";
+export { QuillComposer } from "./components/quill-composer.js";
 export { createVueNodeView } from "./node-view.js";
 export type {
   CreateVueNodeViewOptions,

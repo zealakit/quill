@@ -47,7 +47,7 @@ function run(script, root) {
 
 const manifest = (name, extra = {}) => ({
   name,
-  version: "1.0.0-beta.1",
+  version: "1.0.0-beta.2",
   private: false,
   type: "module",
   exports: { ".": { types: "./dist/index.d.ts", import: "./dist/index.js" } },
@@ -183,7 +183,7 @@ test("[domains] a plugin may not import an adapter", () => {
     "packages/plugin-link/package.json": manifest(
       "@zealakit/quill-plugin-link",
       {
-        peerDependencies: { "@zealakit/quill": "^1.0.0-beta.1" },
+        peerDependencies: { "@zealakit/quill": "^1.0.0-beta.2" },
         devDependencies: { "@zealakit/quill": "workspace:^" },
       },
     ),
@@ -223,14 +223,14 @@ test("[X36] check-isolation fails when another component is named", () => {
 test("[NQ7] check-engine-usage rejects an unknown engine subpath", () => {
   const bad = fixture({
     "packages/quill/package.json": manifest("@zealakit/quill", {
-      peerDependencies: { "@zealakit/ui-engine": "^1.0.0-beta.2" },
+      peerDependencies: { "@zealakit/ui-engine": "^1.0.0-beta.3" },
     }),
     "packages/quill/src/index.ts":
       'import { createDndSession } from "@zealakit/ui-engine/dnd";\nexport const x = createDndSession;\n',
   });
   const good = fixture({
     "packages/quill/package.json": manifest("@zealakit/quill", {
-      peerDependencies: { "@zealakit/ui-engine": "^1.0.0-beta.2" },
+      peerDependencies: { "@zealakit/ui-engine": "^1.0.0-beta.3" },
     }),
     "packages/quill/src/index.ts":
       'import { createLayer } from "@zealakit/ui-engine";\nexport const x = createLayer;\n',
@@ -247,7 +247,7 @@ test("[NQ7] check-engine-usage rejects an unknown engine subpath", () => {
 test("[X23] check-engine-usage requires the exact peer for /internal imports", () => {
   const bad = fixture({
     "packages/react/package.json": manifest("@zealakit/quill-react", {
-      peerDependencies: { "@zealakit/ui-engine": "^1.0.0-beta.2" },
+      peerDependencies: { "@zealakit/ui-engine": "^1.0.0-beta.3" },
     }),
     "packages/react/src/index.ts":
       'import { createRegion } from "@zealakit/ui-engine/internal";\nexport const x = createRegion;\n',
@@ -255,7 +255,7 @@ test("[X23] check-engine-usage requires the exact peer for /internal imports", (
   try {
     const result = run("check-engine-usage.mjs", bad);
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /expected "1\.0\.0-beta\.2"/);
+    assert.match(result.stderr, /expected "1\.0\.0-beta\.3"/);
   } finally {
     rmSync(bad, { recursive: true, force: true });
   }
@@ -268,7 +268,7 @@ test("[Q-B1] check-deps rejects runtime dependencies and a missing quill peer", 
     "packages/plugin-link/package.json": manifest(
       "@zealakit/quill-plugin-link",
       {
-        dependencies: { "@zealakit/quill": "^1.0.0-beta.1" },
+        dependencies: { "@zealakit/quill": "^1.0.0-beta.2" },
       },
     ),
     "packages/plugin-link/src/index.ts": "export {};\n",
@@ -279,7 +279,7 @@ test("[Q-B1] check-deps rejects runtime dependencies and a missing quill peer", 
     "packages/plugin-link/package.json": manifest(
       "@zealakit/quill-plugin-link",
       {
-        peerDependencies: { "@zealakit/quill": "^1.0.0-beta.1" },
+        peerDependencies: { "@zealakit/quill": "^1.0.0-beta.2" },
         devDependencies: { "@zealakit/quill": "workspace:^" },
       },
     ),
@@ -352,12 +352,12 @@ test("[Plan02] check-isolation allows approved headless cores in bridge plugins 
       "@zealakit/quill-plugin-datagrid",
       {
         peerDependencies: {
-          "@zealakit/quill": "^1.0.0-beta.1",
-          [datagridCore]: "^1.0.0-beta.1",
+          "@zealakit/quill": "^1.0.0-beta.2",
+          [datagridCore]: "^1.0.0-beta.2",
         },
         devDependencies: {
           "@zealakit/quill": "workspace:^",
-          [datagridCore]: "^1.0.0-beta.1",
+          [datagridCore]: "^1.0.0-beta.2",
         },
       },
     ),

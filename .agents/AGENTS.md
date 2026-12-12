@@ -36,8 +36,9 @@ into it — never duplicate instruction content outside `.agents/`.
 | Agent skills | `.agents/skills/*/SKILL.md` | — |
 | User-facing integration skills | `skills/quill-{react,vue,svelte,vanilla}.md` | — |
 | Guard scripts | `scripts/check-*.mjs` | — |
-| Grounded BRD & Spec | `docs/{brd,spec}.md` | — |
-| Specs (legacy pointers & embed note) | `specs/` | — |
+| Grounded BRD & Spec | `docs/specs/` (`brd`, `spec`, `embed-api-design`, 9 locales) | — |
+| Overview, Guide & Plugin Catalog | `docs/{overview,guide,plugins}/` (9 locales) | — |
+| Package Overviews | `docs/packages/{quill,react,vue,svelte,vanilla}/` (9 locales) | — |
 
 ## Commands
 
@@ -67,8 +68,8 @@ pnpm check              # all of the above, in order
 ## Hard boundaries
 
 - **`Q-B1`:** `@zealakit/quill` is **public** (`"private": false`) and a `peerDependency`
-  (`"^1.0.0-beta.1"`) of every plugin and adapter. `@zealakit/ui-engine` is a peer:
-  `"^1.0.0-beta.1"`, or the exact `"1.0.0-beta.1"` in a package that imports
+  (`"^1.0.0-beta.2"`) of every plugin and adapter. `@zealakit/ui-engine` is a peer:
+  `"^1.0.0-beta.2"`, or the exact `"1.0.0-beta.2"` in a package that imports
   `@zealakit/ui-engine/internal` (`X23`).
 - **`Q-B7`:** popovers, dialogs, menus, the selection bubble, image resize and table column
   resize build directly on `@zealakit/ui-engine`

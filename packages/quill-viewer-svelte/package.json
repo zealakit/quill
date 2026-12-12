@@ -1,0 +1,80 @@
+{
+  "name": "@zealakit/quill-viewer-svelte",
+  "version": "1.0.0-beta.2",
+  "license": "MIT",
+  "author": "nqhed - Huy Ed. Nguyen",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zealakit/quill.git",
+    "directory": "packages/quill-viewer-svelte"
+  },
+  "homepage": "https://github.com/zealakit/quill#readme",
+  "bugs": {
+    "url": "https://github.com/zealakit/quill/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": [
+    "**/*.svelte"
+  ],
+  "private": false,
+  "description": "Standalone, SSR-safe Svelte 5 viewer for Quill Markdown, safe MDX, and serialized Quill documents.",
+  "keywords": [
+    "quill",
+    "viewer",
+    "markdown",
+    "mdx",
+    "svelte",
+    "svelte5",
+    "ssr",
+    "shiki",
+    "zealakit"
+  ],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "svelte": "./dist/index.js",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "rm -rf dist && svelte-package -i src -o dist",
+    "typecheck": "svelte-check --tsconfig ./tsconfig.json && tsc -p tests/tsconfig.json --noEmit",
+    "test": "pnpm build && node --conditions=browser --import ./tests/setup.ts --test \"tests/**/*.test.ts\"",
+    "clean": "rm -rf dist",
+    "prepack": "pnpm run build"
+  },
+  "peerDependencies": {
+    "@zealakit/quill-viewer": "^1.0.0-beta.2",
+    "shiki": "^4.6.0",
+    "svelte": "^5.20.0"
+  },
+  "peerDependenciesMeta": {
+    "shiki": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@sveltejs/package": "^3.0.3",
+    "@zealakit/quill-viewer": "workspace:^",
+    "happy-dom": "^21.0.4",
+    "shiki": "^4.6.1",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.7.9"
+  }
+}

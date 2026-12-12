@@ -22,7 +22,7 @@ export type HorizontalLineConfig = {
   readonly enableInputRules?: boolean;
 };
 
-const VERSION = "1.0.0-beta.1";
+const VERSION = "1.0.0-beta.2";
 const DEFAULT_CONFIG: HorizontalLineConfig = { enableInputRules: true };
 
 /** Concatenates text nodes only; unlike `getBlockText`, an empty block is "". */

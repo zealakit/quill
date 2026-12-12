@@ -151,5 +151,5 @@ test("indent extends the schema, validates the range and sanitizes attributes", 
   assert.equal(attr?.validate?.(1.5), false);
   assert.deepEqual(definition.sanitize?.attrs?.["p"], ["data-indent", "style"]);
   assert.deepEqual(definition.sanitize?.styles, ["margin-left"]);
-  assert.equal(definition.version, "1.0.0-beta.1");
+  assert.equal(definition.version, "1.0.0-beta.2");
 });

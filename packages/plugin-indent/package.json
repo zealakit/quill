@@ -1,6 +1,6 @@
 {
   "name": "@zealakit/quill-plugin-indent",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "private": false,
   "description": "Block indentation through a schema extension.",
   "keywords": [
@@ -54,7 +54,7 @@
     "prepack": "pnpm run build"
   },
   "peerDependencies": {
-    "@zealakit/quill": "^1.0.0-beta.1"
+    "@zealakit/quill": "^1.0.0-beta.2"
   },
   "devDependencies": {
     "@zealakit/quill": "workspace:^"

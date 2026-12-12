@@ -1,0 +1,73 @@
+{
+  "name": "@zealakit/quill-viewer",
+  "version": "1.0.0-beta.2",
+  "license": "MIT",
+  "author": "nqhed - Huy Ed. Nguyen",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zealakit/quill.git",
+    "directory": "packages/quill-viewer"
+  },
+  "homepage": "https://github.com/zealakit/quill#readme",
+  "bugs": {
+    "url": "https://github.com/zealakit/quill/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": [
+    "./dist/styles.css"
+  ],
+  "private": false,
+  "description": "Standalone, framework-agnostic parser and Vanilla DOM viewer for Quill Markdown, safe MDX, and serialized Quill documents.",
+  "keywords": [
+    "quill",
+    "viewer",
+    "markdown",
+    "mdx",
+    "vanilla",
+    "ssr",
+    "shiki",
+    "zealakit"
+  ],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json && cp src/styles.css dist/styles.css",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tests/tsconfig.json --noEmit",
+    "test": "pnpm build && node --import ./tests/setup.ts --test \"tests/**/*.test.ts\"",
+    "clean": "rm -rf dist",
+    "prepack": "pnpm run build"
+  },
+  "peerDependencies": {
+    "shiki": "^4.6.0"
+  },
+  "peerDependenciesMeta": {
+    "shiki": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "happy-dom": "^21.0.4",
+    "shiki": "^4.6.1"
+  }
+}

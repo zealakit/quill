@@ -18,7 +18,7 @@ export type BlockQuoteConfig = {
   readonly enableInputRules?: boolean;
 };
 
-const VERSION = "1.0.0-beta.1";
+const VERSION = "1.0.0-beta.2";
 
 const DEFAULT_CONFIG: BlockQuoteConfig = { enableInputRules: true };
 

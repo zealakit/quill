@@ -52,6 +52,7 @@ export type MountEditor = {
   readonly commands: CommandBus;
   getState(): EditorState;
   dispatch(transaction: Transaction): boolean;
+  batch?<T>(fn: () => T): T;
   subscribe(
     listener: (state: EditorState, previous: EditorState) => void,
   ): () => void;
@@ -816,9 +817,12 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
       if (match === null || match.index !== 0 || match[0] !== before) {
         continue;
       }
-      if (editor.commands.run(rule.command, rule.args?.(match))) {
-        deleteInputRuleMatch(blockId, caret, before);
-      }
+      const runBatch = editor.batch ?? (<T>(fn: () => T): T => fn());
+      runBatch(() => {
+        if (editor.commands.run(rule.command, rule.args?.(match))) {
+          deleteInputRuleMatch(blockId, caret, before);
+        }
+      });
       return;
     }
   };
@@ -1268,20 +1272,6 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
         .build(),
     );
     if (!applied) {
-      const blank = registry.schema.defaultBlock(blockNextId);
-      const blankId = blank.id ?? blockNextId();
-      editor.dispatch(
-        createTransaction()
-          .replaceDoc(
-            createNode("doc", {
-              id: state.doc.id ?? blockNextId(),
-              content: [blank],
-            }),
-          )
-          .setSelection(caretAt({ blockId: blankId, offset: 0 }))
-          .setMeta({ origin: "input" })
-          .build(),
-      );
       return;
     }
     const nextState = editor.getState();

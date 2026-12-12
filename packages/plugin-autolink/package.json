@@ -1,6 +1,6 @@
 {
   "name": "@zealakit/quill-plugin-autolink",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "private": false,
   "description": "Turns typed or pasted URLs into safe links.",
   "keywords": [
@@ -54,8 +54,8 @@
     "prepack": "pnpm run build"
   },
   "peerDependencies": {
-    "@zealakit/quill": "^1.0.0-beta.1",
-    "@zealakit/quill-plugin-link": "^1.0.0-beta.1"
+    "@zealakit/quill": "^1.0.0-beta.2",
+    "@zealakit/quill-plugin-link": "^1.0.0-beta.2"
   },
   "devDependencies": {
     "@zealakit/quill": "workspace:^",

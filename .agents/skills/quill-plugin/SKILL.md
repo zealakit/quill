@@ -16,16 +16,16 @@ internals and never imports an adapter.
 ```json
 {
   "name": "@zealakit/quill-plugin-<name>",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "private": false,
   "sideEffects": false,
   "dependencies": {},
-  "peerDependencies": { "@zealakit/quill": "^1.0.0-beta.1" },
+  "peerDependencies": { "@zealakit/quill": "^1.0.0-beta.2" },
   "devDependencies": { "@zealakit/quill": "workspace:^" }
 }
 ```
 
-Add `"@zealakit/ui-engine": "^1.0.0-beta.1"` to peers only when the plugin imports the engine;
+Add `"@zealakit/ui-engine": "^1.0.0-beta.2"` to peers only when the plugin imports the engine;
 never list it in `dependencies`. The public export is a factory with `.configure` and `.extend`.
 
 ## Contract

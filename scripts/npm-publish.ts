@@ -45,7 +45,7 @@ type PackageJson = {
 
 export type PublicPackage = {
   readonly id: string;
-  readonly kind: "core" | "plugin" | "adapter";
+  readonly kind: "core" | "viewer" | "plugin" | "adapter";
   readonly dirName: string;
   readonly packageDir: string;
   readonly expectedName: string;
@@ -129,9 +129,11 @@ export function discoverPublicPackages(
     const kind: PublicPackage["kind"] =
       dirName === "quill"
         ? "core"
-        : dirName.startsWith("plugin-")
-          ? "plugin"
-          : "adapter";
+        : dirName === "quill-viewer" || dirName.startsWith("quill-viewer-")
+          ? "viewer"
+          : dirName.startsWith("plugin-")
+            ? "plugin"
+            : "adapter";
     const id = dirName === "quill" ? "core" : dirName;
     byDir.set(dirName, {
       id,
@@ -149,6 +151,21 @@ export function discoverPublicPackages(
     fail("packages/quill not found among publishable packages.");
   }
   ordered.push(core);
+
+  const viewer = byDir.get("quill-viewer");
+  if (viewer) {
+    ordered.push(viewer);
+  }
+  for (const viewerAdapterId of [
+    "quill-viewer-react",
+    "quill-viewer-vue",
+    "quill-viewer-svelte",
+  ]) {
+    const viewerAdapter = byDir.get(viewerAdapterId);
+    if (viewerAdapter) {
+      ordered.push(viewerAdapter);
+    }
+  }
 
   // Topologically order plugins so peer-depended plugins (e.g. plugin-link, plugin-list)
   // publish before dependents (plugin-autolink, plugin-task-list).
@@ -249,6 +266,7 @@ export function parseArgs(
     "check",
     "core",
     "plugins",
+    "viewers",
     "all",
     ...ADAPTER_ORDER,
     ...packages.map((pkg) => pkg.dirName),
@@ -309,6 +327,9 @@ export function selectTargets(
   if (command === "core") return packages.filter((pkg) => pkg.kind === "core");
   if (command === "plugins") {
     return packages.filter((pkg) => pkg.kind === "plugin");
+  }
+  if (command === "viewers") {
+    return packages.filter((pkg) => pkg.kind === "viewer");
   }
   if (ADAPTER_ORDER.includes(command as AdapterId)) {
     return packages.filter((pkg) => pkg.dirName === command);

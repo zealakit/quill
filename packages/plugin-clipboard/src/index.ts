@@ -35,8 +35,17 @@ export { CLIPBOARD_JSON_FORMAT } from "@zealakit/quill";
 export type ClipboardConfig = {
   /** HTML larger than this is refused and pasted as plain text. Default 10 MB. */
   readonly maxHtmlBytes?: number;
+  /** Maximum plain-text characters accepted per paste (truncates excess). */
+  readonly maxTextChars?: number;
+  /** Force all pastes to plain text (e.g. compact chat composer mode). */
+  readonly plainTextOnly?: boolean;
   /** Registers `Mod-Shift-v` → `clipboard.pastePlain`. Default `true`. */
   readonly enablePlainPasteKeymap?: boolean;
+  /** Optional handler for pasted files (`DataTransfer.files`). Return `true` if handled. */
+  readonly onPasteFiles?: (
+    files: readonly File[],
+    context: { readonly readOnly: boolean },
+  ) => boolean | void;
   /** Receives an oversize-HTML report, so the host can surface it. */
   readonly onError?: (error: unknown) => void;
 };
@@ -49,7 +58,7 @@ export const CLIPBOARD_COMMAND_COPY = "clipboard.copy";
 export const CLIPBOARD_COMMAND_CUT = "clipboard.cut";
 export const CLIPBOARD_COMMAND_PASTE = "clipboard.paste";
 
-const VERSION = "1.0.0-beta.1";
+const VERSION = "1.0.0-beta.2";
 
 /** Why a paste fell back to plain text. */
 export type TextPasteReason = "plain" | "no-usable-html" | "oversized-html";
@@ -878,13 +887,39 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
       return;
     }
     const payload = context.view.readClipboard(event.clipboardData);
-    const decision = decidePaste(payload, {
+    if (payload.files.length > 0 && config.onPasteFiles) {
+      const handled = config.onPasteFiles(payload.files, {
+        readOnly: context.getState().readOnly,
+      });
+      if (handled === true) {
+        event.preventDefault();
+        return;
+      }
+    }
+    let decision = decidePaste(payload, {
       schemaFingerprint: context.schema.fingerprint,
       maxHtmlBytes,
-      plain,
+      plain: plain || config.plainTextOnly === true,
     });
     if (decision.kind === "none") {
       return;
+    }
+    if (
+      config.maxTextChars !== undefined &&
+      decision.kind === "text" &&
+      decision.text.length > config.maxTextChars
+    ) {
+      decision = {
+        ...decision,
+        text: decision.text.slice(0, config.maxTextChars),
+      };
+      config.onError?.(
+        new QuillError(
+          QUILL_ERROR.documentLimit,
+          `Pasted text truncated to ${String(config.maxTextChars)} characters`,
+          { limit: config.maxTextChars },
+        ),
+      );
     }
     if (decision.kind === "text" && decision.reason === "oversized-html") {
       config.onError?.(
@@ -918,11 +953,19 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
             (args as { readonly immediate?: unknown }).immediate === true;
           if (immediate && activeView !== null) {
             if (lastCopiedPayload !== null) {
-              const decision = decidePaste(lastCopiedPayload, {
-                schemaFingerprint: context.schema.fingerprint,
-                maxHtmlBytes,
-                plain: true,
-              });
+              const clampedText =
+                config.maxTextChars !== undefined &&
+                lastCopiedPayload.text.length > config.maxTextChars
+                  ? lastCopiedPayload.text.slice(0, config.maxTextChars)
+                  : lastCopiedPayload.text;
+              const decision = decidePaste(
+                { ...lastCopiedPayload, text: clampedText },
+                {
+                  schemaFingerprint: context.schema.fingerprint,
+                  maxHtmlBytes,
+                  plain: true,
+                },
+              );
               return applyDecision(activeView, decision);
             }
             const nav = (globalThis as { readonly navigator?: Navigator })
@@ -932,9 +975,26 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
               void nav.clipboard
                 .readText()
                 .then((text) => {
-                  if (text === "") return;
+                  if (
+                    text === "" ||
+                    activeView !== targetView ||
+                    targetView.getState().readOnly
+                  ) {
+                    return;
+                  }
+                  const clampedText =
+                    config.maxTextChars !== undefined &&
+                    text.length > config.maxTextChars
+                      ? text.slice(0, config.maxTextChars)
+                      : text;
                   const decision = decidePaste(
-                    { html: "", text, uriList: "", json: "", files: [] },
+                    {
+                      html: "",
+                      text: clampedText,
+                      uriList: "",
+                      json: "",
+                      files: [],
+                    },
                     {
                       schemaFingerprint: context.schema.fingerprint,
                       maxHtmlBytes,
@@ -1053,12 +1113,21 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
           if (context.state.readOnly || activeView === null) {
             return false;
           }
+          const forcePlain = config.plainTextOnly === true;
           if (lastCopiedPayload !== null) {
-            const decision = decidePaste(lastCopiedPayload, {
-              schemaFingerprint: context.schema.fingerprint,
-              maxHtmlBytes,
-              plain: false,
-            });
+            const clampedText =
+              config.maxTextChars !== undefined &&
+              lastCopiedPayload.text.length > config.maxTextChars
+                ? lastCopiedPayload.text.slice(0, config.maxTextChars)
+                : lastCopiedPayload.text;
+            const decision = decidePaste(
+              { ...lastCopiedPayload, text: clampedText },
+              {
+                schemaFingerprint: context.schema.fingerprint,
+                maxHtmlBytes,
+                plain: forcePlain,
+              },
+            );
             return applyDecision(activeView, decision);
           }
           const nav = (globalThis as { readonly navigator?: Navigator })
@@ -1068,13 +1137,30 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
             void nav.clipboard
               .readText()
               .then((text) => {
-                if (text === "") return;
+                if (
+                  text === "" ||
+                  activeView !== targetView ||
+                  targetView.getState().readOnly
+                ) {
+                  return;
+                }
+                const clampedText =
+                  config.maxTextChars !== undefined &&
+                  text.length > config.maxTextChars
+                    ? text.slice(0, config.maxTextChars)
+                    : text;
                 const decision = decidePaste(
-                  { html: "", text, uriList: "", json: "", files: [] },
+                  {
+                    html: "",
+                    text: clampedText,
+                    uriList: "",
+                    json: "",
+                    files: [],
+                  },
                   {
                     schemaFingerprint: context.schema.fingerprint,
                     maxHtmlBytes,
-                    plain: false,
+                    plain: forcePlain,
                   },
                 );
                 applyDecision(targetView, decision);

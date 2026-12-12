@@ -8,8 +8,12 @@ import {
 
 test("discoverPublicPackages orders core -> topologically sorted plugins -> adapters", () => {
   const packages = discoverPublicPackages();
-  assert.equal(packages.length, 29);
+  assert.equal(packages.length, 35);
   assert.equal(packages[0]?.expectedName, "@zealakit/quill");
+  assert.equal(packages[1]?.expectedName, "@zealakit/quill-viewer");
+  assert.equal(packages[2]?.expectedName, "@zealakit/quill-viewer-react");
+  assert.equal(packages[3]?.expectedName, "@zealakit/quill-viewer-vue");
+  assert.equal(packages[4]?.expectedName, "@zealakit/quill-viewer-svelte");
 
   const names = packages.map((pkg) => pkg.expectedName);
   assert.ok(
@@ -65,8 +69,12 @@ test("parseArgs handles pnpm '--' separator, flags, and rejects invalid combinat
 test("selectTargets resolves groups and single plugin directory names", () => {
   const packages = discoverPublicPackages();
   assert.equal(selectTargets("core", packages).length, 1);
-  assert.equal(selectTargets("plugins", packages).length, 24);
+  assert.equal(selectTargets("plugins", packages).length, 26);
   assert.equal(selectTargets("react", packages).length, 1);
   assert.equal(selectTargets("plugin-datagrid", packages).length, 1);
-  assert.equal(selectTargets("all", packages).length, 29);
+  assert.equal(selectTargets("all", packages).length, 35);
+  assert.equal(selectTargets("quill-viewer", packages).length, 1);
+  assert.equal(selectTargets("quill-viewer-react", packages).length, 1);
+  assert.equal(selectTargets("quill-viewer-vue", packages).length, 1);
+  assert.equal(selectTargets("quill-viewer-svelte", packages).length, 1);
 });

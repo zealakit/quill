@@ -1,74 +1,23 @@
 # Zealakit Quill
 
-[English](https://github.com/zealakit/quill/blob/main/README.md) | [Tiếng Việt](https://github.com/zealakit/quill/blob/main/README_VI.md) | [中文](https://github.com/zealakit/quill/blob/main/README_CN.md)
-
 ![Zealakit Quill cover](https://github.com/zealakit/quill/blob/main/assets/images/quill-cover.jpg?raw=true)
 
-A headless, accessible rich text editor for TypeScript, React, Vue 3, Svelte 5, and vanilla JavaScript. Quill
-owns the document model, commands, plugins, and editing surface; you own every pixel of the
-styling.
+[English](https://github.com/zealakit/quill/blob/main/docs/overview/overview.en-US.md) · [Tiếng Việt](https://github.com/zealakit/quill/blob/main/docs/overview/overview.vi-VN.md) · [中文](https://github.com/zealakit/quill/blob/main/docs/overview/overview.zh-CN.md) · [Русский](https://github.com/zealakit/quill/blob/main/docs/overview/overview.ru-RU.md) · [Español](https://github.com/zealakit/quill/blob/main/docs/overview/overview.es-ES.md) · [日本語](https://github.com/zealakit/quill/blob/main/docs/overview/overview.ja-JP.md) · [ລາວ](https://github.com/zealakit/quill/blob/main/docs/overview/overview.lo-LA.md) · [Français](https://github.com/zealakit/quill/blob/main/docs/overview/overview.fr-FR.md) · [Deutsch](https://github.com/zealakit/quill/blob/main/docs/overview/overview.de-DE.md)
 
-- `@zealakit/quill` — the framework-agnostic core: immutable document, schema, transactions,
-  command bus, HTML/JSON conversion, HTML source validation (`validateHtmlSource`,
-  `applyHtmlSource`), sanitizer, history, `ResourceStoreManager`, and the view that `mount()`
-  attaches.
-- `@zealakit/quill-plugin-*` — 24 opt-in packages, one per behavior: text styles, headings,
-  lists, links, images, video, audio, PDF import/export, Data Grids, merge fields, clipboard,
-  placeholders, and more.
-- `@zealakit/quill-react` — hooks, `createReactNodeView`, and Base Components (`Quill`,
-  `QuillContent`, `QuillToolbar`, `QuillPluginToolbar`, `QuillBubble`, `QuillPopover`,
-  `QuillDialog`, `QuillMenu`) for React 18/19 and Next.js SSR.
-- `@zealakit/quill-vue` — composables, `createVueNodeView`, and Base Components for Vue 3.
-- `@zealakit/quill-svelte` — rune readers and Base Components for Svelte 5.
-- `@zealakit/quill-vanilla` — `attachQuill*` helpers for imperative pages.
+A headless, accessible rich text editor for TypeScript, React, Vue 3, Svelte 5, and vanilla JavaScript. Quill owns the document model, commands, plugins, and editing surface; you own every pixel of the styling.
 
-Quill follows a strict **headless, opt-in plugin architecture**: it ships no styles, no bundled
-presets, and no monolithic editor chrome. You explicitly pick and compose only the plugin
-packages your app needs in `createEditor({ plugins: [...] })`, and every package declares
-`sideEffects: false` (`["**/*.svelte"]` in Svelte) for clean tree-shaking.
+Status: **`1.0.0-beta.2` — beta pre-release; APIs may change until `1.0.0`.**
 
-> **Note** — **Developer Guide:** See
-> [docs/guide.md](https://github.com/zealakit/quill/blob/main/docs/guide.md) for framework
-> quickstarts (React, Next.js SSR, Vue, Svelte, Vanilla), custom plugins & NodeViews, media
-> layouts, PDF import/export, `ResourceStoreManager` (AWS/Azure/VPS), HTML Source Mode, and
-> adapter conformance testing.
+> **Note**
+> Quill is a headless rich text editor core with one package per plugin and React, Vue, Svelte, and Vanilla adapters. It ships no styles and renders no styled markup, so you keep full control of the visuals. Collaborative editing and comments are not implemented.
+>
+> Quill is not a replacement for a full rich text editor product. Use it when you need a headless editing model with a small command surface, or when an existing editor is hard to extend.
 
-## Packages
+## Highlights
 
-| Unit | Runtime / Framework | Documentation |
-| --- | --- | --- |
-| `@zealakit/quill` | TypeScript, headless core | [README](https://github.com/zealakit/quill/blob/main/packages/quill/README.md) |
-| `@zealakit/quill-plugin-paragraph` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-paragraph/README.md) |
-| `@zealakit/quill-plugin-basic-styles` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-basic-styles/README.md) |
-| `@zealakit/quill-plugin-heading` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-heading/README.md) |
-| `@zealakit/quill-plugin-block-quote` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-block-quote/README.md) |
-| `@zealakit/quill-plugin-code-block` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-code-block/README.md) |
-| `@zealakit/quill-plugin-horizontal-line` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-horizontal-line/README.md) |
-| `@zealakit/quill-plugin-list` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-list/README.md) |
-| `@zealakit/quill-plugin-link` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-link/README.md) |
-| `@zealakit/quill-plugin-autolink` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-autolink/README.md) |
-| `@zealakit/quill-plugin-alignment` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-alignment/README.md) |
-| `@zealakit/quill-plugin-indent` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-indent/README.md) |
-| `@zealakit/quill-plugin-font` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-font/README.md) |
-| `@zealakit/quill-plugin-remove-format` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-remove-format/README.md) |
-| `@zealakit/quill-plugin-history` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-history/README.md) |
-| `@zealakit/quill-plugin-clipboard` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-clipboard/README.md) |
-| `@zealakit/quill-plugin-placeholder` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-placeholder/README.md) |
-| `@zealakit/quill-plugin-datagrid` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-datagrid/README.md) |
-| `@zealakit/quill-plugin-merge-field` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-merge-field/README.md) |
-| `@zealakit/quill-plugin-task-list` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-task-list/README.md) |
-| `@zealakit/quill-plugin-slash-menu` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-slash-menu/README.md) |
-| `@zealakit/quill-plugin-pdf` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-pdf/README.md) |
-| `@zealakit/quill-plugin-image` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-image/README.md) |
-| `@zealakit/quill-plugin-video` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-video/README.md) |
-| `@zealakit/quill-plugin-audio` | Core plugin | [README](https://github.com/zealakit/quill/blob/main/packages/plugin-audio/README.md) |
-| `@zealakit/quill-react` | React 18 / 19 | [README](https://github.com/zealakit/quill/blob/main/packages/react/README.md) |
-| `@zealakit/quill-vue` | Vue 3.5+ | [README](https://github.com/zealakit/quill/blob/main/packages/vue/README.md) |
-| `@zealakit/quill-svelte` | Svelte 5 | [README](https://github.com/zealakit/quill/blob/main/packages/svelte/README.md) |
-| `@zealakit/quill-vanilla` | Vanilla JavaScript | [README](https://github.com/zealakit/quill/blob/main/packages/vanilla/README.md) |
-
-Every package installs independently. Plugins peer `@zealakit/quill`; adapters peer the core
-and `@zealakit/ui-engine`.
+- **Headless document & command core**: Immutable document model, schema, atomic transactions, cached command bus, HTML upcast/downcast, and sanitizer.
+- **Modular plugin architecture**: 26 focused plugin packages (`@zealakit/quill-plugin-*`) so you only bundle the capabilities you need.
+- **Framework adapters**: First-class headless bindings for React, Vue 3, Svelte 5, and plain JavaScript/TypeScript built on `@zealakit/ui-engine`.
 
 ## Installation
 
@@ -76,50 +25,37 @@ and `@zealakit/ui-engine`.
 # Core with the smallest useful plugin set
 pnpm add @zealakit/quill @zealakit/quill-plugin-paragraph @zealakit/quill-plugin-basic-styles @zealakit/quill-plugin-history
 
-# React adapter
+# Framework adapters & viewer
 pnpm add @zealakit/quill-react react react-dom
-
-# Vue 3 adapter
 pnpm add @zealakit/quill-vue vue
-
-# Svelte 5 adapter
 pnpm add @zealakit/quill-svelte svelte
-
-# Vanilla adapter
 pnpm add @zealakit/quill-vanilla
+pnpm add @zealakit/quill-viewer
+pnpm add @zealakit/quill-viewer-react @zealakit/quill-viewer react
+pnpm add @zealakit/quill-viewer-vue @zealakit/quill-viewer vue
+pnpm add @zealakit/quill-viewer-svelte @zealakit/quill-viewer svelte
 ```
 
-## Examples
+## Packages & Guides
 
-The repository ships runnable examples: [Vanilla](https://github.com/zealakit/quill/tree/main/examples/vanilla),
-[React](https://github.com/zealakit/quill/tree/main/examples/react),
-[Vue](https://github.com/zealakit/quill/tree/main/examples/vue),
-[Svelte](https://github.com/zealakit/quill/tree/main/examples/svelte),
-[Next.js](https://github.com/zealakit/quill/tree/main/examples/nextjs),
-[Markdown](https://github.com/zealakit/quill/tree/main/examples/markdown), and
-[OneNote Workspace](https://github.com/zealakit/quill/tree/main/examples/onenote).
+- [`@zealakit/quill`](https://github.com/zealakit/quill/blob/main/docs/packages/quill/overview.en-US.md) — Headless rich text editor core for TypeScript.
+- [`@zealakit/quill-react`](https://github.com/zealakit/quill/blob/main/docs/packages/react/overview.en-US.md) — Headless rich text editor components and hooks for React.
+- [`@zealakit/quill-vue`](https://github.com/zealakit/quill/blob/main/docs/packages/vue/overview.en-US.md) — Headless Base Components and composables for Vue 3.
+- [`@zealakit/quill-svelte`](https://github.com/zealakit/quill/blob/main/docs/packages/svelte/overview.en-US.md) — Headless Base Components and Svelte 5 rune helpers.
+- [`@zealakit/quill-vanilla`](https://github.com/zealakit/quill/blob/main/docs/packages/vanilla/overview.en-US.md) — Imperative attachment helpers for plain JavaScript and TypeScript.
+- [`@zealakit/quill-viewer`](https://github.com/zealakit/quill/blob/main/packages/quill-viewer/README.md) — Framework-agnostic parser, metadata/TOC extractor, and Vanilla DOM viewer for Markdown, safe MDX, and serialized Quill documents.
+- [`@zealakit/quill-viewer-react`](https://github.com/zealakit/quill/blob/main/packages/quill-viewer-react/README.md) — SSR-safe React viewer adapter for `@zealakit/quill-viewer`.
+- [`@zealakit/quill-viewer-vue`](https://github.com/zealakit/quill/blob/main/packages/quill-viewer-vue/README.md) — SSR-safe Vue 3 viewer adapter for `@zealakit/quill-viewer`.
+- [`@zealakit/quill-viewer-svelte`](https://github.com/zealakit/quill/blob/main/packages/quill-viewer-svelte/README.md) — SSR-safe Svelte 5 viewer adapter for `@zealakit/quill-viewer`.
+- [Plugin Catalog (26 Plugins)](https://github.com/zealakit/quill/blob/main/docs/plugins/plugins.en-US.md) — Complete reference for all `@zealakit/quill-plugin-*` packages.
+- [Developer Guide](https://github.com/zealakit/quill/blob/main/docs/guide/guide.en-US.md) — Architecture, plugin authoring, and customization guide.
+- [Technical Specs](https://github.com/zealakit/quill/blob/main/docs/specs/) ([BRD](https://github.com/zealakit/quill/blob/main/docs/specs/brd/brd.en-US.md), [SPEC](https://github.com/zealakit/quill/blob/main/docs/specs/spec/spec.en-US.md), [Embed API Design](https://github.com/zealakit/quill/blob/main/docs/specs/embed-api-design/embed-api-design.en-US.md))
 
-```bash
-pnpm install --offline
-pnpm dev:vanilla
-pnpm dev:react
-pnpm dev:vue
-pnpm dev:svelte
-pnpm dev:nextjs
-pnpm dev:markdown
-pnpm dev:onenote
-```
+---
 
-Quill supports dual-mode contextual UI (`popupMode: "bubble" | "contextmenu"` via `createEditor` and `triggerMode` on `QuillBubble` / `attachQuillBubble`), interactive image resize & editing, table column resize, `/` slash commands, interactive task lists, and engine-backed modal backgrounds.
+### 👉 [Read full documentation](https://github.com/zealakit/quill/blob/main/docs/overview/overview.en-US.md)
 
-All examples build with `pnpm --filter "./examples/**" build`.
-
-## Agent Skills
-
-- [Quill for React](https://github.com/zealakit/quill/blob/main/skills/quill-react.md)
-- [Quill for Vue](https://github.com/zealakit/quill/blob/main/skills/quill-vue.md)
-- [Quill for Svelte](https://github.com/zealakit/quill/blob/main/skills/quill-svelte.md)
-- [Quill for Vanilla JavaScript](https://github.com/zealakit/quill/blob/main/skills/quill-vanilla.md)
+---
 
 ## License
 

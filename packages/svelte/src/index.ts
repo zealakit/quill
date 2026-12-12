@@ -18,6 +18,7 @@ export type {
 
 export { default as Quill } from "./components/quill.svelte";
 export { default as QuillContent } from "./components/quill-content.svelte";
+export { default as QuillComposer } from "./components/quill-composer.svelte";
 export { createSvelteNodeView } from "./node-view.svelte.js";
 export type {
   CreateSvelteNodeViewOptions,

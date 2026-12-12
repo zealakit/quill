@@ -16,7 +16,7 @@ pnpm add @zealakit/quill @zealakit/quill-svelte \
   svelte @zealakit/ui-engine
 ```
 
-Peer ranges: `@zealakit/quill` `^1.0.0-beta.1`, `@zealakit/ui-engine` `1.0.0-beta.1` (exact), `svelte` `^5.20.0`.
+Peer ranges: `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.2` (exact), `svelte` `^5.20.0`.
 
 ## Create and destroy the editor
 

@@ -27,47 +27,33 @@ them when porting. Rules later reference the keys, not the literal values.
 | Project name | `Zealakit Quill` | Root H1, cover alt text |
 | Org / repo | `zealakit/quill` | Absolute links |
 | Absolute base | `https://github.com/zealakit/quill/blob/main` | Every cross-link |
-| Cover image | none (the MVP ships no artwork) | Root + unit READMEs |
+| Cover image | `https://github.com/zealakit/quill/blob/main/assets/images/quill-cover.jpg?raw=true` | Root `README.md` + `docs/overview/*` |
 | License line | `MIT © Zealakit` | Last section |
-| Languages | EN `README.md` only | Switcher (omitted), parity |
-| Units | root + `packages/quill` + `packages/plugin-*` + `packages/{react,vanilla}` | File set, checker |
-| Layouts | `packages/quill` → kernel; plugins → kernel; react/vanilla → adapter | Section 3 |
+| Languages | `en-US`, `vi-VN`, `zh-CN`, `ru-RU`, `es-ES`, `ja-JP`, `lo-LA`, `fr-FR`, `de-DE` | Switcher, parity |
+| Units | root (`README.md` symlink → `README.md`) + `docs/overview/overview.<locale>.md` + `docs/guide/guide.<locale>.md` + `docs/specs/{brd,spec,embed-api-design}/*.<locale>.md` + `docs/packages/{quill,react,vue,svelte,vanilla}/overview.<locale>.md` + `docs/plugins/plugins.<locale>.md` + real npm `packages/*/README.md` cards | File set, checker |
+| Layouts | `packages/quill` → kernel; plugins → catalog + npm card; adapters → adapter | Section 3 |
 | Package READMEs excluded | `packages/conformance` (private), `examples/` | File structure |
-| Internal agent skills | `.agents/skills/*/SKILL.md` | Never linked from user-facing READMEs |
-| User-facing integration skills | `skills/quill-{react,vanilla}.md` | Root `## Agent Skills` + package `## Agent Skill` links |
+| Internal agent files | `.agents/skills/*/SKILL.md` | Never linked from user-facing docs |
+| User-facing integration skills | `skills/quill-{react,vue,svelte,vanilla}.md` | Root `## Agent Skills` links |
 | Checker | `pnpm readme:check` | Pre-flight checklist |
 | Architecture skill | `.agents/skills/quill-core/SKILL.md` | Optional pre-read |
 
-Canonical `> **Note**` for every README:
+Canonical `> **Note**` for every overview/card:
 
 > **Note**
-> Quill is a headless rich text editor core with one package per plugin and React and Vanilla
-> adapters. It ships no styles and renders no styled markup, so you keep full control of the
-> visuals. Collaborative editing, comments, embeds, source editing, and a Word paste pipeline
-> are not implemented.
+> Quill is a headless rich text editor core with one package per plugin and React, Vue, Svelte, and Vanilla adapters. It ships no styles and renders no styled markup, so you keep full control of the visuals. Collaborative editing and comments are not implemented.
 >
-> Quill is not a replacement for a full rich text editor product. Use it when you need a
-> headless editing model with a small command surface, or when an existing editor is hard to
-> extend.
-
-The MVP is English-only: keep `README.md` in every unit and omit the language switcher and
-translation-parity rules until a translation is added. When one is added, restore the switcher
-and extend `scripts/check-readmes.mjs` to the new file list.
+> Quill is not a replacement for a full rich text editor product. Use it when you need a headless editing model with a small command surface, or when an existing editor is hard to extend.
 
 ## 1. File structure
 
-- Root README plus one README per published unit (package/workspace/crate), in every configured
-  language: `README.md` (source language) + `README_<LANG>.md`.
-- Private, non-product trees (`examples/`, `tools/`, `monitor/`) do not get READMEs unless the
-  host repo treats them as products.
-- Headings stay in the source language in all translations so anchors match. Prose, table
-  cells, and code comments follow the target language.
-- No separate `docs/` app unless the host repo already has one. Design rationale belongs in the
-  owning unit README; process guidance belongs in agent skills or `CONTRIBUTING`.
-- Translations must match the source README exactly for heading text and order, code block
-  contents, and table shape (column count and order). Only prose differs.
-- If the repo ships a README checker, it is the source of truth. Read it before changing
-  structure; update it when the profile changes.
+- Root `README.md` is a relative git short overview at root `README.md` (short overview, cover image `?raw=true`, status, `> **Note**`, quick install, and 1-language-per-line links to `docs/overview/`, `docs/guide/`, `docs/plugins/`, `docs/specs/`, and `docs/packages/`).
+- All 9 locales (`en-US`, `vi-VN`, `zh-CN`, `ru-RU`, `es-ES`, `ja-JP`, `lo-LA`, `fr-FR`, `de-DE`) live in `docs/overview/overview.<locale>.md`, `docs/guide/guide.<locale>.md`, `docs/plugins/plugins.<locale>.md`, `docs/specs/<spec>/<spec>.<locale>.md`, and `docs/packages/<pkg>/overview.<locale>.md`.
+- Every `packages/<pkg>/README.md` (for `quill`, `react`, `vue`, `svelte`, `vanilla`, and all 26 `plugin-*` packages) is a real (non-symlink) concise English npm card linking to its 9-locale docs on GitHub. Legacy `README_VI.md` and `README_CN.md` files are removed.
+- `.oxfmtrc.json` sets `"proseWrap": "never"`; paragraphs must be single continuous lines (no hard-wrapped prose lines).
+- Headings stay in English in all translations so anchors match. Prose, table cells, and code comments follow the target language.
+- Translations must match the source exactly for heading text and order, code block contents, and table shape (column count and order). Only prose differs.
+- If the repo ships a README checker (`scripts/check-readmes.mjs`), it is the source of truth. Read it before changing structure; update it when the profile changes.
 
 ## 2. Root README: mandatory order
 

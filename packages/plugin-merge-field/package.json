@@ -1,6 +1,6 @@
 {
   "name": "@zealakit/quill-plugin-merge-field",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "private": false,
   "description": "Inline atomic merge field tokens and searchable field picker for Zealakit Quill.",
   "keywords": [
@@ -56,14 +56,14 @@
   },
   "dependencies": {},
   "peerDependencies": {
-    "@zealakit/quill": "^1.0.0-beta.1",
-    "@zealakit/ui-engine": "^1.0.0-beta.2"
+    "@zealakit/quill": "^1.0.0-beta.2",
+    "@zealakit/ui-engine": "^1.0.0-beta.3"
   },
   "devDependencies": {
     "@zealakit/quill": "workspace:^",
     "@zealakit/quill-plugin-history": "workspace:^",
     "@zealakit/quill-plugin-paragraph": "workspace:^",
-    "@zealakit/ui-engine": "^1.0.0-beta.2",
+    "@zealakit/ui-engine": "^1.0.0-beta.3",
     "happy-dom": "^21.0.4"
   }
 }

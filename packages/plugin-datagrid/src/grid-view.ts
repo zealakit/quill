@@ -94,9 +94,29 @@ function applyCellStyleCss(
   }
   if (style.textAlign !== undefined) {
     cell.style.setProperty("text-align", style.textAlign);
+    cell.dataset["align"] = style.textAlign;
+    cell.style.setProperty("display", "flex");
+    cell.style.setProperty(
+      "justify-content",
+      style.textAlign === "center"
+        ? "center"
+        : style.textAlign === "right"
+          ? "flex-end"
+          : "flex-start",
+    );
   }
   if (style.verticalAlign !== undefined) {
     cell.style.setProperty("vertical-align", style.verticalAlign);
+    cell.dataset["verticalAlign"] = style.verticalAlign;
+    cell.style.setProperty("display", "flex");
+    cell.style.setProperty(
+      "align-items",
+      style.verticalAlign === "top"
+        ? "flex-start"
+        : style.verticalAlign === "bottom"
+          ? "flex-end"
+          : "center",
+    );
   }
   if (style.padding !== undefined) {
     cell.style.setProperty("padding", style.padding);
@@ -181,6 +201,9 @@ export function mountDatagridView(
   parseClipboardText?: (text: string) => ClipboardParseResult,
 ): Cleanup {
   const doc = host.ownerDocument;
+  host.style.setProperty("max-width", "100%");
+  host.style.setProperty("overflow-x", "auto");
+  host.style.setProperty("overscroll-behavior-x", "contain");
   const gridRoot = doc.createElement("div");
   gridRoot.setAttribute("role", "grid");
   gridRoot.setAttribute("tabindex", "0");
@@ -632,7 +655,7 @@ export function mountDatagridView(
         if (event.key === "Backspace" && currentValue === "") {
           event.preventDefault();
           event.stopPropagation();
-          void bridge.store.commitEdit(editing.sessionId);
+          bridge.store.cancelEdit(editing.sessionId);
           const nextRows = attrs.rows.map((row) =>
             row.id === editing.cell.rowId
               ? { ...row, cells: { ...row.cells, [editing.cell.columnId]: "" } }

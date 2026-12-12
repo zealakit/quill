@@ -48,14 +48,24 @@ export type CodeBlockConfig = {
   readonly enableInputRules?: boolean;
   /** Enables lazy Shiki syntax highlighting in browser NodeViews. Defaults to `true`. */
   readonly highlight?: boolean;
+  /** Debounce delay (ms) before re-highlighting on code edits. Defaults to `120`. */
+  readonly highlightDebounceMs?: number;
+  /** Defer Shiki highlighting until the code block enters the viewport. Defaults to `true`. */
+  readonly lazyViewport?: boolean;
+  /** Shiki theme name. Defaults to `"github-dark"`. */
+  readonly theme?: string;
 };
 
-const VERSION = "1.0.0-beta.1";
+const VERSION = "1.0.0-beta.2";
 const DEFAULT_INDENT_UNIT = "  ";
+const DEFAULT_HIGHLIGHT_DEBOUNCE_MS = 30;
 const DEFAULT_CONFIG: CodeBlockConfig = {
   indentUnit: DEFAULT_INDENT_UNIT,
   enableInputRules: true,
   highlight: true,
+  highlightDebounceMs: DEFAULT_HIGHLIGHT_DEBOUNCE_MS,
+  lazyViewport: true,
+  theme: "github-dark",
 };
 
 const LANGUAGE = /^[A-Za-z0-9_-]*$/;
@@ -191,6 +201,11 @@ function createCodeBlockNodeView(
     nextLanguage: string,
     dom: HTMLElement,
   ) => void,
+  highlightOptions: {
+    readonly debounceMs: number;
+    readonly lazyViewport: boolean;
+    readonly theme: string;
+  },
 ): NodeViewInstance {
   const doc = document;
   const dom = doc.createElement("pre");
@@ -264,6 +279,12 @@ function createCodeBlockNodeView(
     highlightLayer.replaceChildren();
   };
 
+  let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+  let observer: IntersectionObserver | null = null;
+  let visible =
+    !highlightOptions.lazyViewport ||
+    typeof IntersectionObserver === "undefined";
+
   const syncHighlight = (code: string, language: string): void => {
     requestSeq += 1;
     const currentId = requestSeq;
@@ -271,33 +292,59 @@ function createCodeBlockNodeView(
       renderPlainFallback();
       return;
     }
-    void highlightCodeBlock(code, language).then((tokens) => {
-      if (destroyed || currentId !== requestSeq) {
-        return;
-      }
-      if (tokens === null) {
-        renderPlainFallback();
-        return;
-      }
-      const frag = doc.createDocumentFragment();
-      for (let lineIdx = 0; lineIdx < tokens.length; lineIdx += 1) {
-        const line = tokens[lineIdx];
-        if (line === undefined) continue;
-        for (const token of line) {
-          const span = doc.createElement("span");
-          if (token.color !== undefined) {
-            span.style.color = token.color;
+    void highlightCodeBlock(code, language, highlightOptions.theme).then(
+      (tokens) => {
+        if (destroyed || currentId !== requestSeq) {
+          return;
+        }
+        if (tokens === null) {
+          renderPlainFallback();
+          return;
+        }
+        const frag = doc.createDocumentFragment();
+        for (let lineIdx = 0; lineIdx < tokens.length; lineIdx += 1) {
+          const line = tokens[lineIdx];
+          if (line === undefined) continue;
+          for (const token of line) {
+            const span = doc.createElement("span");
+            if (token.color !== undefined) {
+              span.style.color = token.color;
+            }
+            span.textContent = token.content;
+            frag.append(span);
           }
-          span.textContent = token.content;
-          frag.append(span);
+          if (lineIdx < tokens.length - 1) {
+            frag.append(doc.createTextNode("\n"));
+          }
         }
-        if (lineIdx < tokens.length - 1) {
-          frag.append(doc.createTextNode("\n"));
-        }
+        highlightLayer.replaceChildren(frag);
+        dom.dataset.shiki = "true";
+      },
+    );
+  };
+
+  const scheduleHighlight = (
+    code: string,
+    language: string,
+    immediate = false,
+  ): void => {
+    if (debounceTimer !== null) {
+      clearTimeout(debounceTimer);
+      debounceTimer = null;
+    }
+    if (!visible) {
+      return;
+    }
+    if (immediate || highlightOptions.debounceMs <= 0) {
+      syncHighlight(code, language);
+      return;
+    }
+    debounceTimer = setTimeout(() => {
+      debounceTimer = null;
+      if (!destroyed && visible) {
+        syncHighlight(lastCode, lastLang);
       }
-      highlightLayer.replaceChildren(frag);
-      dom.dataset.shiki = "true";
-    });
+    }, highlightOptions.debounceMs);
   };
 
   const stopUiBubble = (event: Event): void => {
@@ -308,7 +355,7 @@ function createCodeBlockNodeView(
     const nextLang = select.value;
     onSelectLanguage(latestNode, nextLang, dom);
     applyLanguageChrome(nextLang);
-    syncHighlight(lastCode, nextLang);
+    scheduleHighlight(lastCode, nextLang, true);
   };
   select.addEventListener("pointerdown", stopUiBubble);
   select.addEventListener("mousedown", stopUiBubble);
@@ -318,7 +365,19 @@ function createCodeBlockNodeView(
 
   applyLanguageChrome(lastLang);
   renderPlainFallback();
-  syncHighlight(lastCode, lastLang);
+  if (visible) {
+    scheduleHighlight(lastCode, lastLang, true);
+  } else if (typeof IntersectionObserver !== "undefined") {
+    observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        visible = true;
+        observer?.disconnect();
+        observer = null;
+        scheduleHighlight(lastCode, lastLang, true);
+      }
+    });
+    observer.observe(dom);
+  }
 
   return {
     dom,
@@ -339,12 +398,18 @@ function createCodeBlockNodeView(
       if (nextCode !== lastCode || nextLang !== lastLang) {
         lastCode = nextCode;
         lastLang = nextLang;
-        syncHighlight(nextCode, nextLang);
+        scheduleHighlight(nextCode, nextLang, false);
       }
       return true;
     },
     destroy() {
       destroyed = true;
+      if (debounceTimer !== null) {
+        clearTimeout(debounceTimer);
+        debounceTimer = null;
+      }
+      observer?.disconnect();
+      observer = null;
       select.removeEventListener("pointerdown", stopUiBubble);
       select.removeEventListener("mousedown", stopUiBubble);
       select.removeEventListener("click", stopUiBubble);
@@ -799,6 +864,12 @@ export const codeBlock = definePlugin<CodeBlockConfig>((config) => {
                       .setMeta({ origin: "command" })
                       .build(),
                   );
+                },
+                {
+                  debounceMs:
+                    config.highlightDebounceMs ?? DEFAULT_HIGHLIGHT_DEBOUNCE_MS,
+                  lazyViewport: config.lazyViewport ?? true,
+                  theme: config.theme ?? "github-dark",
                 },
               ),
           },
