@@ -2,7 +2,7 @@
 
 [English](https://github.com/zealakit/quill/blob/main/docs/guide/guide.en-US.md) | [Tiếng Việt](https://github.com/zealakit/quill/blob/main/docs/guide/guide.vi-VN.md) | [中文](https://github.com/zealakit/quill/blob/main/docs/guide/guide.zh-CN.md) | [Русский](https://github.com/zealakit/quill/blob/main/docs/guide/guide.ru-RU.md) | [Español](https://github.com/zealakit/quill/blob/main/docs/guide/guide.es-ES.md) | [日本語](https://github.com/zealakit/quill/blob/main/docs/guide/guide.ja-JP.md) | [ລາວ](https://github.com/zealakit/quill/blob/main/docs/guide/guide.lo-LA.md) | [Français](https://github.com/zealakit/quill/blob/main/docs/guide/guide.fr-FR.md) | [Deutsch](https://github.com/zealakit/quill/blob/main/docs/guide/guide.de-DE.md)
 
-`@zealakit/quill` là một **trình soạn thảo văn bản đa dạng thức headless, tùy chọn theo nhu cầu (opt-in)**. Thư viện không kèm CSS và không đóng gói sẵn preset—người dùng chủ động chọn và kết hợp đúng các plugin cần thiết từ 24 gói `@zealakit/quill-plugin-*` độc lập.
+`@zealakit/quill` là một **trình soạn thảo văn bản đa dạng thức headless, tùy chọn theo nhu cầu (opt-in)**. Thư viện không kèm CSS và không đóng gói sẵn preset—người dùng chủ động chọn và kết hợp đúng các plugin cần thiết từ 26 gói `@zealakit/quill-plugin-*` độc lập.
 
 ---
 
@@ -13,7 +13,7 @@ Mỗi tính năng soạn thảo là một gói độc lập với `sideEffects: 
 - **Định dạng văn bản & inline**: `@zealakit/quill-plugin-paragraph`, `@zealakit/quill-plugin-heading`, `@zealakit/quill-plugin-basic-styles`, `@zealakit/quill-plugin-font`, `@zealakit/quill-plugin-remove-format`, `@zealakit/quill-plugin-link`, `@zealakit/quill-plugin-autolink`
 - **Khối & cấu trúc**: `@zealakit/quill-plugin-block-quote`, `@zealakit/quill-plugin-code-block`, `@zealakit/quill-plugin-horizontal-line`, `@zealakit/quill-plugin-alignment`, `@zealakit/quill-plugin-indent`, `@zealakit/quill-plugin-list`
 - **Đa phương tiện, nhúng & dữ liệu**: `@zealakit/quill-plugin-image`, `@zealakit/quill-plugin-video`, `@zealakit/quill-plugin-audio`, `@zealakit/quill-plugin-pdf`, `@zealakit/quill-plugin-datagrid`, `@zealakit/quill-plugin-merge-field`
-- **Tiện ích soạn thảo & năng suất**: `@zealakit/quill-plugin-history`, `@zealakit/quill-plugin-clipboard`, `@zealakit/quill-plugin-placeholder`, `@zealakit/quill-plugin-task-list`, `@zealakit/quill-plugin-slash-menu`, `@zealakit/quill-plugin-word-count`
+- **Tiện ích soạn thảo & năng suất**: `@zealakit/quill-plugin-history`, `@zealakit/quill-plugin-clipboard`, `@zealakit/quill-plugin-placeholder`, `@zealakit/quill-plugin-task-list`, `@zealakit/quill-plugin-slash-menu`, `@zealakit/quill-plugin-composer`, `@zealakit/quill-plugin-mdx`
 
 ```ts
 import { createEditor } from "@zealakit/quill";

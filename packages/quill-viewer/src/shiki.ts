@@ -63,7 +63,9 @@ const THEME_LOADERS: Readonly<
 
 export function normalizeCodeLanguage(language: string): string {
   const lower = language.trim().toLowerCase();
-  return LANGUAGE_ALIASES[lower] ?? lower;
+  return Object.hasOwn(LANGUAGE_ALIASES, lower)
+    ? (LANGUAGE_ALIASES[lower] ?? lower)
+    : lower;
 }
 
 export function isPlainTextLanguage(language: string): boolean {
@@ -74,7 +76,10 @@ export function createShikiHighlighter(options?: {
   readonly defaultTheme?: string;
 }): ViewerCodeHighlighter {
   const requestedDefaultTheme = options?.defaultTheme ?? DEFAULT_THEME;
-  const effectiveDefaultTheme = THEME_LOADERS[requestedDefaultTheme]
+  const effectiveDefaultTheme = Object.hasOwn(
+    THEME_LOADERS,
+    requestedDefaultTheme,
+  )
     ? requestedDefaultTheme
     : DEFAULT_THEME;
   let corePromise: Promise<HighlighterCore | null> | null = null;
@@ -94,8 +99,9 @@ export function createShikiHighlighter(options?: {
           ] = await Promise.all([
             import("shiki/core"),
             import("shiki/engine/javascript"),
-            THEME_LOADERS[effectiveDefaultTheme]?.() ??
-              import("shiki/themes/github-dark.mjs"),
+            (Object.hasOwn(THEME_LOADERS, effectiveDefaultTheme)
+              ? THEME_LOADERS[effectiveDefaultTheme]?.()
+              : undefined) ?? import("shiki/themes/github-dark.mjs"),
           ]);
           loadedThemes.add(effectiveDefaultTheme);
           return createHighlighterCore({
@@ -114,7 +120,9 @@ export function createShikiHighlighter(options?: {
     if (core === null) return null;
 
     if (!loadedThemes.has(theme)) {
-      const loader = THEME_LOADERS[theme];
+      const loader = Object.hasOwn(THEME_LOADERS, theme)
+        ? THEME_LOADERS[theme]
+        : undefined;
       if (loader) {
         let inflight = pendingThemes.get(theme);
         if (!inflight) {
@@ -147,7 +155,9 @@ export function createShikiHighlighter(options?: {
       if (PLAIN_TEXT_LANGUAGES.has(normalized)) {
         return null;
       }
-      const loader = LANGUAGE_LOADERS[normalized];
+      const loader = Object.hasOwn(LANGUAGE_LOADERS, normalized)
+        ? LANGUAGE_LOADERS[normalized]
+        : undefined;
       if (!loader) {
         return null;
       }

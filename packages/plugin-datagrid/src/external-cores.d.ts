@@ -16,18 +16,16 @@ declare module "@zealakit/datagrid" {
     readonly align?: CellHorizontalAlign;
     readonly verticalAlign?: CellVerticalAlign;
   };
-  export type EditingState<TRowId, TColumnId> =
-    | null
-    | { readonly status: "idle" }
-    | {
-        readonly status: "editing" | "invalid" | "committing";
-        readonly id?: string;
-        readonly sessionId?: string;
-        readonly cell: CellAddress<TRowId, TColumnId>;
-        readonly draftValue: unknown;
-      };
+  export type EditingSessionId = string;
+  export type EditingStatus = "editing" | "validating" | "committing";
+  export type EditingSession<TRowId, TColumnId> = {
+    readonly id: EditingSessionId;
+    readonly cell: CellAddress<TRowId, TColumnId>;
+    readonly draftValue: unknown;
+    readonly status: EditingStatus;
+  };
   export type GridState<TRow, TRowId, TColumnId> = {
-    readonly editing: EditingState<TRowId, TColumnId>;
+    readonly editing: EditingSession<TRowId, TColumnId> | null;
     readonly activeCell: CellAddress<TRowId, TColumnId> | null;
     readonly selectedCell: CellAddress<TRowId, TColumnId> | null;
   };
@@ -63,13 +61,13 @@ declare module "@zealakit/datagrid" {
     readonly commitEdit?: (ctx: {
       readonly cell: CellAddress<TRowId, TColumnId>;
       readonly value: unknown;
-    }) => Promise<{ readonly ok: boolean }>;
+    }) => void | Promise<void>;
     readonly commitCellChanges?: (
       changes: readonly {
         readonly cell: CellAddress<TRowId, TColumnId>;
         readonly value: unknown;
       }[],
-    ) => Promise<{ readonly ok: boolean }>;
+    ) => void | Promise<void>;
   };
   export type GridStore<TRow, TRowId, TColumnId> = {
     getState(): GridState<TRow, TRowId, TColumnId>;
@@ -92,11 +90,41 @@ declare module "@zealakit/datagrid" {
     beginEdit(cell: CellAddress<TRowId, TColumnId>): {
       readonly status: string;
     };
-    updateDraft(sessionId: string, value: unknown): { readonly status: string };
-    commitEdit(sessionId: string): Promise<{ readonly status: string }>;
-    cancelEdit(sessionId: string): { readonly status: string };
-    copySelection(): { readonly status: string; readonly text?: string };
-    planPaste(data: ClipboardData): { readonly status: string };
+    updateDraft(
+      sessionId: EditingSessionId,
+      value: unknown,
+    ): { readonly status: string };
+    commitEdit(
+      sessionId: EditingSessionId,
+    ): Promise<{ readonly status: string }>;
+    cancelEdit(sessionId: EditingSessionId): { readonly status: string };
+    copySelection():
+      | {
+          readonly status: "copied";
+          readonly data: ClipboardData;
+          readonly text: string;
+        }
+      | {
+          readonly status:
+            | "no-selection"
+            | "disabled"
+            | "too-large"
+            | "codec-failed";
+        };
+    planPaste(data: ClipboardData):
+      | { readonly status: "ready"; readonly plan: unknown }
+      | {
+          readonly status:
+            | "no-data"
+            | "no-target"
+            | "invalid-target"
+            | "not-configured"
+            | "editing-active"
+            | "disabled"
+            | "too-large"
+            | "not-editable"
+            | "codec-failed";
+        };
     applyPaste(plan: unknown): Promise<{ readonly status: string }>;
     subscribe(listener: () => void): () => void;
     getCellAlignment?: (

@@ -286,7 +286,7 @@ export const pdf: QuillPluginFactory<PdfPluginConfig> =
                     icon: "pdf",
                     disabled: page <= 1,
                     command: "pdf.setPage",
-                    args: page - 1,
+                    args: { nodeId, page: page - 1 },
                   },
                   {
                     kind: "action",
@@ -294,7 +294,7 @@ export const pdf: QuillPluginFactory<PdfPluginConfig> =
                     label: "Next page",
                     icon: "pdf",
                     command: "pdf.setPage",
-                    args: page + 1,
+                    args: { nodeId, page: page + 1 },
                   },
                   { kind: "separator" },
                   {

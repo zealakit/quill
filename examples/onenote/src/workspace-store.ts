@@ -154,6 +154,39 @@ export function createBlankPage(
   };
 }
 
+function isNoteSection(value: unknown): value is NoteSection {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate["id"] === "string" &&
+    candidate["id"].length > 0 &&
+    typeof candidate["name"] === "string" &&
+    typeof candidate["accent"] === "string"
+  );
+}
+
+function isNotePage(value: unknown): value is NotePage {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate["id"] === "string" &&
+    candidate["id"].length > 0 &&
+    typeof candidate["sectionId"] === "string" &&
+    candidate["sectionId"].length > 0 &&
+    typeof candidate["title"] === "string" &&
+    typeof candidate["createdAt"] === "string" &&
+    typeof candidate["updatedAt"] === "string" &&
+    typeof candidate["initialHtml"] === "string" &&
+    (candidate["docJson"] === null ||
+      (typeof candidate["docJson"] === "object" &&
+        candidate["docJson"] !== null))
+  );
+}
+
 export function loadWorkspaceSnapshot(schema?: Schema): WorkspaceSnapshot {
   const seed = createSeedWorkspace();
   if (
@@ -167,16 +200,22 @@ export function loadWorkspaceSnapshot(schema?: Schema): WorkspaceSnapshot {
     if (raw === null) {
       return seed;
     }
-    const parsed = JSON.parse(raw) as Partial<WorkspaceSnapshot>;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null) {
+      return seed;
+    }
+    const snapshot = parsed as Partial<WorkspaceSnapshot>;
     if (
-      !Array.isArray(parsed.sections) ||
-      !Array.isArray(parsed.pages) ||
-      parsed.sections.length === 0 ||
-      parsed.pages.length === 0
+      !Array.isArray(snapshot.sections) ||
+      !Array.isArray(snapshot.pages) ||
+      snapshot.sections.length === 0 ||
+      snapshot.pages.length === 0 ||
+      !snapshot.sections.every(isNoteSection) ||
+      !snapshot.pages.every(isNotePage)
     ) {
       return seed;
     }
-    const validatedPages = parsed.pages.map((page) => {
+    const validatedPages = snapshot.pages.map((page) => {
       if (page.docJson !== null && schema !== undefined) {
         try {
           validateDocumentJSON(page.docJson, { schema });
@@ -187,16 +226,16 @@ export function loadWorkspaceSnapshot(schema?: Schema): WorkspaceSnapshot {
       return page;
     });
     return {
-      theme: parsed.theme === "light" ? "light" : "dark",
+      theme: snapshot.theme === "light" ? "light" : "dark",
       activeSectionId:
-        typeof parsed.activeSectionId === "string"
-          ? parsed.activeSectionId
+        typeof snapshot.activeSectionId === "string"
+          ? snapshot.activeSectionId
           : seed.activeSectionId,
       activePageId:
-        typeof parsed.activePageId === "string"
-          ? parsed.activePageId
+        typeof snapshot.activePageId === "string"
+          ? snapshot.activePageId
           : seed.activePageId,
-      sections: parsed.sections,
+      sections: snapshot.sections,
       pages: validatedPages,
     };
   } catch {

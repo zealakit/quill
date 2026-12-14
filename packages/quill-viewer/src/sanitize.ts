@@ -10,6 +10,8 @@ const BANNED_PROP_NAMES = new Set([
   "__proto__",
   "constructor",
   "prototype",
+  "key",
+  "ref",
   "style",
   "formaction",
   ["dangerouslySet", "InnerHTML"].join("").toLowerCase(),

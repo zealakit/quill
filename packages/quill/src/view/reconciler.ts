@@ -569,6 +569,9 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
     if (existing !== undefined && existing.node === node && !readOnlyChanged) {
       return existing.element;
     }
+    if (existing?.embedHandle !== undefined) {
+      existing.embedHandle.destroy();
+    }
     if (existing?.nodeViewInstance !== undefined) {
       existing.nodeViewInstance.destroy?.();
     }
@@ -577,6 +580,7 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
     // needs a fresh element: reusing the old one would render `<p>` for an `<h1>`.
     const reusable =
       existing !== undefined &&
+      existing.embedHandle === undefined &&
       existing.nodeViewInstance === undefined &&
       existing.element.tagName.toLowerCase() === tag.toLowerCase();
     const element = reusable ? existing.element : doc.createElement(tag);

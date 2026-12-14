@@ -19,19 +19,23 @@ import {
 } from "./workspace-store.js";
 import type { NotePage, WorkspaceSnapshot } from "./workspace-store.js";
 
-const initialSnapshot = loadWorkspaceSnapshot();
+const editor = createOneNoteEditor({
+  popupMode: "contextmenu",
+});
+
+const initialSnapshot = loadWorkspaceSnapshot(editor.schema);
 const initialPage =
   initialSnapshot.pages.find((p) => p.id === initialSnapshot.activePageId) ??
   initialSnapshot.pages[0];
 
-const editor = createOneNoteEditor({
-  popupMode: "contextmenu",
-  ...(initialPage?.docJson !== null && initialPage?.docJson !== undefined
-    ? { json: initialPage.docJson }
-    : initialPage !== undefined
-      ? { content: initialPage.initialHtml }
-      : {}),
-});
+if (initialPage !== undefined) {
+  if (initialPage.docJson !== null) {
+    editor.setContent(initialPage.docJson);
+  } else {
+    editor.setContent(initialPage.initialHtml);
+  }
+  editor.commands.run("history.clear");
+}
 
 export function App(): ReactElement {
   const [workspace, setWorkspace] =

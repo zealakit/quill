@@ -19,7 +19,7 @@ Teil von [Zealakit Quill](https://github.com/zealakit/quill/blob/main/README.md)
 pnpm add @zealakit/quill @zealakit/quill-react react react-dom @zealakit/ui-engine
 ```
 
-Peer-Dependencies: `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.3`, `react` `^18.0.0 || ^19.0.0` und `react-dom` `^18.0.0 || ^19.0.0`. Die exakte Engine-Version ist erforderlich, weil der Adapter die interne Interaktionssperre der Engine (`X23`) importiert.
+Peer-Dependencies: `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.4`, `react` `^18.0.0 || ^19.0.0` und `react-dom` `^18.0.0 || ^19.0.0`. Die exakte Engine-Version ist erforderlich, weil der Adapter die interne Interaktionssperre der Engine (`X23`) importiert.
 
 ## Quick start
 

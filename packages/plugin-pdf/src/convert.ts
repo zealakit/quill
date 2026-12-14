@@ -1,8 +1,8 @@
-import type { PdfInput } from "@zealakit/pdf";
+import type { GeneratePdfSpec, PdfInput } from "@zealakit/pdf";
 import type {
   HtmlToPdfResult,
+  HtmlToPdfWarning,
   PdfExportWarning,
-  PdfPageSizeSpec,
 } from "@zealakit/pdf/html";
 import {
   collectBlockPositions,
@@ -61,7 +61,7 @@ export type PdfRuntimeAdapter = {
     html: string,
     options?: {
       readonly title?: string;
-      readonly pageSize?: PdfPageSizeSpec;
+      readonly pageSize?: GeneratePdfSpec["pageSize"];
       readonly orientation?: "portrait" | "landscape";
       readonly headerText?: string;
       readonly footerText?: string;
@@ -106,7 +106,7 @@ export type ExportPdfResult = {
   readonly bytes: Uint8Array;
   readonly filename: string;
   readonly pageCount: number;
-  readonly warnings: readonly PdfExportWarning[];
+  readonly warnings: readonly HtmlToPdfWarning[];
   readonly format: PdfPageFormat;
   readonly orientation: PdfPageOrientation;
   readonly margin: string;
@@ -510,7 +510,7 @@ const MM_TO_PT = 72 / 25.4;
  */
 export function resolvePdfPageSize(
   format: PdfPageFormat = "A4",
-): PdfPageSizeSpec {
+): NonNullable<GeneratePdfSpec["pageSize"]> {
   if (format === "A4" || format === "Letter") {
     return format;
   }

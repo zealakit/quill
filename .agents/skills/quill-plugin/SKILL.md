@@ -25,7 +25,7 @@ internals and never imports an adapter.
 }
 ```
 
-Add `"@zealakit/ui-engine": "^1.0.0-beta.2"` to peers only when the plugin imports the engine;
+Add `"@zealakit/ui-engine": "^1.0.0-beta.4"` to peers only when the plugin imports the engine;
 never list it in `dependencies`. The public export is a factory with `.configure` and `.extend`.
 
 ## Contract

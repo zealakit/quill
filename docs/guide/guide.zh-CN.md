@@ -2,7 +2,7 @@
 
 [English](https://github.com/zealakit/quill/blob/main/docs/guide/guide.en-US.md) | [Tiếng Việt](https://github.com/zealakit/quill/blob/main/docs/guide/guide.vi-VN.md) | [中文](https://github.com/zealakit/quill/blob/main/docs/guide/guide.zh-CN.md) | [Русский](https://github.com/zealakit/quill/blob/main/docs/guide/guide.ru-RU.md) | [Español](https://github.com/zealakit/quill/blob/main/docs/guide/guide.es-ES.md) | [日本語](https://github.com/zealakit/quill/blob/main/docs/guide/guide.ja-JP.md) | [ລາວ](https://github.com/zealakit/quill/blob/main/docs/guide/guide.lo-LA.md) | [Français](https://github.com/zealakit/quill/blob/main/docs/guide/guide.fr-FR.md) | [Deutsch](https://github.com/zealakit/quill/blob/main/docs/guide/guide.de-DE.md)
 
-`@zealakit/quill` 是一个**无头、按需启用的富文本编辑器**。它不包含任何 CSS，也不附带默认预设——使用者可以从 24 个独立的 `@zealakit/quill-plugin-*` 包中显式选择并组合自己所需的插件。
+`@zealakit/quill` 是一个**无头、按需启用的富文本编辑器**。它不包含任何 CSS，也不附带默认预设——使用者可以从 26 个独立的 `@zealakit/quill-plugin-*` 包中显式选择并组合自己所需的插件。
 
 ---
 
@@ -13,7 +13,7 @@
 - **文本与行内格式**：`@zealakit/quill-plugin-paragraph`、`@zealakit/quill-plugin-heading`、`@zealakit/quill-plugin-basic-styles`、`@zealakit/quill-plugin-font`、`@zealakit/quill-plugin-remove-format`、`@zealakit/quill-plugin-link`、`@zealakit/quill-plugin-autolink`
 - **块级元素与结构**：`@zealakit/quill-plugin-block-quote`、`@zealakit/quill-plugin-code-block`、`@zealakit/quill-plugin-horizontal-line`、`@zealakit/quill-plugin-alignment`、`@zealakit/quill-plugin-indent`、`@zealakit/quill-plugin-list`
 - **媒体、嵌入与数据**：`@zealakit/quill-plugin-image`、`@zealakit/quill-plugin-video`、`@zealakit/quill-plugin-audio`、`@zealakit/quill-plugin-pdf`、`@zealakit/quill-plugin-datagrid`、`@zealakit/quill-plugin-merge-field`
-- **编辑工具与效率组件**：`@zealakit/quill-plugin-history`、`@zealakit/quill-plugin-clipboard`、`@zealakit/quill-plugin-placeholder`、`@zealakit/quill-plugin-task-list`、`@zealakit/quill-plugin-slash-menu`、`@zealakit/quill-plugin-word-count`
+- **编辑工具与效率组件**：`@zealakit/quill-plugin-history`、`@zealakit/quill-plugin-clipboard`、`@zealakit/quill-plugin-placeholder`、`@zealakit/quill-plugin-task-list`、`@zealakit/quill-plugin-slash-menu`、`@zealakit/quill-plugin-composer`、`@zealakit/quill-plugin-mdx`
 
 ```ts
 import { createEditor } from "@zealakit/quill";

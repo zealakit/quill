@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   createQuillViewer,
+  createShikiHighlighter,
+  highlightCodeTokens,
+  normalizeCodeLanguage,
   parseMarkdown,
   parseMdx,
   parseQuillDocument,
@@ -163,4 +166,40 @@ test("P1.4: parseViewerContent handles JSON without double parse", () => {
   const ast = parseViewerContent(json);
   assert.equal(ast.format, "quill");
   assert.equal(ast.blocks.length, 1);
+});
+
+test("sanitizeViewerProps blocks key and ref props", () => {
+  const safe = sanitizeViewerProps("Card", {
+    key: "hijacked",
+    KEY: "hijacked-upper",
+    ref: "ref-hijack",
+    REF: "ref-upper",
+    title: "Allowed",
+  });
+  assert.equal("key" in safe, false);
+  assert.equal("KEY" in safe, false);
+  assert.equal("ref" in safe, false);
+  assert.equal("REF" in safe, false);
+  assert.equal(safe["title"], "Allowed");
+});
+
+test("shiki guards prototype keys (constructor, toString) with Object.hasOwn", async () => {
+  assert.equal(normalizeCodeLanguage("constructor"), "constructor");
+  assert.equal(normalizeCodeLanguage("toString"), "tostring");
+  assert.equal(normalizeCodeLanguage("__proto__"), "__proto__");
+
+  const hl = createShikiHighlighter({ defaultTheme: "constructor" });
+  try {
+    assert.equal(await hl.highlight("const x = 1;", "constructor"), null);
+    assert.equal(await hl.highlight("const x = 1;", "toString"), null);
+    assert.equal(
+      await highlightCodeTokens("const x = 1;", "constructor", {
+        highlighter: hl,
+        theme: "toString",
+      }),
+      null,
+    );
+  } finally {
+    hl.dispose?.();
+  }
 });

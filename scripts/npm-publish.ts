@@ -4,6 +4,7 @@
  *
  *   pnpm npm:publish:check
  *   pnpm npm:publish:core
+ *   pnpm npm:publish:viewers
  *   pnpm npm:publish:plugins
  *   pnpm npm:publish:vanilla | npm:publish:react | npm:publish:vue | npm:publish:svelte
  *   pnpm npm:publish:all
@@ -231,6 +232,7 @@ function printHelp(): void {
   console.log(`Usage:
   pnpm npm:publish:check
   pnpm npm:publish:core [-- --tag <tag>] [-- --dry-run]
+  pnpm npm:publish:viewers [-- --tag <tag>] [-- --dry-run] [-- --skip-published]
   pnpm npm:publish:plugins [-- --tag <tag>] [-- --dry-run] [-- --skip-published]
   pnpm npm:publish:vanilla | npm:publish:react | npm:publish:vue | npm:publish:svelte
   pnpm npm:publish:all [-- --tag <tag>] [-- --dry-run] [-- --skip-published]
@@ -239,12 +241,13 @@ function printHelp(): void {
 Commands:
   check      Validate, build, test, pack, and inspect all publishable packages
   core       Publish @zealakit/quill
+  viewers    Publish @zealakit/quill-viewer and viewer framework adapters in dependency order
   plugins    Publish all @zealakit/quill-plugin-* packages in dependency order
   vanilla    Publish @zealakit/quill-vanilla
   react      Publish @zealakit/quill-react
   vue        Publish @zealakit/quill-vue
   svelte     Publish @zealakit/quill-svelte
-  all        Publish core -> plugins -> adapters in topological order
+  all        Publish core -> viewers -> plugins -> adapters in topological order
 
 Flags:
   --tag <tag>       Override npm dist-tag (defaults to "beta" for prerelease versions)

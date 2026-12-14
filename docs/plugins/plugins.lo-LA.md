@@ -60,7 +60,7 @@ editor.commands.run("alignment.unset");
 pnpm add @zealakit/quill @zealakit/quill-plugin-audio @zealakit/ui-engine
 ```
 
-ຕ້ອງການ peer `@zealakit/ui-engine` `^1.0.0-beta.3` ແລະ peer ທາງເລືອກ `@zealakit/media-audio` `^1.0.0-beta.3` ສຳລັບການປິດ worker ສຽງ (`disposeAudioPluginWorkers()`).
+ຕ້ອງການ peer `@zealakit/ui-engine` `^1.0.0-beta.4` ແລະ peer ທາງເລືອກ `@zealakit/media-audio` `^1.0.0-beta.5` ສຳລັບການປິດ worker ສຽງ (`disposeAudioPluginWorkers()`).
 
 ## @zealakit/quill-plugin-autolink
 
@@ -283,7 +283,7 @@ const editor = createEditor({
 pnpm add @zealakit/quill @zealakit/quill-plugin-datagrid @zealakit/datagrid @zealakit/ui-engine
 ```
 
-ຕ້ອງການ peer `@zealakit/datagrid` `^1.0.0-beta.3` ແລະ `@zealakit/ui-engine` `^1.0.0-beta.3`. ສະແດງພື້ນຜິວ `role="grid"` ທີ່ປອດໄພຈາກ HTML sink ພາຍໃນ `EmbedRegion` ຂອງ Quill ແລະ ມອບໝາຍສະຖານະຕາຕະລາງ, ຂະໜາດ ແລະ ການປ້ອງກັນສູດ clipboard ໃຫ້ `@zealakit/datagrid`.
+ຕ້ອງການ peer `@zealakit/datagrid` `^1.0.0-beta.5` ແລະ `@zealakit/ui-engine` `^1.0.0-beta.4`. ສະແດງພື້ນຜິວ `role="grid"` ທີ່ປອດໄພຈາກ HTML sink ພາຍໃນ `EmbedRegion` ຂອງ Quill ແລະ ມອບໝາຍສະຖານະຕາຕະລາງ, ຂະໜາດ ແລະ ການປ້ອງກັນສູດ clipboard ໃຫ້ `@zealakit/datagrid`.
 
 ## @zealakit/quill-plugin-font
 
@@ -430,7 +430,7 @@ pnpm add @zealakit/quill @zealakit/quill-plugin-image @zealakit/ui-engine
 | `@zealakit/quill-plugin-image/upload` | `imageUpload()` (`UploadAdapter`, ຄວາມຄືບໜ້າ, ລອງໃໝ່, ຍົກເລີກ). |
 | `@zealakit/quill-plugin-image/pipeline` | `wrapUploadAdapter()` ແລະ `disposeImagePluginWorkers()` ສຳລັບລຶບ EXIF/GPS, ປັບຂະໜາດ/ແປງຮູບແບບ ແລະ ThumbHash ດ້ວຍ Wasm. |
 
-ຕ້ອງການ peer `@zealakit/ui-engine` `^1.0.0-beta.3` ແລະ peer ທາງເລືອກ `@zealakit/media-image` `^1.0.0-beta.3` (ຈຳເປັນສະເພາະ `@zealakit/quill-plugin-image/pipeline`).
+ຕ້ອງການ peer `@zealakit/ui-engine` `^1.0.0-beta.4` ແລະ peer ທາງເລືອກ `@zealakit/media-image` `^1.0.0-beta.5` (ຈຳເປັນສະເພາະ `@zealakit/quill-plugin-image/pipeline`).
 
 ## @zealakit/quill-plugin-indent
 
@@ -601,7 +601,7 @@ const editor = createEditor({
 });
 ```
 
-ຕ້ອງການ peer `@zealakit/ui-engine` `^1.0.0-beta.3`. ສົ່ງອອກ `MERGE_FIELD_PLUGIN_NAME`, `MERGE_FIELD_NODE`, `mergeField`, ຕົວຊ່ວຍ schema ແລະ ຕົວເລືອກຟິວ.
+ຕ້ອງການ peer `@zealakit/ui-engine` `^1.0.0-beta.4`. ສົ່ງອອກ `MERGE_FIELD_PLUGIN_NAME`, `MERGE_FIELD_NODE`, `mergeField`, ຕົວຊ່ວຍ schema ແລະ ຕົວເລືອກຟິວ.
 
 ## @zealakit/quill-plugin-paragraph
 
@@ -639,7 +639,7 @@ editor.commands.run("hardBreak.insert");
 pnpm add @zealakit/quill @zealakit/quill-plugin-pdf @zealakit/pdf @zealakit/ui-engine
 ```
 
-ຕ້ອງການ peer `@zealakit/pdf` `^1.0.0-beta.3` ແລະ `@zealakit/ui-engine` `^1.0.0-beta.3`. ລວມການແປງ PDF HTML/Markdown ແລະ ການແຕ້ມໜ້າ `<canvas>` ຜ່ານ `@zealakit/pdf` ໂດຍບໍ່ໃຊ້ໄລບຣາຣີ UI ພາຍນອກ, ແລະ ສົ່ງອອກ `disposePdfPluginWorkers()`.
+ຕ້ອງການ peer `@zealakit/pdf` `^1.0.0-beta.4` ແລະ `@zealakit/ui-engine` `^1.0.0-beta.4`. ລວມການແປງ PDF HTML/Markdown ແລະ ການແຕ້ມໜ້າ `<canvas>` ຜ່ານ `@zealakit/pdf` ໂດຍບໍ່ໃຊ້ໄລບຣາຣີ UI ພາຍນອກ, ແລະ ສົ່ງອອກ `disposePdfPluginWorkers()`.
 
 ## @zealakit/quill-plugin-placeholder
 
@@ -722,7 +722,7 @@ const editor = createEditor({
 });
 ```
 
-ຕ້ອງການ peer `@zealakit/ui-engine` `^1.0.0-beta.3`. ສົ່ງອອກ `SLASH_MENU_PLUGIN_NAME`, `buildSlashMenuDefinition` ແລະ `slashMenu`.
+ຕ້ອງການ peer `@zealakit/ui-engine` `^1.0.0-beta.4`. ສົ່ງອອກ `SLASH_MENU_PLUGIN_NAME`, `buildSlashMenuDefinition` ແລະ `slashMenu`.
 
 ## @zealakit/quill-plugin-task-list
 
@@ -752,7 +752,7 @@ const editor = createEditor({
 pnpm add @zealakit/quill @zealakit/quill-plugin-video @zealakit/ui-engine
 ```
 
-ຕ້ອງການ peer `@zealakit/ui-engine` `^1.0.0-beta.3` ແລະ peer ທາງເລືອກ `@zealakit/media-video` `^1.0.0-beta.3` ສຳລັບການປິດ worker ວິດີໂອ (`disposeVideoPluginWorkers()`). ສະແດງ `<video controls>` ພາຍໃນ `EmbedRegion` ຂອງ Quill ພ້ອມມືຈັບປັບຂະໜາດ `@zealakit/ui-engine/drag` (`NS8`).
+ຕ້ອງການ peer `@zealakit/ui-engine` `^1.0.0-beta.4` ແລະ peer ທາງເລືອກ `@zealakit/media-video` `^1.0.0-beta.5` ສຳລັບການປິດ worker ວິດີໂອ (`disposeVideoPluginWorkers()`). ສະແດງ `<video controls>` ພາຍໃນ `EmbedRegion` ຂອງ Quill ພ້ອມມືຈັບປັບຂະໜາດ `@zealakit/ui-engine/drag` (`NS8`).
 
 ## License
 

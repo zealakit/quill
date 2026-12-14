@@ -222,8 +222,8 @@ importers:
   examples/markdown:
     dependencies:
       '@zealakit/datagrid':
-        specifier: ^1.0.0-beta.2
-        version: 1.0.0-beta.2
+        specifier: ^1.0.0-beta.5
+        version: 1.0.0-beta.5
       '@zealakit/quill':
         specifier: workspace:^
         version: link:../../packages/quill
@@ -347,8 +347,8 @@ importers:
   examples/onenote:
     dependencies:
       '@zealakit/datagrid':
-        specifier: ^1.0.0-beta.2
-        version: 1.0.0-beta.2
+        specifier: ^1.0.0-beta.5
+        version: 1.0.0-beta.5
       '@zealakit/quill':
         specifier: workspace:^
         version: link:../../packages/quill
@@ -444,17 +444,17 @@ importers:
   examples/react:
     dependencies:
       '@zealakit/datagrid':
-        specifier: ^1.0.0-beta.2
-        version: 1.0.0-beta.2
+        specifier: ^1.0.0-beta.5
+        version: 1.0.0-beta.5
       '@zealakit/media-audio':
-        specifier: ^1.0.0-beta.2
-        version: 1.0.0-beta.2
+        specifier: ^1.0.0-beta.5
+        version: 1.0.0-beta.5
       '@zealakit/media-video':
-        specifier: ^1.0.0-beta.2
-        version: 1.0.0-beta.2
+        specifier: ^1.0.0-beta.5
+        version: 1.0.0-beta.5
       '@zealakit/pdf':
-        specifier: ^1.0.0-beta.1
-        version: 1.0.0-beta.1
+        specifier: ^1.0.0-beta.4
+        version: 1.0.0-beta.4
       '@zealakit/quill':
         specifier: workspace:^
         version: link:../../packages/quill
@@ -599,8 +599,8 @@ importers:
   examples/vanilla:
     dependencies:
       '@zealakit/datagrid':
-        specifier: ^1.0.0-beta.2
-        version: 1.0.0-beta.2
+        specifier: ^1.0.0-beta.5
+        version: 1.0.0-beta.5
       '@zealakit/quill':
         specifier: workspace:^
         version: link:../../packages/quill
@@ -2307,20 +2307,20 @@ packages:
       '@vue/server-renderer':
         optional: true
 
-  '@zealakit/datagrid@1.0.0-beta.2':
-    resolution: {integrity: sha512-i78MquH0WbR4ebqPqfZch8Gargc08vFcUJtIe9i8AlWXAtPJzrMPzboCjQ2cAUACktjkXAbH4yWH2bDT6MzAzg==}
+  '@zealakit/datagrid@1.0.0-beta.5':
+    resolution: {integrity: sha512-egUAnW2e6BbhUSFKLEo4h94acANiGmxF/OZ1vYyu613V0LyUV9hv4b4YZ2qNmFojqNMrHqrAWrIA+tuyRqwWkQ==}
     engines: {node: '>=20'}
 
-  '@zealakit/media-audio@1.0.0-beta.2':
-    resolution: {integrity: sha512-0gG7DpmR7M4xAhHO3ilgr3tCWEp8FIx27s56zqGOVwhnqLgk5+yiZ0/Z7pey2lLfiwxmNtwFbi41X7oJtuCMMQ==}
+  '@zealakit/media-audio@1.0.0-beta.5':
+    resolution: {integrity: sha512-rBGdNyB2w0Fc0YEHyzt1DUcG/SsCChd5y+FqvujHxJdRm33eCs3/mjTj2j+ZeV8KxtxGbGZi4zyJW8xsocdBqw==}
     engines: {node: '>=20'}
 
-  '@zealakit/media-video@1.0.0-beta.2':
-    resolution: {integrity: sha512-9MzPEZEfGFfvF5mldAVAJRKcsjI8KUX3blCl58T61ymBQMVfoxPmscLZfO66As0uIt/++0ZTR0t37KVBoi+oVQ==}
+  '@zealakit/media-video@1.0.0-beta.5':
+    resolution: {integrity: sha512-1pdvDRUfhNykFSW8YgRICF/GQ4Baobt6wu8CqIHSCd3zHQeETDHMNlaZRlM3VdKR4j62K3qx0NiR2lkatzU6aA==}
     engines: {node: '>=20'}
 
-  '@zealakit/pdf@1.0.0-beta.1':
-    resolution: {integrity: sha512-JiDSrBbjJYIQuk84Xf0h/fcZSkdfeGvNf5ocehlcj4knSTEXkxgo/dX0nAGcKScpodkCp2cmEw0CoiNrxphz7g==}
+  '@zealakit/pdf@1.0.0-beta.4':
+    resolution: {integrity: sha512-JdxCRHTYWi7QOvbj0BX7foUFGUrhr0C2WBSxxgKIPiiCGvMsJoG24VBJ+ZHy9x8M0hIOJo+u3x91QmkMqW/a4A==}
     engines: {node: '>=20'}
 
   '@zealakit/ui-engine@1.0.0-beta.4':
@@ -3815,13 +3815,13 @@ snapshots:
     optionalDependencies:
       '@vue/server-renderer': 3.5.47
 
-  '@zealakit/datagrid@1.0.0-beta.2': {}
+  '@zealakit/datagrid@1.0.0-beta.5': {}
 
-  '@zealakit/media-audio@1.0.0-beta.2': {}
+  '@zealakit/media-audio@1.0.0-beta.5': {}
 
-  '@zealakit/media-video@1.0.0-beta.2': {}
+  '@zealakit/media-video@1.0.0-beta.5': {}
 
-  '@zealakit/pdf@1.0.0-beta.1': {}
+  '@zealakit/pdf@1.0.0-beta.4': {}
 
   '@zealakit/ui-engine@1.0.0-beta.4': {}
 

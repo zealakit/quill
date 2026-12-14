@@ -19,7 +19,7 @@ Thuộc [Zealakit Quill](https://github.com/zealakit/quill/blob/main/README.md).
 pnpm add @zealakit/quill @zealakit/ui-engine
 ```
 
-Core khai báo peer dependency `@zealakit/ui-engine` `^1.0.0-beta.3`. Hành vi soạn thảo nằm trong các gói plugin; hãy cài đặt những gói bạn dùng và truyền factory của chúng vào `createEditor`.
+Core khai báo peer dependency `@zealakit/ui-engine` `^1.0.0-beta.4`. Hành vi soạn thảo nằm trong các gói plugin; hãy cài đặt những gói bạn dùng và truyền factory của chúng vào `createEditor`.
 
 ## Public API
 

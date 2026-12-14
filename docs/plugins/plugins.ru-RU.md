@@ -60,7 +60,7 @@ editor.commands.run("alignment.unset");
 pnpm add @zealakit/quill @zealakit/quill-plugin-audio @zealakit/ui-engine
 ```
 
-Требует `@zealakit/ui-engine` `^1.0.0-beta.3` и опционально `@zealakit/media-audio` `^1.0.0-beta.3` для завершения аудиоворкеров (`disposeAudioPluginWorkers()`).
+Требует `@zealakit/ui-engine` `^1.0.0-beta.4` и опционально `@zealakit/media-audio` `^1.0.0-beta.5` для завершения аудиоворкеров (`disposeAudioPluginWorkers()`).
 
 ## @zealakit/quill-plugin-autolink
 
@@ -283,7 +283,7 @@ const editor = createEditor({
 pnpm add @zealakit/quill @zealakit/quill-plugin-datagrid @zealakit/datagrid @zealakit/ui-engine
 ```
 
-Требует `@zealakit/datagrid` `^1.0.0-beta.3` и `@zealakit/ui-engine` `^1.0.0-beta.3`. Рендерит поверхность `role="grid"` без HTML-инъекций внутри `EmbedRegion` Quill и делегирует состояние таблицы, изменение размеров и защиту формул буфера обмена в `@zealakit/datagrid`.
+Требует `@zealakit/datagrid` `^1.0.0-beta.5` и `@zealakit/ui-engine` `^1.0.0-beta.4`. Рендерит поверхность `role="grid"` без HTML-инъекций внутри `EmbedRegion` Quill и делегирует состояние таблицы, изменение размеров и защиту формул буфера обмена в `@zealakit/datagrid`.
 
 ## @zealakit/quill-plugin-font
 
@@ -430,7 +430,7 @@ pnpm add @zealakit/quill @zealakit/quill-plugin-image @zealakit/ui-engine
 | `@zealakit/quill-plugin-image/upload` | `imageUpload()` (`UploadAdapter`, прогресс, повтор, отмена). |
 | `@zealakit/quill-plugin-image/pipeline` | `wrapUploadAdapter()` и `disposeImagePluginWorkers()` для Wasm-удаления EXIF/GPS, масштабирования/перекодирования и ThumbHash. |
 
-Требует `@zealakit/ui-engine` `^1.0.0-beta.3` и опционально `@zealakit/media-image` `^1.0.0-beta.3` (нужен только для `@zealakit/quill-plugin-image/pipeline`).
+Требует `@zealakit/ui-engine` `^1.0.0-beta.4` и опционально `@zealakit/media-image` `^1.0.0-beta.5` (нужен только для `@zealakit/quill-plugin-image/pipeline`).
 
 ## @zealakit/quill-plugin-indent
 
@@ -601,7 +601,7 @@ const editor = createEditor({
 });
 ```
 
-Требует `@zealakit/ui-engine` `^1.0.0-beta.3`. Экспортирует `MERGE_FIELD_PLUGIN_NAME`, `MERGE_FIELD_NODE`, `mergeField`, помощники схемы и выбор полей.
+Требует `@zealakit/ui-engine` `^1.0.0-beta.4`. Экспортирует `MERGE_FIELD_PLUGIN_NAME`, `MERGE_FIELD_NODE`, `mergeField`, помощники схемы и выбор полей.
 
 ## @zealakit/quill-plugin-paragraph
 
@@ -639,7 +639,7 @@ Headless-импорт, экспорт PDF и `<canvas>` предпросмотр
 pnpm add @zealakit/quill @zealakit/quill-plugin-pdf @zealakit/pdf @zealakit/ui-engine
 ```
 
-Требует `@zealakit/pdf` `^1.0.0-beta.3` и `@zealakit/ui-engine` `^1.0.0-beta.3`. Интегрирует headless-конвертацию PDF в HTML/Markdown и растеризацию страниц `<canvas>` через `@zealakit/pdf` без сторонних UI-библиотек, а также экспортирует `disposePdfPluginWorkers()`.
+Требует `@zealakit/pdf` `^1.0.0-beta.4` и `@zealakit/ui-engine` `^1.0.0-beta.4`. Интегрирует headless-конвертацию PDF в HTML/Markdown и растеризацию страниц `<canvas>` через `@zealakit/pdf` без сторонних UI-библиотек, а также экспортирует `disposePdfPluginWorkers()`.
 
 ## @zealakit/quill-plugin-placeholder
 
@@ -722,7 +722,7 @@ const editor = createEditor({
 });
 ```
 
-Требует `@zealakit/ui-engine` `^1.0.0-beta.3`. Экспортирует `SLASH_MENU_PLUGIN_NAME`, `buildSlashMenuDefinition` и `slashMenu`.
+Требует `@zealakit/ui-engine` `^1.0.0-beta.4`. Экспортирует `SLASH_MENU_PLUGIN_NAME`, `buildSlashMenuDefinition` и `slashMenu`.
 
 ## @zealakit/quill-plugin-task-list
 
@@ -752,7 +752,7 @@ const editor = createEditor({
 pnpm add @zealakit/quill @zealakit/quill-plugin-video @zealakit/ui-engine
 ```
 
-Требует `@zealakit/ui-engine` `^1.0.0-beta.3` и опционально `@zealakit/media-video` `^1.0.0-beta.3` для завершения видеоворкеров (`disposeVideoPluginWorkers()`). Рендерит `<video controls>` внутри `EmbedRegion` Quill с маркерами изменения размера `@zealakit/ui-engine/drag` (`NS8`).
+Требует `@zealakit/ui-engine` `^1.0.0-beta.4` и опционально `@zealakit/media-video` `^1.0.0-beta.5` для завершения видеоворкеров (`disposeVideoPluginWorkers()`). Рендерит `<video controls>` внутри `EmbedRegion` Quill с маркерами изменения размера `@zealakit/ui-engine/drag` (`NS8`).
 
 ## License
 

@@ -33,6 +33,7 @@ export function validatePdfAttrs(raw: unknown): PdfEmbedAttrs | null {
   }
   const checked = sanitizeUrl(src, {
     allowDataImage: false,
+    allowBlob: true,
     allowProtocolRelative: false,
   });
   if (!checked.safe) {

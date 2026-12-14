@@ -92,7 +92,9 @@ export function normalizeCodeLanguage(language: string): string {
   if (PLAIN_TEXT_LANGUAGES.has(lower)) {
     return "";
   }
-  return LANGUAGE_ALIASES[lower] ?? lower;
+  return Object.hasOwn(LANGUAGE_ALIASES, lower)
+    ? (LANGUAGE_ALIASES[lower] ?? lower)
+    : lower;
 }
 
 export function isPlainTextLanguage(language: string): boolean {
@@ -131,7 +133,7 @@ async function getCodeBlockHighlighter(): Promise<HighlighterCore | null> {
     return cachedHighlighter;
   }
   if (highlighterPromise === null) {
-    highlighterPromise = Promise.all([
+    const task = Promise.all([
       import("shiki/core"),
       import("shiki/engine/javascript"),
       import("shiki/themes/github-dark.mjs"),
@@ -147,14 +149,19 @@ async function getCodeBlockHighlighter(): Promise<HighlighterCore | null> {
             langs: [],
             engine: createJavaScriptRegexEngine(),
           });
-          cachedHighlighter = instance;
+          if (highlighterPromise === task) {
+            cachedHighlighter = instance;
+          }
           return instance;
         },
       )
       .catch(() => {
-        highlighterPromise = null;
+        if (highlighterPromise === task) {
+          highlighterPromise = null;
+        }
         return null;
       });
+    highlighterPromise = task;
   }
   return highlighterPromise;
 }
@@ -203,7 +210,9 @@ async function ensureLanguageLoaded(
   if (pending !== undefined) {
     return pending;
   }
-  const loader = LANGUAGE_LOADERS[lang];
+  const loader = Object.hasOwn(LANGUAGE_LOADERS, lang)
+    ? LANGUAGE_LOADERS[lang]
+    : undefined;
   if (loader === undefined) {
     return false;
   }
@@ -270,6 +279,7 @@ export function disposeCodeBlockHighlighter(): void {
   const instance = cachedHighlighter as
     | (HighlighterCore & { readonly dispose?: () => void })
     | null;
+  const pending = highlighterPromise;
   cachedHighlighter = null;
   highlighterPromise = null;
   loadedLanguages.clear();
@@ -277,5 +287,20 @@ export function disposeCodeBlockHighlighter(): void {
   loadedThemes.clear();
   loadedThemes.add(SHIKI_THEME);
   pendingThemes.clear();
-  instance?.dispose?.();
+  if (instance !== null) {
+    instance.dispose?.();
+  } else if (pending !== null) {
+    void pending
+      .then((resolved) => {
+        if (resolved !== null) {
+          if (cachedHighlighter === resolved) {
+            cachedHighlighter = null;
+          }
+          (
+            resolved as HighlighterCore & { readonly dispose?: () => void }
+          ).dispose?.();
+        }
+      })
+      .catch(() => undefined);
+  }
 }

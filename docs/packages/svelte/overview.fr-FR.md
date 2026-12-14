@@ -15,7 +15,7 @@ Base Components et assistants de runes Svelte 5 d'éditeur de texte riche headle
 pnpm add @zealakit/quill @zealakit/quill-svelte @zealakit/quill-plugin-paragraph @zealakit/quill-plugin-basic-styles @zealakit/ui-engine svelte
 ```
 
-Plages de dépendances peer : `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.3` (exacte), `svelte` `^5.20.0`.
+Plages de dépendances peer : `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.4` (exacte), `svelte` `^5.20.0`.
 
 ## Usage
 

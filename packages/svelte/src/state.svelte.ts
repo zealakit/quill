@@ -51,6 +51,11 @@ export function quillState<T>(
   return {
     get current() {
       track();
+      const nextState = editor.getState();
+      if (nextState !== cachedState) {
+        cachedState = nextState;
+        cachedValue = selector(nextState);
+      }
       return cachedValue;
     },
   };

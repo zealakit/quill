@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   mountQuillViewer,
   type VanillaViewerComponentMap,
+  type VanillaViewerController,
+  type VanillaViewerOptions,
 } from "@zealakit/quill-viewer";
 import {
   QuillViewer,
@@ -79,6 +81,7 @@ export function App() {
   const [accountPlan, setAccountPlan] = useState("Pro");
 
   const vanillaHostRef = useRef<HTMLDivElement | null>(null);
+  const vanillaHandleRef = useRef<VanillaViewerController | null>(null);
 
   const allowedComponents = useMemo(
     () => (restrictMdx ? (["Callout", "Badge"] as const) : undefined),
@@ -93,6 +96,28 @@ export function App() {
     [userName, accountPlan],
   );
 
+  const vanillaOptions = useMemo<VanillaViewerOptions>(
+    () => ({
+      content: source,
+      format: "auto",
+      components: VANILLA_COMPONENTS,
+      allowedComponents: allowedComponents ?? Object.keys(VANILLA_COMPONENTS),
+      variables,
+      headingAnchors,
+      enableShiki,
+      shikiTheme,
+      showCopyButton,
+    }),
+    [
+      source,
+      allowedComponents,
+      variables,
+      headingAnchors,
+      enableShiki,
+      shikiTheme,
+      showCopyButton,
+    ],
+  );
   const handleSelectPreset = (next: SamplePreset): void => {
     setPreset(next);
     setSource(SAMPLES[next]);
@@ -103,29 +128,22 @@ export function App() {
       return;
     }
     const handle = mountQuillViewer(vanillaHostRef.current, {
-      content: source,
+      content: "",
       format: "auto",
-      components: VANILLA_COMPONENTS,
-      ...(allowedComponents !== undefined ? { allowedComponents } : {}),
-      variables,
-      headingAnchors,
-      enableShiki,
-      shikiTheme,
-      showCopyButton,
     });
+    vanillaHandleRef.current = handle;
     return () => {
+      vanillaHandleRef.current = null;
       handle.destroy();
     };
-  }, [
-    renderer,
-    source,
-    allowedComponents,
-    variables,
-    headingAnchors,
-    enableShiki,
-    shikiTheme,
-    showCopyButton,
-  ]);
+  }, [renderer]);
+
+  useEffect(() => {
+    if (renderer !== "vanilla" || vanillaHandleRef.current === null) {
+      return;
+    }
+    vanillaHandleRef.current.update(vanillaOptions);
+  }, [renderer, vanillaOptions]);
 
   return (
     <div className="playground">

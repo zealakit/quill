@@ -416,3 +416,59 @@ test("uploadAudioToStore routes to connected store, falls back when disconnected
     /VPS audio upload failed/,
   );
 });
+
+test("[AUDIO-CONTEXT-MENU-CANRUN] media.setAudioLayout.canRun resolves args.nodeId when selection is text", () => {
+  const editor = createEditor({
+    plugins: [paragraph(), mediaAudio()],
+    content: "<p>Intro</p>",
+  });
+  assert.equal(
+    editor.commands.run("media.insertAudio", {
+      src: "https://example.com/song.mp3",
+    }),
+    true,
+  );
+  const aud = editor.getState().doc.content.find((n) => n.type === "audio");
+  const para = editor
+    .getState()
+    .doc.content.find((n) => n.type === "paragraph");
+  assert.ok(aud?.id !== undefined && para?.id !== undefined);
+
+  editor.dispatch({
+    steps: [],
+    selection: {
+      kind: "text",
+      anchor: { blockId: para.id, offset: 0 },
+      focus: { blockId: para.id, offset: 0 },
+    },
+  });
+
+  assert.equal(editor.commands.can("media.setAudioLayout"), false);
+  assert.equal(
+    editor.commands.can("media.setAudioLayout", {
+      nodeId: para.id,
+      layout: "wrap",
+    }),
+    false,
+  );
+  assert.equal(
+    editor.commands.can("media.setAudioLayout", {
+      nodeId: aud.id,
+      layout: "wrap",
+      align: "left",
+    }),
+    true,
+  );
+  assert.equal(
+    editor.commands.run("media.setAudioLayout", {
+      nodeId: aud.id,
+      layout: "wrap",
+      align: "left",
+    }),
+    true,
+  );
+  const updated = editor.getState().doc.content.find((n) => n.id === aud.id);
+  assert.equal(updated?.attrs["layout"], "wrap");
+  assert.equal(updated?.attrs["align"], "left");
+  editor.destroy();
+});

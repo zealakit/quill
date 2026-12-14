@@ -15,7 +15,7 @@ Headless, доступные Base Components и composables rich text редак
 pnpm add @zealakit/quill @zealakit/quill-vue @zealakit/quill-plugin-paragraph @zealakit/quill-plugin-basic-styles @zealakit/ui-engine vue
 ```
 
-Диапазоны peer-зависимостей: `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.3` (точная), `vue` `^3.5.0`.
+Диапазоны peer-зависимостей: `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.4` (точная), `vue` `^3.5.0`.
 
 ## Usage
 

@@ -5,6 +5,14 @@ declare module "@zealakit/pdf" {
     readonly pageCount: number;
     dispose(): Promise<void>;
   };
+  export type GeneratePdfSpec = {
+    readonly pageSize?:
+      | "A4"
+      | "Letter"
+      | { readonly widthPt: number; readonly heightPt: number }
+      | undefined;
+    readonly orientation?: "portrait" | "landscape" | undefined;
+  };
   export function openPdf(
     input: PdfInput,
     options?: { readonly password?: string; readonly signal?: AbortSignal },
@@ -13,11 +21,24 @@ declare module "@zealakit/pdf" {
 }
 
 declare module "@zealakit/pdf/html" {
-  import type { PdfDocumentHandle, PdfInput } from "@zealakit/pdf";
+  import type {
+    GeneratePdfSpec,
+    PdfDocumentHandle,
+    PdfInput,
+  } from "@zealakit/pdf";
   export type PdfExportWarning = {
     readonly code: string;
     readonly pageIndex: number;
     readonly message: string;
+  };
+  export type HtmlToPdfWarning = {
+    readonly code:
+      | "asset-failed"
+      | "font-fallback"
+      | "oversized-block-sliced"
+      | "unsupported-css-ignored";
+    readonly message: string;
+    readonly target?: string | undefined;
   };
   export type PdfToHtmlResult = {
     readonly html: string;
@@ -29,7 +50,7 @@ declare module "@zealakit/pdf/html" {
   export type HtmlToPdfResult = {
     readonly pdfBytes: Uint8Array;
     readonly pageCount: number;
-    readonly warnings: readonly PdfExportWarning[];
+    readonly warnings: readonly HtmlToPdfWarning[];
   };
   export function convertPdfToHtml(
     input: PdfInput | PdfDocumentHandle,
@@ -40,15 +61,11 @@ declare module "@zealakit/pdf/html" {
       readonly signal?: AbortSignal;
     },
   ): Promise<PdfToHtmlResult>;
-  export type PdfPageSizeSpec =
-    | "A4"
-    | "Letter"
-    | { readonly widthPt: number; readonly heightPt: number };
   export function convertHtmlToPdfWithReport(
     input: string,
     options?: {
       readonly title?: string;
-      readonly pageSize?: PdfPageSizeSpec;
+      readonly pageSize?: GeneratePdfSpec["pageSize"];
       readonly orientation?: "portrait" | "landscape";
       readonly headerText?: string;
       readonly footerText?: string;
@@ -66,6 +83,15 @@ declare module "@zealakit/pdf/render" {
     readonly heightPx: number;
     readonly rgba: Uint8ClampedArray;
   };
+  export type RenderedPageEncoded = {
+    readonly format: "webp" | "png" | "jpeg";
+    readonly pageIndex: number;
+    readonly widthPx: number;
+    readonly heightPx: number;
+    readonly data: Uint8Array;
+    readonly mimeType: string;
+  };
+  export type RenderPageResult = RenderedPageRgba | RenderedPageEncoded;
   export function renderPage(
     handleOrInput: PdfDocumentHandle | PdfInput,
     pageIndex: number,
@@ -75,7 +101,7 @@ declare module "@zealakit/pdf/render" {
       readonly priority?: "immediate" | "overscan" | "background";
       readonly signal?: AbortSignal;
     },
-  ): Promise<RenderedPageRgba>;
+  ): Promise<RenderPageResult>;
 }
 
 declare module "@zealakit/pdf/markdown" {

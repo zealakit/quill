@@ -2,7 +2,7 @@
 
 [English](https://github.com/zealakit/quill/blob/main/docs/guide/guide.en-US.md) | [Tiếng Việt](https://github.com/zealakit/quill/blob/main/docs/guide/guide.vi-VN.md) | [中文](https://github.com/zealakit/quill/blob/main/docs/guide/guide.zh-CN.md) | [Русский](https://github.com/zealakit/quill/blob/main/docs/guide/guide.ru-RU.md) | [Español](https://github.com/zealakit/quill/blob/main/docs/guide/guide.es-ES.md) | [日本語](https://github.com/zealakit/quill/blob/main/docs/guide/guide.ja-JP.md) | [ລາວ](https://github.com/zealakit/quill/blob/main/docs/guide/guide.lo-LA.md) | [Français](https://github.com/zealakit/quill/blob/main/docs/guide/guide.fr-FR.md) | [Deutsch](https://github.com/zealakit/quill/blob/main/docs/guide/guide.de-DE.md)
 
-`@zealakit/quill` ist ein **Headless-Rich-Text-Editor mit Opt-in-Architektur**. Er liefert weder CSS noch gebündelte Voreinstellungen aus – Anwender wählen und kombinieren explizit nur die Plugins, die sie aus den 24 unabhängigen `@zealakit/quill-plugin-*`-Paketen benötigen.
+`@zealakit/quill` ist ein **Headless-Rich-Text-Editor mit Opt-in-Architektur**. Er liefert weder CSS noch gebündelte Voreinstellungen aus – Anwender wählen und kombinieren explizit nur die Plugins, die sie aus den 26 unabhängigen `@zealakit/quill-plugin-*`-Paketen benötigen.
 
 ---
 
@@ -13,7 +13,7 @@ Jede Bearbeitungsfunktion ist ein eigenständiges Paket mit `sideEffects: false`
 - **Text & Inline-Formatierung**: `@zealakit/quill-plugin-paragraph`, `@zealakit/quill-plugin-heading`, `@zealakit/quill-plugin-basic-styles`, `@zealakit/quill-plugin-font`, `@zealakit/quill-plugin-remove-format`, `@zealakit/quill-plugin-link`, `@zealakit/quill-plugin-autolink`
 - **Blöcke & Struktur**: `@zealakit/quill-plugin-block-quote`, `@zealakit/quill-plugin-code-block`, `@zealakit/quill-plugin-horizontal-line`, `@zealakit/quill-plugin-alignment`, `@zealakit/quill-plugin-indent`, `@zealakit/quill-plugin-list`
 - **Medien, Einbettungen & Daten**: `@zealakit/quill-plugin-image`, `@zealakit/quill-plugin-video`, `@zealakit/quill-plugin-audio`, `@zealakit/quill-plugin-pdf`, `@zealakit/quill-plugin-datagrid`, `@zealakit/quill-plugin-merge-field`
-- **Bearbeitungswerkzeuge & Produktivität**: `@zealakit/quill-plugin-history`, `@zealakit/quill-plugin-clipboard`, `@zealakit/quill-plugin-placeholder`, `@zealakit/quill-plugin-task-list`, `@zealakit/quill-plugin-slash-menu`, `@zealakit/quill-plugin-word-count`
+- **Bearbeitungswerkzeuge & Produktivität**: `@zealakit/quill-plugin-history`, `@zealakit/quill-plugin-clipboard`, `@zealakit/quill-plugin-placeholder`, `@zealakit/quill-plugin-task-list`, `@zealakit/quill-plugin-slash-menu`, `@zealakit/quill-plugin-composer`, `@zealakit/quill-plugin-mdx`
 
 ```ts
 import { createEditor } from "@zealakit/quill";

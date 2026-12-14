@@ -68,7 +68,7 @@
   "peerDependencies": {
     "@zealakit/quill": "^1.0.0-beta.2",
     "@zealakit/ui-engine": "^1.0.0-beta.4",
-    "@zealakit/media-image": "^1.0.0-beta.3"
+    "@zealakit/media-image": "^1.0.0-beta.5"
   },
   "peerDependenciesMeta": {
     "@zealakit/media-image": {

@@ -371,11 +371,21 @@ export const mediaVideo: QuillPluginFactory<MediaPluginConfig> =
           },
         },
         "media.setVideoLayout": {
-          canRun: (state) => {
-            if (state.readOnly || state.selection.kind !== "node") {
+          canRun: (state, args) => {
+            if (state.readOnly) {
               return false;
             }
-            const node = findNodeById(state.doc, state.selection.nodeId);
+            const rawNodeId = isRecord(args) ? own(args, "nodeId") : undefined;
+            const nodeId =
+              typeof rawNodeId === "string" && rawNodeId !== ""
+                ? rawNodeId
+                : state.selection.kind === "node"
+                  ? state.selection.nodeId
+                  : null;
+            if (nodeId === null) {
+              return false;
+            }
+            const node = findNodeById(state.doc, nodeId);
             return node !== null && node.type === "video";
           },
           run: (ctx, args) => {

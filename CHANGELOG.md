@@ -13,7 +13,7 @@
 
 ### Changed
 
-- Updated external `@zealakit/*` peer and dev dependencies to the latest published releases: `@zealakit/ui-engine` (`^1.0.0-beta.2` public / `1.0.0-beta.2` exact for `/internal` importers), `@zealakit/datagrid` `^1.0.0-beta.3`, `@zealakit/pdf` `^1.0.0-beta.2`, and `@zealakit/media-{audio,image,video}` `^1.0.0-beta.3`.
+- Updated external `@zealakit/*` peer and dev dependencies to the latest published releases: `@zealakit/ui-engine` (`^1.0.0-beta.4` public / `1.0.0-beta.4` exact for `/internal` importers), `@zealakit/datagrid` `^1.0.0-beta.5`, `@zealakit/pdf` `^1.0.0-beta.4`, and `@zealakit/media-{audio,image,video}` `^1.0.0-beta.5`.
 - Upgraded workspace devDependencies: `@types/node` `^26.6.11`, `oxlint` `1.96.0`, `oxfmt` `0.81.0`, `shiki` `^4.6.1`, `fast-check` `^4.11.0`, `@types/react` `^19.3.3`, `@sveltejs/package` `^3.0.3`, `svelte` `^5.60.2`, `svelte-check` `^4.7.9`, `vue` `^3.5.47`, and `@vue/server-renderer` `^3.5.47` (`typescript` kept at `^6.0.3` for `svelte2tsx` compatibility).
 
 ### Fixed

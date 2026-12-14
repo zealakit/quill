@@ -60,7 +60,7 @@ Eingebettete Audio-Blöcke mit optionalem Wellenform-Canvas für `@zealakit/quil
 pnpm add @zealakit/quill @zealakit/quill-plugin-audio @zealakit/ui-engine
 ```
 
-Benötigt `@zealakit/ui-engine` `^1.0.0-beta.3` und optional `@zealakit/media-audio` `^1.0.0-beta.3` zum Beenden der Audio-Worker (`disposeAudioPluginWorkers()`).
+Benötigt `@zealakit/ui-engine` `^1.0.0-beta.4` und optional `@zealakit/media-audio` `^1.0.0-beta.5` zum Beenden der Audio-Worker (`disposeAudioPluginWorkers()`).
 
 ## @zealakit/quill-plugin-autolink
 
@@ -283,7 +283,7 @@ Eingebettete strukturierte Datenraster für `@zealakit/quill`, unterstützt durc
 pnpm add @zealakit/quill @zealakit/quill-plugin-datagrid @zealakit/datagrid @zealakit/ui-engine
 ```
 
-Benötigt `@zealakit/datagrid` `^1.0.0-beta.3` und `@zealakit/ui-engine` `^1.0.0-beta.3`. Rendert eine `role="grid"`-Oberfläche ohne HTML-Sink innerhalb einer Quill-`EmbedRegion` und delegiert Grid-Status, Größenänderung und Zwischenablage-Formelschutz an `@zealakit/datagrid`.
+Benötigt `@zealakit/datagrid` `^1.0.0-beta.5` und `@zealakit/ui-engine` `^1.0.0-beta.4`. Rendert eine `role="grid"`-Oberfläche ohne HTML-Sink innerhalb einer Quill-`EmbedRegion` und delegiert Grid-Status, Größenänderung und Zwischenablage-Formelschutz an `@zealakit/datagrid`.
 
 ## @zealakit/quill-plugin-font
 
@@ -430,7 +430,7 @@ pnpm add @zealakit/quill @zealakit/quill-plugin-image @zealakit/ui-engine
 | `@zealakit/quill-plugin-image/upload` | `imageUpload()` (`UploadAdapter`, Fortschritt, Wiederholung, Abbruch). |
 | `@zealakit/quill-plugin-image/pipeline` | `wrapUploadAdapter()` und `disposeImagePluginWorkers()` für Wasm-EXIF/GPS-Entfernung, Skalierung/Transcodierung und ThumbHash. |
 
-Benötigt `@zealakit/ui-engine` `^1.0.0-beta.3` und optional `@zealakit/media-image` `^1.0.0-beta.3` (nur für `@zealakit/quill-plugin-image/pipeline` erforderlich).
+Benötigt `@zealakit/ui-engine` `^1.0.0-beta.4` und optional `@zealakit/media-image` `^1.0.0-beta.5` (nur für `@zealakit/quill-plugin-image/pipeline` erforderlich).
 
 ## @zealakit/quill-plugin-indent
 
@@ -601,7 +601,7 @@ const editor = createEditor({
 });
 ```
 
-Benötigt `@zealakit/ui-engine` `^1.0.0-beta.3`. Exportiert `MERGE_FIELD_PLUGIN_NAME`, `MERGE_FIELD_NODE`, `mergeField`, Schema-Helfer und den Feldauswähler.
+Benötigt `@zealakit/ui-engine` `^1.0.0-beta.4`. Exportiert `MERGE_FIELD_PLUGIN_NAME`, `MERGE_FIELD_NODE`, `mergeField`, Schema-Helfer und den Feldauswähler.
 
 ## @zealakit/quill-plugin-paragraph
 
@@ -639,7 +639,7 @@ Headless-PDF-Import, -Export und `<canvas>`-Seitenvorschau für `@zealakit/quill
 pnpm add @zealakit/quill @zealakit/quill-plugin-pdf @zealakit/pdf @zealakit/ui-engine
 ```
 
-Benötigt `@zealakit/pdf` `^1.0.0-beta.3` und `@zealakit/ui-engine` `^1.0.0-beta.3`. Integriert Headless-PDF-HTML/Markdown-Konvertierung und `<canvas>`-Seitenrasterung über `@zealakit/pdf` ohne externe UI-Bibliothek und exportiert `disposePdfPluginWorkers()`.
+Benötigt `@zealakit/pdf` `^1.0.0-beta.4` und `@zealakit/ui-engine` `^1.0.0-beta.4`. Integriert Headless-PDF-HTML/Markdown-Konvertierung und `<canvas>`-Seitenrasterung über `@zealakit/pdf` ohne externe UI-Bibliothek und exportiert `disposePdfPluginWorkers()`.
 
 ## @zealakit/quill-plugin-placeholder
 
@@ -722,7 +722,7 @@ const editor = createEditor({
 });
 ```
 
-Benötigt `@zealakit/ui-engine` `^1.0.0-beta.3`. Exportiert `SLASH_MENU_PLUGIN_NAME`, `buildSlashMenuDefinition` und `slashMenu`.
+Benötigt `@zealakit/ui-engine` `^1.0.0-beta.4`. Exportiert `SLASH_MENU_PLUGIN_NAME`, `buildSlashMenuDefinition` und `slashMenu`.
 
 ## @zealakit/quill-plugin-task-list
 
@@ -752,7 +752,7 @@ Eingebettete Video-Blöcke für `@zealakit/quill`, unterstützt durch `@zealakit
 pnpm add @zealakit/quill @zealakit/quill-plugin-video @zealakit/ui-engine
 ```
 
-Benötigt `@zealakit/ui-engine` `^1.0.0-beta.3` und optional `@zealakit/media-video` `^1.0.0-beta.3` zum Beenden der Video-Worker (`disposeVideoPluginWorkers()`). Rendert `<video controls>` in einer Quill-`EmbedRegion` mit `@zealakit/ui-engine/drag`-Ziehgriffen (`NS8`).
+Benötigt `@zealakit/ui-engine` `^1.0.0-beta.4` und optional `@zealakit/media-video` `^1.0.0-beta.5` zum Beenden der Video-Worker (`disposeVideoPluginWorkers()`). Rendert `<video controls>` in einer Quill-`EmbedRegion` mit `@zealakit/ui-engine/drag`-Ziehgriffen (`NS8`).
 
 ## License
 

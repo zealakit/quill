@@ -178,7 +178,7 @@ function renderInlineMarkdown(text: string): string {
       const safeSrc = validateSafeUrlOrThrow(src);
       const token = `%%QUILL_MD_MEDIA_${String(mediaSpans.length)}%%`;
       mediaSpans.push(
-        `<img src="${escapeHtml(safeSrc)}" alt="${escapeHtml(alt)}">`,
+        `<img src="${escapeAttr(safeSrc)}" alt="${escapeAttr(alt)}">`,
       );
       return token;
     })
@@ -186,7 +186,7 @@ function renderInlineMarkdown(text: string): string {
       const safeHref = validateSafeUrlOrThrow(href);
       const token = `%%QUILL_MD_MEDIA_${String(mediaSpans.length)}%%`;
       mediaSpans.push(
-        `<a href="${escapeHtml(safeHref)}">${escapeHtml(label)}</a>`,
+        `<a href="${escapeAttr(safeHref)}">${escapeHtml(label)}</a>`,
       );
       return token;
     });
@@ -264,7 +264,7 @@ export function markdownToHtml(markdown: string): MarkdownParseResult {
           };
         }
         const classAttr =
-          lang === "" ? "" : ` class="language-${escapeHtml(lang)}"`;
+          lang === "" ? "" : ` class="language-${escapeAttr(lang)}"`;
         blocks.push(
           `<pre><code${classAttr}>${escapeHtml(codeLines.join("\n"))}</code></pre>`,
         );
@@ -367,7 +367,7 @@ export function markdownToHtml(markdown: string): MarkdownParseResult {
       if (standaloneImage !== null) {
         const alt = standaloneImage[1] ?? "";
         const src = validateSafeUrlOrThrow(standaloneImage[2] ?? "");
-        blocks.push(`<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}">`);
+        blocks.push(`<img src="${escapeAttr(src)}" alt="${escapeAttr(alt)}">`);
         i += 1;
         continue;
       }

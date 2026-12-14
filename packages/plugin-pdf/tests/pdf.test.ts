@@ -693,3 +693,82 @@ test("uploadPdfToStore routes to connected store, returns null when disconnected
     /PDF store upload failed/,
   );
 });
+
+test("[PDF-CONTEXT-MENU-AND-BLOB] contextMenu passes { nodeId, page } args and validatePdfAttrs accepts blob: URLs", () => {
+  const blobAttrs = validatePdfAttrs({
+    src: "blob:https://example.com/1234-5678",
+    page: 2,
+    zoom: 1,
+  });
+  assert.ok(blobAttrs !== null);
+  assert.equal(blobAttrs.src, "blob:https://example.com/1234-5678");
+
+  const plugin = pdf();
+  const editor = createEditor({
+    plugins: [paragraph(), plugin],
+    content: "<p>Intro</p>",
+  });
+  assert.equal(
+    editor.commands.run("pdf.insertEmbed", {
+      src: "blob:https://example.com/doc.pdf",
+      page: 2,
+      zoom: 1,
+    }),
+    true,
+  );
+  const pdfNode = editor.getState().doc.content.find((n) => n.type === "pdf");
+  const para = editor
+    .getState()
+    .doc.content.find((n) => n.type === "paragraph");
+  assert.ok(pdfNode?.id !== undefined && para?.id !== undefined);
+
+  // Keep selection on paragraph to verify context-menu args include nodeId.
+  editor.dispatch({
+    steps: [],
+    selection: {
+      kind: "text",
+      anchor: { blockId: para.id, offset: 0 },
+      focus: { blockId: para.id, offset: 0 },
+    },
+  });
+
+  const provider = plugin.definition.contextMenu?.[0];
+  assert.ok(provider !== undefined);
+  const groups = provider.resolve({
+    state: editor.getState(),
+    schema: editor.schema,
+    target: {
+      kind: "embed",
+      embedKind: "pdf",
+      nodeId: pdfNode.id,
+      node: pdfNode,
+      readOnly: false,
+      clientX: 0,
+      clientY: 0,
+    },
+  } as never);
+  const items = groups[0]?.items ?? [];
+  const prevItem = items.find(
+    (i) => i.kind === "action" && i.id === "pdf-prev-page",
+  );
+  const nextItem = items.find(
+    (i) => i.kind === "action" && i.id === "pdf-next-page",
+  );
+  assert.ok(prevItem?.kind === "action" && nextItem?.kind === "action");
+  assert.deepEqual(prevItem.args, { nodeId: pdfNode.id, page: 1 });
+  assert.deepEqual(nextItem.args, { nodeId: pdfNode.id, page: 3 });
+
+  assert.equal(editor.commands.can("pdf.setPage", nextItem.args), true);
+  assert.equal(editor.commands.run("pdf.setPage", nextItem.args), true);
+  const afterNext = editor
+    .getState()
+    .doc.content.find((n) => n.id === pdfNode.id);
+  assert.equal(afterNext?.attrs["page"], 3);
+
+  assert.equal(editor.commands.run("pdf.setPage", prevItem.args), true);
+  const afterPrev = editor
+    .getState()
+    .doc.content.find((n) => n.id === pdfNode.id);
+  assert.equal(afterPrev?.attrs["page"], 1);
+  editor.destroy();
+});
