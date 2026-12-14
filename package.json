@@ -67,6 +67,7 @@
     "dev:nextjs": "pnpm --filter @zealakit/quill-nextjs-example run dev",
     "dev:markdown": "pnpm --filter @zealakit/quill-markdown-example run dev",
     "dev:onenote": "pnpm --filter @zealakit/quill-onenote-example run dev",
+    "dev:viewer": "pnpm --filter @zealakit/quill-viewer-example run dev",
     "pack:packages": "node scripts/pack-packages.mjs",
     "npm:publish:check": "pnpm check:local-engine && node --strip-types scripts/npm-publish.ts check",
     "npm:publish:core": "pnpm check:local-engine && node --strip-types scripts/npm-publish.ts core",
