@@ -205,6 +205,7 @@ export type ViewerCodeHighlighter = {
     language: string,
     theme?: string,
   ) => Promise<readonly (readonly ViewerCodeToken[])[] | null>;
+  readonly dispose?: () => void;
 };
 
 export type QuillSerializedMark = {

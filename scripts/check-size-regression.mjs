@@ -99,6 +99,9 @@ const failures = [];
 for (const [name, { gzip }] of Object.entries(measured)) {
   const reference = baseline[name]?.gzip;
   if (typeof reference !== "number") {
+    failures.push(
+      `${name}: missing from size-baseline.json (run pnpm size:baseline)`,
+    );
     continue;
   }
   const budget = sizeBudget(reference);

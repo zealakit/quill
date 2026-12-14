@@ -81,9 +81,6 @@ export function createLinkMark(attrs: LinkAttrs): Mark {
 /** Removes any link mark by type; `removeMark` matches on `type` only. */
 const ANY_LINK_MARK: Mark = { type: LINK_MARK, attrs: {} };
 
-/** Cleanup callback for the currently open fallback link popover, if any. */
-let closeActivePopover: (() => void) | null = null;
-
 const linkMarkSpec: MarkSpec = {
   attrs: {
     href: {
@@ -581,259 +578,268 @@ function linkUpcastAttrs(
  * `FR-2.3a` / `[NS9]` — the link mark, its four commands, the `Mod-k` binding
  * and the `<a>` HTML contract.
  */
-export const link = definePlugin(() => ({
-  name: LINK_PLUGIN_NAME,
-  version: "1.0.0-beta.2",
-  schema: {
-    marks: {
-      [LINK_MARK]: linkMarkSpec,
-    },
-  },
-  commands: {
-    "link.set": {
-      run(context: CommandContext, args?: unknown): boolean {
-        const attrs = parseSetArgs(args);
-        if (attrs === null) {
-          return false;
-        }
-        return setLink(context, attrs);
+export const link = definePlugin(() => {
+  let closeActivePopover: (() => void) | null = null;
+  return {
+    name: LINK_PLUGIN_NAME,
+    version: "1.0.0-beta.2",
+    schema: {
+      marks: {
+        [LINK_MARK]: linkMarkSpec,
       },
-      isActive: (state: EditorState): boolean => selectionHasLink(state),
-      value: (state: EditorState): unknown => linkHrefAtSelection(state),
     },
-    "link.unset": {
-      run(context: CommandContext): boolean {
-        return unsetLink(context);
+    commands: {
+      "link.set": {
+        run(context: CommandContext, args?: unknown): boolean {
+          const attrs = parseSetArgs(args);
+          if (attrs === null) {
+            return false;
+          }
+          return setLink(context, attrs);
+        },
+        isActive: (state: EditorState): boolean => selectionHasLink(state),
+        value: (state: EditorState): unknown => linkHrefAtSelection(state),
       },
-      isActive: (state: EditorState): boolean => selectionHasLink(state),
-    },
-    "link.toggle": {
-      run(context: CommandContext, args?: unknown): boolean {
-        if (selectionHasLinkNow(context.state, context.schema)) {
+      "link.unset": {
+        run(context: CommandContext): boolean {
           return unsetLink(context);
-        }
-        const attrs = parseSetArgs(args);
-        if (attrs === null) {
-          return false;
-        }
-        return setLink(context, attrs);
+        },
+        isActive: (state: EditorState): boolean => selectionHasLink(state),
       },
-      isActive: (state: EditorState): boolean => selectionHasLink(state),
-      value: (state: EditorState): unknown => linkHrefAtSelection(state),
-    },
-    "link.openPopover": {
-      run(context: CommandContext): boolean {
-        const view = context.view;
-        if (!isLinkPopoverView(view)) {
-          return false;
-        }
-        const mark = selectionLinkMark(context.state, context.schema);
-        return (
-          view.openLinkPopover?.(mark === null ? null : attrsOfMark(mark)) ??
-          false
-        );
+      "link.toggle": {
+        run(context: CommandContext, args?: unknown): boolean {
+          if (selectionHasLinkNow(context.state, context.schema)) {
+            return unsetLink(context);
+          }
+          const attrs = parseSetArgs(args);
+          if (attrs === null) {
+            return false;
+          }
+          return setLink(context, attrs);
+        },
+        isActive: (state: EditorState): boolean => selectionHasLink(state),
+        value: (state: EditorState): unknown => linkHrefAtSelection(state),
       },
-      isActive: (state: EditorState): boolean => selectionHasLink(state),
+      "link.openPopover": {
+        run(context: CommandContext): boolean {
+          const view = context.view;
+          if (!isLinkPopoverView(view)) {
+            return false;
+          }
+          const mark = selectionLinkMark(context.state, context.schema);
+          return (
+            view.openLinkPopover?.(mark === null ? null : attrsOfMark(mark)) ??
+            false
+          );
+        },
+        isActive: (state: EditorState): boolean => selectionHasLink(state),
+      },
     },
-  },
-  keymap: [{ key: "Mod-k", command: "link.openPopover" }],
-  toolbar: [
-    {
-      command: "link.openPopover",
-      label: "Link",
-      icon: "link",
-      group: "link",
-    },
-    {
-      command: "link.unset",
-      label: "Remove link",
-      icon: "unlink",
-      group: "link",
-    },
-  ],
-  contextMenu: [
-    {
-      id: "link",
-      priority: 10,
-      targets: ["text"],
-      resolve: (ctx) => {
-        const mark = selectionLinkMark(ctx.state, ctx.schema);
-        const href = mark === null ? null : attrsOfMark(mark).href;
-        return [
-          {
-            id: "text-link",
-            priority: 10,
-            items: [
-              {
-                kind: "popover-trigger",
-                id: "link-edit",
-                label: mark !== null ? "Edit link" : "Add link",
-                icon: "link",
-                disabled: ctx.target.readOnly,
-                openPopover: (popCtx) => {
-                  if (popCtx.runCommand("link.openPopover")) {
-                    return true;
-                  }
-                  if (typeof document === "undefined") {
-                    return false;
-                  }
-                  closeActivePopover?.();
-                  closeActivePopover = null;
-                  const doc = document;
-                  const existing = doc.querySelector(
-                    '[data-quill-link-popover="true"]',
-                  );
-                  existing?.remove();
-                  const popover = doc.createElement("form");
-                  popover.noValidate = true;
-                  popover.className = "quill-link-popover";
-                  popover.dataset["quillUi"] = "true";
-                  popover.dataset["quillLinkPopover"] = "true";
-                  popover.style.setProperty("position", "fixed");
-                  popover.style.setProperty("z-index", "1020");
-                  popover.style.setProperty("display", "flex");
-                  popover.style.setProperty("gap", "6px");
-                  popover.style.setProperty("align-items", "center");
-                  popover.style.setProperty("padding", "8px");
-                  popover.style.setProperty("border-radius", "6px");
-                  popover.style.setProperty("border", "1px solid #cbd5e1");
-                  popover.style.setProperty("background", "#ffffff");
-                  popover.style.setProperty("color", "#0f172a");
-                  popover.style.setProperty(
-                    "box-shadow",
-                    "0 8px 24px rgba(15, 23, 42, 0.16)",
-                  );
-                  const anchorObj = popCtx.anchor as
-                    | { readonly getBoundingClientRect?: () => DOMRect }
-                    | undefined;
-                  const rect =
-                    typeof anchorObj?.getBoundingClientRect === "function"
-                      ? anchorObj.getBoundingClientRect()
-                      : { left: 24, bottom: 24 };
-                  popover.style.setProperty(
-                    "left",
-                    `${String(Math.max(8, rect.left))}px`,
-                  );
-                  popover.style.setProperty(
-                    "top",
-                    `${String(Math.max(8, rect.bottom + 6))}px`,
-                  );
-
-                  const input = doc.createElement("input");
-                  input.type = "url";
-                  input.placeholder = "https://example.com";
-                  input.value = href ?? "";
-                  input.dataset["quillUi"] = "true";
-                  input.setAttribute("aria-label", "Link URL");
-                  input.style.setProperty("min-width", "220px");
-                  input.style.setProperty("padding", "4px 8px");
-
-                  const applyBtn = doc.createElement("button");
-                  applyBtn.type = "submit";
-                  applyBtn.textContent = "Apply";
-                  applyBtn.dataset["quillUi"] = "true";
-
-                  const cancelBtn = doc.createElement("button");
-                  cancelBtn.type = "button";
-                  cancelBtn.textContent = "Cancel";
-                  cancelBtn.dataset["quillUi"] = "true";
-
-                  let onKey: (ev: KeyboardEvent) => void = () => {};
-                  let onPointerDown: (ev: PointerEvent) => void = () => {};
-                  let cleanup: () => void = () => {};
-                  let closed = false;
-                  const close = (restore: boolean): void => {
-                    if (closed) {
-                      return;
+    keymap: [{ key: "Mod-k", command: "link.openPopover" }],
+    toolbar: [
+      {
+        command: "link.openPopover",
+        label: "Link",
+        icon: "link",
+        group: "link",
+      },
+      {
+        command: "link.unset",
+        label: "Remove link",
+        icon: "unlink",
+        group: "link",
+      },
+    ],
+    contextMenu: [
+      {
+        id: "link",
+        priority: 10,
+        targets: ["text"],
+        resolve: (ctx) => {
+          const mark = selectionLinkMark(ctx.state, ctx.schema);
+          const href = mark === null ? null : attrsOfMark(mark).href;
+          return [
+            {
+              id: "text-link",
+              priority: 10,
+              items: [
+                {
+                  kind: "popover-trigger",
+                  id: "link-edit",
+                  label: mark !== null ? "Edit link" : "Add link",
+                  icon: "link",
+                  disabled: ctx.target.readOnly,
+                  openPopover: (popCtx) => {
+                    if (popCtx.runCommand("link.openPopover")) {
+                      return true;
                     }
-                    closed = true;
-                    doc.removeEventListener("keydown", onKey);
-                    doc.removeEventListener("pointerdown", onPointerDown, true);
-                    if (closeActivePopover === cleanup) {
-                      closeActivePopover = null;
+                    if (typeof document === "undefined") {
+                      return false;
                     }
-                    popover.remove();
-                    if (restore) {
-                      popCtx.restoreFocus();
-                    }
-                  };
-                  cleanup = (): void => close(false);
-                  closeActivePopover = cleanup;
-                  onKey = (ev: KeyboardEvent): void => {
-                    if (ev.key === "Escape") {
+                    closeActivePopover?.();
+                    closeActivePopover = null;
+                    const doc = document;
+                    const popover = doc.createElement("form");
+                    popover.noValidate = true;
+                    popover.className = "quill-link-popover";
+                    popover.dataset["quillUi"] = "true";
+                    popover.dataset["quillLinkPopover"] = "true";
+                    popover.style.setProperty("position", "fixed");
+                    popover.style.setProperty("z-index", "1020");
+                    popover.style.setProperty("display", "flex");
+                    popover.style.setProperty("gap", "6px");
+                    popover.style.setProperty("align-items", "center");
+                    popover.style.setProperty("padding", "8px");
+                    popover.style.setProperty("border-radius", "6px");
+                    popover.style.setProperty("border", "1px solid #cbd5e1");
+                    popover.style.setProperty("background", "#ffffff");
+                    popover.style.setProperty("color", "#0f172a");
+                    popover.style.setProperty(
+                      "box-shadow",
+                      "0 8px 24px rgba(15, 23, 42, 0.16)",
+                    );
+                    const anchorObj = popCtx.anchor as
+                      | { readonly getBoundingClientRect?: () => DOMRect }
+                      | undefined;
+                    const rect =
+                      typeof anchorObj?.getBoundingClientRect === "function"
+                        ? anchorObj.getBoundingClientRect()
+                        : { left: 24, bottom: 24 };
+                    popover.style.setProperty(
+                      "left",
+                      `${String(Math.max(8, rect.left))}px`,
+                    );
+                    popover.style.setProperty(
+                      "top",
+                      `${String(Math.max(8, rect.bottom + 6))}px`,
+                    );
+
+                    const input = doc.createElement("input");
+                    input.type = "url";
+                    input.placeholder = "https://example.com";
+                    input.value = href ?? "";
+                    input.dataset["quillUi"] = "true";
+                    input.setAttribute("aria-label", "Link URL");
+                    input.style.setProperty("min-width", "220px");
+                    input.style.setProperty("padding", "4px 8px");
+
+                    const applyBtn = doc.createElement("button");
+                    applyBtn.type = "submit";
+                    applyBtn.textContent = "Apply";
+                    applyBtn.dataset["quillUi"] = "true";
+
+                    const cancelBtn = doc.createElement("button");
+                    cancelBtn.type = "button";
+                    cancelBtn.textContent = "Cancel";
+                    cancelBtn.dataset["quillUi"] = "true";
+
+                    let onKey: (ev: KeyboardEvent) => void = () => {};
+                    let onPointerDown: (ev: PointerEvent) => void = () => {};
+                    let cleanup: () => void = () => {};
+                    let closed = false;
+                    const close = (restore: boolean): void => {
+                      if (closed) {
+                        return;
+                      }
+                      closed = true;
+                      doc.removeEventListener("keydown", onKey);
+                      doc.removeEventListener(
+                        "pointerdown",
+                        onPointerDown,
+                        true,
+                      );
+                      if (closeActivePopover === cleanup) {
+                        closeActivePopover = null;
+                      }
+                      popover.remove();
+                      if (restore) {
+                        popCtx.restoreFocus();
+                      }
+                    };
+                    cleanup = (): void => close(false);
+                    closeActivePopover = cleanup;
+                    onKey = (ev: KeyboardEvent): void => {
+                      if (ev.key === "Escape") {
+                        ev.preventDefault();
+                        close(true);
+                      }
+                    };
+                    onPointerDown = (ev: PointerEvent): void => {
+                      const target = ev.target;
+                      if (target instanceof Node && popover.contains(target)) {
+                        return;
+                      }
+                      close(false);
+                    };
+                    doc.addEventListener("keydown", onKey);
+                    doc.addEventListener("pointerdown", onPointerDown, true);
+                    cancelBtn.addEventListener("click", () => close(true));
+                    popover.addEventListener("submit", (ev) => {
                       ev.preventDefault();
+                      const nextHref = input.value.trim();
+                      if (nextHref === "") {
+                        popCtx.runCommand("link.unset");
+                      } else {
+                        popCtx.runCommand("link.set", { href: nextHref });
+                      }
                       close(true);
-                    }
-                  };
-                  onPointerDown = (ev: PointerEvent): void => {
-                    const target = ev.target;
-                    if (target instanceof Node && popover.contains(target)) {
-                      return;
-                    }
-                    close(false);
-                  };
-                  doc.addEventListener("keydown", onKey);
-                  doc.addEventListener("pointerdown", onPointerDown, true);
-                  cancelBtn.addEventListener("click", () => close(true));
-                  popover.addEventListener("submit", (ev) => {
-                    ev.preventDefault();
-                    const nextHref = input.value.trim();
-                    if (nextHref === "") {
-                      popCtx.runCommand("link.unset");
-                    } else {
-                      popCtx.runCommand("link.set", { href: nextHref });
-                    }
-                    close(true);
-                  });
+                    });
 
-                  popover.append(input, applyBtn, cancelBtn);
-                  doc.body.append(popover);
-                  input.focus();
-                  return true;
+                    popover.append(input, applyBtn, cancelBtn);
+                    doc.body.append(popover);
+                    input.focus();
+                    return true;
+                  },
                 },
-              },
-              ...(href !== null && isSafeUrl(href)
-                ? [
-                    {
-                      kind: "action" as const,
-                      id: "link-open",
-                      label: "Open link",
-                      icon: "link",
-                      run: () => {
-                        if (typeof globalThis.open === "function") {
-                          globalThis.open(
-                            href,
-                            "_blank",
-                            "noopener,noreferrer",
-                          );
-                          return true;
-                        }
-                        return false;
+                ...(href !== null && isSafeUrl(href)
+                  ? [
+                      {
+                        kind: "action" as const,
+                        id: "link-open",
+                        label: "Open link",
+                        icon: "link",
+                        run: () => {
+                          if (typeof globalThis.open === "function") {
+                            globalThis.open(
+                              href,
+                              "_blank",
+                              "noopener,noreferrer",
+                            );
+                            return true;
+                          }
+                          return false;
+                        },
                       },
-                    },
-                  ]
-                : []),
-              ...(mark !== null
-                ? [
-                    {
-                      kind: "action" as const,
-                      id: "link-unset",
-                      label: "Remove link",
-                      icon: "unlink",
-                      command: "link.unset",
-                    },
-                  ]
-                : []),
-            ],
-          },
-        ];
+                    ]
+                  : []),
+                ...(mark !== null
+                  ? [
+                      {
+                        kind: "action" as const,
+                        id: "link-unset",
+                        label: "Remove link",
+                        icon: "unlink",
+                        command: "link.unset",
+                      },
+                    ]
+                  : []),
+              ],
+            },
+          ];
+        },
       },
+    ],
+    mount() {
+      return () => {
+        closeActivePopover?.();
+        closeActivePopover = null;
+      };
     },
-  ],
-  upcast: [{ tag: "a", mark: LINK_MARK, attrs: linkUpcastAttrs }],
-  downcastMarks: { [LINK_MARK]: linkDowncast },
-  sanitize: {
-    tags: ["a"],
-    attrs: { a: ["href", "target", "rel"] },
-  },
-}));
+    upcast: [{ tag: "a", mark: LINK_MARK, attrs: linkUpcastAttrs }],
+    downcastMarks: { [LINK_MARK]: linkDowncast },
+    sanitize: {
+      tags: ["a"],
+      attrs: { a: ["href", "target", "rel"] },
+    },
+  };
+});

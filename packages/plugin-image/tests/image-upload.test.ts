@@ -48,7 +48,12 @@ const observer = definePlugin(() => ({
 function makeEditor(config: ImageUploadConfig, content = "<p></p>"): Editor {
   observed = [];
   return createEditor({
-    plugins: [paragraph(), image(), imageUpload(config), observer()],
+    plugins: [
+      paragraph(),
+      image({ allowDataImage: config.allowBase64Fallback === true }),
+      imageUpload(config),
+      observer(),
+    ],
     content,
   });
 }

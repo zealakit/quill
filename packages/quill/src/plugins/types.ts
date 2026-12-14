@@ -43,6 +43,8 @@ export type InputRule = {
   readonly command: string;
   readonly args?: (match: RegExpMatchArray) => unknown;
   readonly priority?: number;
+  /** When true, the rule runs on end-of-cursor matches and preserves the matched text. */
+  readonly preserveText?: boolean;
 };
 
 export type PasteRule = {

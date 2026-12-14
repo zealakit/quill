@@ -5,7 +5,10 @@
     type ViewerBlockNode,
     type ViewerCodeHighlighter,
   } from "@zealakit/quill-viewer";
-  import type { ViewerComponentMap } from "./types.js";
+  import type {
+    ViewerComponentMap,
+    ViewerMissingVariableRenderer,
+  } from "./types.js";
   import ViewerCodeBlock from "./viewer-code-block.svelte";
   import ViewerInlines from "./viewer-inlines.svelte";
   import Self from "./viewer-blocks.svelte";
@@ -19,6 +22,7 @@
     readonly variables?:
       | Readonly<Record<string, string | number | boolean | null | undefined>>
       | undefined;
+    readonly renderMissingVariable?: ViewerMissingVariableRenderer | undefined;
     readonly headingAnchors?: boolean | undefined;
     readonly enableShiki?: boolean | undefined;
     readonly shikiTheme?: string | undefined;
@@ -34,6 +38,7 @@
     allowedProps,
     onUnknownComponent,
     variables,
+    renderMissingVariable,
     headingAnchors,
     enableShiki,
     shikiTheme,
@@ -53,6 +58,7 @@
         {allowedProps}
         {onUnknownComponent}
         {variables}
+        {renderMissingVariable}
         {allowDataImageUrls}
       />
     </p>
@@ -78,6 +84,7 @@
         {allowedProps}
         {onUnknownComponent}
         {variables}
+        {renderMissingVariable}
         {allowDataImageUrls}
       />
     </svelte:element>
@@ -93,6 +100,7 @@
         {allowedProps}
         {onUnknownComponent}
         {variables}
+        {renderMissingVariable}
         {headingAnchors}
         {enableShiki}
         {shikiTheme}
@@ -140,9 +148,11 @@
             <Self
               blocks={item.blocks}
               {components}
+              {allowedComponents}
               {allowedProps}
               {onUnknownComponent}
               {variables}
+              {renderMissingVariable}
               {headingAnchors}
               {enableShiki}
               {shikiTheme}
@@ -175,9 +185,11 @@
             <Self
               blocks={item.blocks}
               {components}
+              {allowedComponents}
               {allowedProps}
               {onUnknownComponent}
               {variables}
+              {renderMissingVariable}
               {headingAnchors}
               {enableShiki}
               {shikiTheme}
@@ -201,9 +213,11 @@
                 <ViewerInlines
                   nodes={cell}
                   {components}
+                  {allowedComponents}
                   {allowedProps}
                   {onUnknownComponent}
                   {variables}
+                  {renderMissingVariable}
                   {allowDataImageUrls}
                 />
               </th>
@@ -218,9 +232,11 @@
                   <ViewerInlines
                     nodes={cell}
                     {components}
+                    {allowedComponents}
                     {allowedProps}
                     {onUnknownComponent}
                     {variables}
+                    {renderMissingVariable}
                     {allowDataImageUrls}
                   />
                 </td>
@@ -333,6 +349,7 @@
             {allowedProps}
             {onUnknownComponent}
             {variables}
+            {renderMissingVariable}
             {headingAnchors}
             {enableShiki}
             {shikiTheme}
@@ -352,6 +369,7 @@
         {allowedProps}
         {onUnknownComponent}
         {variables}
+        {renderMissingVariable}
         {headingAnchors}
         {enableShiki}
         {shikiTheme}
@@ -368,6 +386,7 @@
           {allowedProps}
           {onUnknownComponent}
           {variables}
+          {renderMissingVariable}
           {headingAnchors}
           {enableShiki}
           {shikiTheme}

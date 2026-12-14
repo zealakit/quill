@@ -87,10 +87,10 @@ function parseInlineNodes(
       const rawProps = match[4] ?? "";
       if (
         isValidMdxComponentName(compName, config) &&
-        schema.nodes["mdx_inline"] !== undefined
+        schema.nodes["mdx_inline_component"] !== undefined
       ) {
         out.push(
-          createNode("mdx_inline", {
+          createNode("mdx_inline_component", {
             id: nextId(),
             attrs: {
               componentName: compName,
@@ -171,7 +171,7 @@ function parseBlockLines(
 
   const blocks: QuillNode[] = [];
   const policy = config.expressionPolicy ?? "inert-text";
-  const singleLineTagRe = /^<([A-Z][A-Za-z0-9._-]*)([^>]*?)>(.*)<\/\1>$/;
+  const singleLineTagRe = /^<([A-Z][A-Za-z0-9._-]*)([^>]*?)>(.*?)<\/\1>$/;
   const openTagRe = /^<([A-Z][A-Za-z0-9._-]*)([^>]*?)(\/?)>$/;
   const taskItemRe = /^[-*]\s+\[([ xX])\]\s+(.*)$/;
   const esmRe = /^(?:import|export)\s+/;
@@ -244,8 +244,9 @@ function parseBlockLines(
       const rawProps = singleLineMatch[2] ?? "";
       const innerText = singleLineMatch[3] ?? "";
       if (
+        !innerText.includes(`</${compName}>`) &&
         isValidMdxComponentName(compName, config) &&
-        schema.nodes["mdx_block"] !== undefined
+        schema.nodes["mdx_component"] !== undefined
       ) {
         const props = parseJsxProps(compName, rawProps, config);
         const childBlocks =
@@ -260,7 +261,7 @@ function parseBlockLines(
                 maxDepth,
               );
         blocks.push(
-          createNode("mdx_block", {
+          createNode("mdx_component", {
             id: nextId(),
             attrs: { componentName: compName, props, selfClosing: false },
             content: childBlocks,
@@ -278,12 +279,12 @@ function parseBlockLines(
       const selfClosing = openMatch[3] === "/";
       if (
         isValidMdxComponentName(compName, config) &&
-        schema.nodes["mdx_block"] !== undefined
+        schema.nodes["mdx_component"] !== undefined
       ) {
         const props = parseJsxProps(compName, rawProps, config);
         if (selfClosing) {
           blocks.push(
-            createNode("mdx_block", {
+            createNode("mdx_component", {
               id: nextId(),
               attrs: { componentName: compName, props, selfClosing: true },
               content: [],
@@ -324,7 +325,7 @@ function parseBlockLines(
           maxDepth,
         );
         blocks.push(
-          createNode("mdx_block", {
+          createNode("mdx_component", {
             id: nextId(),
             attrs: { componentName: compName, props, selfClosing: false },
             content: childBlocks,
@@ -355,8 +356,8 @@ function parseBlockLines(
     }
 
     if (/^(?:---|\*\*\*)$/.test(trimmed)) {
-      if (schema.nodes["horizontal_line"] !== undefined) {
-        blocks.push(createNode("horizontal_line", { id: nextId() }));
+      if (schema.nodes["horizontal_rule"] !== undefined) {
+        blocks.push(createNode("horizontal_rule", { id: nextId() }));
       }
       i += 1;
       continue;
@@ -557,7 +558,7 @@ function serializeInline(nodes: readonly QuillNode[]): string {
       const src = String(node.attrs["src"] ?? "");
       const alt = String(node.attrs["alt"] ?? "");
       out += `![${alt}](${src})`;
-    } else if (node.type === "mdx_inline") {
+    } else if (node.type === "mdx_inline_component") {
       const name = String(node.attrs["componentName"] ?? "Component");
       const props = serializeProps(
         node.attrs["props"] as Record<string, unknown> | undefined,
@@ -580,7 +581,7 @@ function serializeBlock(node: QuillNode): string {
     }
     case "paragraph":
       return serializeInline(node.content);
-    case "horizontal_line":
+    case "horizontal_rule":
       return "---";
     case "code_block": {
       const lang = String(node.attrs["language"] ?? "");
@@ -617,7 +618,7 @@ function serializeBlock(node: QuillNode): string {
       const alt = String(node.attrs["alt"] ?? "");
       return `![${alt}](${src})`;
     }
-    case "mdx_block": {
+    case "mdx_component": {
       const name = String(node.attrs["componentName"] ?? "Component");
       const props = serializeProps(
         node.attrs["props"] as Record<string, unknown> | undefined,

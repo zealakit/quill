@@ -282,6 +282,16 @@ export function createLocalAudioSource(file: File): LocalAudioSource | null {
   };
 }
 
+const AUDIO_LAYOUT_VALUES = {
+  inline: Object.freeze({ layout: "inline" as const, align: null }),
+  wrapLeft: Object.freeze({ layout: "wrap" as const, align: "left" as const }),
+  wrapRight: Object.freeze({
+    layout: "wrap" as const,
+    align: "right" as const,
+  }),
+  break: Object.freeze({ layout: "break" as const, align: null }),
+};
+
 /** Registers the `audio` embed block and `media.insertAudio` command. */
 export const mediaAudio: QuillPluginFactory<Record<string, never>> =
   definePlugin(() => {
@@ -322,6 +332,12 @@ export const mediaAudio: QuillPluginFactory<Record<string, never>> =
               id: uniqueBlockId(ctx.state.doc, "aud"),
               attrs: validated,
             });
+            if (
+              typeof validated["src"] === "string" &&
+              validated["src"].startsWith("blob:")
+            ) {
+              trackedBlobUrls.add(validated["src"]);
+            }
             const placed = placeBlockAtSelection(ctx.state, ctx.schema, node);
             const tx = createTransaction()
               .replaceDoc(placed.doc)
@@ -396,11 +412,13 @@ export const mediaAudio: QuillPluginFactory<Record<string, never>> =
               return null;
             }
             const layout = parseLayout(node.attrs["layout"]) ?? "break";
-            const align =
-              layout === "wrap"
-                ? (parseWrapAlign(node.attrs["align"]) ?? "left")
-                : null;
-            return { layout, align };
+            if (layout === "inline") return AUDIO_LAYOUT_VALUES.inline;
+            if (layout === "wrap") {
+              return (parseWrapAlign(node.attrs["align"]) ?? "left") === "right"
+                ? AUDIO_LAYOUT_VALUES.wrapRight
+                : AUDIO_LAYOUT_VALUES.wrapLeft;
+            }
+            return AUDIO_LAYOUT_VALUES.break;
           },
         },
         "media.removeAudio": {
@@ -427,8 +445,7 @@ export const mediaAudio: QuillPluginFactory<Record<string, never>> =
             if (remaining.length === ctx.state.doc.content.length) return false;
             const src = targetNode?.attrs["src"];
             if (typeof src === "string" && src.startsWith("blob:")) {
-              trackedBlobUrls.delete(src);
-              URL.revokeObjectURL(src);
+              trackedBlobUrls.add(src);
             }
             const fallbackId = uniqueBlockId(ctx.state.doc, "p");
             const nextContent =
@@ -559,26 +576,18 @@ export const mediaAudio: QuillPluginFactory<Record<string, never>> =
         };
         const syncBlobs = (doc: QuillNode): void => {
           const currentUrls = collectBlobUrls(doc);
-          for (const tracked of Array.from(trackedBlobUrls)) {
-            if (!currentUrls.has(tracked)) {
-              trackedBlobUrls.delete(tracked);
-              URL.revokeObjectURL(tracked);
-            }
-          }
           for (const url of currentUrls) {
             trackedBlobUrls.add(url);
           }
         };
         syncBlobs(viewCtx.getState().doc);
-        const unsub = viewCtx.subscribe((next) => {
-          syncBlobs(next.doc);
+        const unsub = viewCtx.subscribe((next, prev) => {
+          if (next.doc !== prev.doc) {
+            syncBlobs(next.doc);
+          }
         });
         return () => {
           unsub();
-          for (const url of trackedBlobUrls) {
-            URL.revokeObjectURL(url);
-          }
-          trackedBlobUrls.clear();
         };
       },
     };

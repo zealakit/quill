@@ -193,6 +193,39 @@ function uniqueId(doc: QuillNode, base: string): string {
   return candidate;
 }
 
+const sharedObserverCallbacks = new WeakMap<Element, () => void>();
+let sharedObserver: IntersectionObserver | null = null;
+
+function observeCodeBlockVisibility(
+  el: Element,
+  onVisible: () => void,
+): () => void {
+  if (typeof IntersectionObserver === "undefined") {
+    onVisible();
+    return () => {};
+  }
+  if (sharedObserver === null) {
+    sharedObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          const cb = sharedObserverCallbacks.get(entry.target);
+          if (cb !== undefined) {
+            sharedObserverCallbacks.delete(entry.target);
+            sharedObserver?.unobserve(entry.target);
+            cb();
+          }
+        }
+      }
+    });
+  }
+  sharedObserverCallbacks.set(el, onVisible);
+  sharedObserver.observe(el);
+  return () => {
+    sharedObserverCallbacks.delete(el);
+    sharedObserver?.unobserve(el);
+  };
+}
+
 function createCodeBlockNodeView(
   initialNode: QuillNode,
   viewContext: NodeViewContext,
@@ -280,7 +313,7 @@ function createCodeBlockNodeView(
   };
 
   let debounceTimer: ReturnType<typeof setTimeout> | null = null;
-  let observer: IntersectionObserver | null = null;
+  let unobserveVisibility: (() => void) | null = null;
   let visible =
     !highlightOptions.lazyViewport ||
     typeof IntersectionObserver === "undefined";
@@ -368,15 +401,11 @@ function createCodeBlockNodeView(
   if (visible) {
     scheduleHighlight(lastCode, lastLang, true);
   } else if (typeof IntersectionObserver !== "undefined") {
-    observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        visible = true;
-        observer?.disconnect();
-        observer = null;
-        scheduleHighlight(lastCode, lastLang, true);
-      }
+    unobserveVisibility = observeCodeBlockVisibility(dom, () => {
+      visible = true;
+      unobserveVisibility = null;
+      scheduleHighlight(lastCode, lastLang, true);
     });
-    observer.observe(dom);
   }
 
   return {
@@ -408,8 +437,8 @@ function createCodeBlockNodeView(
         clearTimeout(debounceTimer);
         debounceTimer = null;
       }
-      observer?.disconnect();
-      observer = null;
+      unobserveVisibility?.();
+      unobserveVisibility = null;
       select.removeEventListener("pointerdown", stopUiBubble);
       select.removeEventListener("mousedown", stopUiBubble);
       select.removeEventListener("click", stopUiBubble);

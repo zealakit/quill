@@ -105,6 +105,7 @@ const INPUT_RULE: InputRule = {
   pattern: URL_BEFORE_SPACE,
   command: "autolink.apply",
   priority: 100,
+  preserveText: true,
 };
 
 const PASTE_RULE: PasteRule = {

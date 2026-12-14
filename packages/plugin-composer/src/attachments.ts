@@ -1,4 +1,4 @@
-import type { ResourceKind } from "@zealakit/quill";
+import { sanitizeUrl, type ResourceKind } from "@zealakit/quill";
 
 export type ComposerAttachment = {
   readonly id: string;
@@ -43,7 +43,10 @@ export function createAttachmentManager(config: AttachmentManagerConfig) {
       readonly kind?: ResourceKind;
       readonly url?: string;
     }): ComposerAttachment | null {
-      if (items.length >= config.maxAttachments) {
+      const isReplacing =
+        input.id !== undefined &&
+        items.some((existing) => existing.id === input.id);
+      if (!isReplacing && items.length >= config.maxAttachments) {
         config.onBlocked?.("max-attachments");
         return null;
       }
@@ -55,6 +58,8 @@ export function createAttachmentManager(config: AttachmentManagerConfig) {
         config.onBlocked?.("attachment-size");
         return null;
       }
+      const urlCheck = input.url !== undefined ? sanitizeUrl(input.url) : null;
+      const safeUrl = urlCheck !== null && urlCheck.safe ? urlCheck.url : null;
       seq += 1;
       const id = input.id ?? `att-${String(seq)}`;
       if (controllers.has(id)) {
@@ -69,8 +74,8 @@ export function createAttachmentManager(config: AttachmentManagerConfig) {
         mimeType: input.mimeType,
         size: input.size,
         kind: input.kind ?? inferKind(input.mimeType),
-        status: input.url ? "ready" : "pending",
-        ...(input.url ? { url: input.url } : {}),
+        status: safeUrl !== null ? "ready" : "pending",
+        ...(safeUrl !== null ? { url: safeUrl } : {}),
       });
       items = [...items, item];
       config.onChange();
@@ -83,9 +88,21 @@ export function createAttachmentManager(config: AttachmentManagerConfig) {
       const idx = items.findIndex((item) => item.id === id);
       if (idx === -1) return false;
       const prev = items[idx]!;
+      const { url: rawPatchUrl, ...restPatch } = patch;
+      const safePatchUrl =
+        rawPatchUrl !== undefined
+          ? (() => {
+              const check = sanitizeUrl(rawPatchUrl);
+              return check.safe ? check.url : undefined;
+            })()
+          : undefined;
+      const nextPatch = {
+        ...restPatch,
+        ...(safePatchUrl !== undefined ? { url: safePatchUrl } : {}),
+      };
       items = [
         ...items.slice(0, idx),
-        Object.freeze({ ...prev, ...patch }),
+        Object.freeze({ ...prev, ...nextPatch }),
         ...items.slice(idx + 1),
       ];
       config.onChange();

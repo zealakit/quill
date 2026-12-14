@@ -80,7 +80,7 @@
     "readme:check": "node scripts/check-readmes.mjs",
     "release:check": "pnpm check:local-engine && pnpm check && pnpm pack:packages",
     "monitor": "node --strip-types monitor/server.ts",
-    "npm:publish:viewers": "tsx scripts/npm-publish.ts viewers"
+    "npm:publish:viewers": "pnpm check:local-engine && node --strip-types scripts/npm-publish.ts viewers"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

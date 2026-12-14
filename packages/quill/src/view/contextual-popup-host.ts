@@ -669,8 +669,13 @@ export function mountContextualPopupHost(
       if (node === null) {
         return null;
       }
+      const rawId = node.id ?? "";
+      const escapedId =
+        typeof CSS !== "undefined" && typeof CSS.escape === "function"
+          ? CSS.escape(rawId)
+          : rawId.replace(/(["\\])/g, "\\$1");
       const domEl = root.querySelector<HTMLElement>(
-        `[data-quill-id="${node.id ?? ""}"]`,
+        `[data-quill-id="${escapedId}"]`,
       );
       if (domEl === null) {
         return null;

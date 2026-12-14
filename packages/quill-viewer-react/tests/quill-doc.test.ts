@@ -154,7 +154,7 @@ test("renders Quill serialized DocumentJSON with media layouts, datagrid, merge 
   assert.match(html, /<th scope="row">Latency<\/th><td>12ms<\/td>/);
   assert.match(html, /data-quill-code-block="true" data-language="typescript"/);
   assert.match(html, /data-quill-code-title="true">example\.ts<\/strong>/);
-  assert.match(html, /data-code-line="2" data-highlighted="true"/);
+  assert.match(html, /data-quill-code-line="2" data-highlighted="true"/);
 });
 
 test("Shiki highlighter produces token lines without dangerouslySetInnerHTML and QuillViewer hydrates cleanly", async () => {
@@ -198,7 +198,7 @@ test("Shiki highlighter produces token lines without dangerouslySetInnerHTML and
   assert.ok(codeBlock !== null);
   assert.equal(codeBlock?.getAttribute("data-highlighted-syntax"), "shiki");
   assert.ok(
-    container.querySelectorAll('[data-code-line="1"] span').length >= 2,
+    container.querySelectorAll('[data-quill-code-line="1"] span').length >= 2,
   );
 
   await act(async () => {

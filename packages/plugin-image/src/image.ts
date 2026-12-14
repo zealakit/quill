@@ -209,19 +209,27 @@ function parseWrapAlign(value: unknown): MediaWrapAlign | null {
   return value === "left" || value === "right" ? value : null;
 }
 
-function imageNodeSpec(): NodeSpec {
+function imageNodeSpec(allowDataImage: boolean): NodeSpec {
   return {
     group: "block",
     atom: true,
     selectable: true,
     attrs: {
-      // The schema accepts raster data URLs; `image.insert` still gates them on
-      // `allowDataImage`, and the HTML sanitizer gates them on the same config.
-      src: { validate: (value: unknown): boolean => isImageSrc(value, true) },
+      src: {
+        validate: (value: unknown): boolean =>
+          isImageSrc(value, allowDataImage),
+      },
       alt: { default: "" },
       width: { default: null, validate: isDimension },
       height: { default: null, validate: isDimension },
-      srcset: { default: null, validate: isNullableString },
+      srcset: {
+        default: null,
+        validate: (value: unknown): boolean =>
+          value === null ||
+          (typeof value === "string" &&
+            (value === "" ||
+              sanitizeSrcset(value, { allowDataImage }) !== null)),
+      },
       sizes: { default: null, validate: isNullableString },
       uploadId: { default: null, validate: isNullableString },
       layout: { default: null, validate: isLayoutValue },
@@ -347,7 +355,9 @@ export function parseImageInsertArgs(
   if (finalSrcset === null) {
     const response = responseOf(safe.url, resolved);
     if (response !== null) {
-      finalSrcset = response.srcset;
+      finalSrcset = sanitizeSrcset(response.srcset, {
+        allowDataImage: resolved.allowDataImage,
+      });
       finalSizes = finalSizes ?? response.sizes;
     }
   }
@@ -734,7 +744,7 @@ export const image = definePlugin<ImageConfig>((config) => {
   return {
     name: IMAGE_PLUGIN_NAME,
     version: VERSION,
-    schema: { nodes: { [IMAGE_NODE]: imageNodeSpec() } },
+    schema: { nodes: { [IMAGE_NODE]: imageNodeSpec(resolved.allowDataImage) } },
     commands: {
       "image.insert": {
         run(context: CommandContext, args?: unknown): boolean {

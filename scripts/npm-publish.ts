@@ -27,7 +27,13 @@ const PROJECT_ROOT = resolveRoot(
 const ARTIFACT_DIR = path.join(PROJECT_ROOT, "artifacts");
 
 type AdapterId = "vanilla" | "react" | "vue" | "svelte";
-type GroupCommand = "check" | "core" | "plugins" | AdapterId | "all";
+type GroupCommand =
+  | "check"
+  | "core"
+  | "plugins"
+  | "viewers"
+  | AdapterId
+  | "all";
 
 type PackageJson = {
   readonly name?: string;

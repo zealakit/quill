@@ -97,6 +97,9 @@ const FORBIDDEN_SECRET_KEYS_NORMALIZED: ReadonlySet<string> = new Set([
 
 const FORBIDDEN_HEADER_KEYS: ReadonlySet<string> = new Set([
   "authorization",
+  "proxy-authorization",
+  "cookie",
+  "x-auth-token",
   "x-api-key",
   "x-amz-security-token",
   "ocp-apim-subscription-key",
@@ -156,6 +159,7 @@ function assertSafeStoreUrl(
     if (error instanceof Error && error.message.startsWith("Refusing ")) {
       throw error;
     }
+    throw new Error(`Refusing malformed ${fieldName}.`, { cause: error });
   }
   return result.url;
 }
@@ -455,6 +459,7 @@ export function createResourceStoreManager(
       ? (options.initialStatus ?? "connected")
       : "disconnected";
   let lastError: string | null = null;
+  let connectSeq = 0;
   const listeners = new Set<(snapshot: ResourceStoreSnapshot) => void>();
 
   const buildSnapshot = (): ResourceStoreSnapshot => {
@@ -492,6 +497,7 @@ export function createResourceStoreManager(
     unregisterStore(id) {
       storeMap.delete(id);
       if (activeStoreId === id) {
+        connectSeq += 1;
         activeStoreId = null;
         status = "disconnected";
         lastError = null;
@@ -499,6 +505,7 @@ export function createResourceStoreManager(
       notify();
     },
     async connect(idOrProvider) {
+      const reqSeq = ++connectSeq;
       const provider =
         typeof idOrProvider === "string"
           ? storeMap.get(idOrProvider)
@@ -511,11 +518,14 @@ export function createResourceStoreManager(
       }
       assertSafeResourceStoreConfig(provider.config);
       storeMap.set(provider.id, provider);
-      activeStoreId = provider.id;
       let result: ResourceStoreConnectionResult;
       try {
         result = await provider.testConnection();
       } catch (error) {
+        if (reqSeq !== connectSeq) {
+          return false;
+        }
+        activeStoreId = provider.id;
         status = "error";
         lastError =
           error instanceof Error
@@ -524,6 +534,10 @@ export function createResourceStoreManager(
         notify();
         return false;
       }
+      if (reqSeq !== connectSeq) {
+        return false;
+      }
+      activeStoreId = provider.id;
       if (result.ok) {
         status = "connected";
         lastError = null;
@@ -536,6 +550,7 @@ export function createResourceStoreManager(
       return false;
     },
     disconnect() {
+      connectSeq += 1;
       activeStoreId = null;
       status = "disconnected";
       lastError = null;

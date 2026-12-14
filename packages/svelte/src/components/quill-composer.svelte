@@ -16,17 +16,27 @@
   let {
     placeholder,
     scrollMargin,
-    minRows = 1,
-    maxHeight = "240px",
+    minRows,
+    maxHeight,
     class: className,
     header,
     footer,
   }: Props = $props();
 
-  useQuillContext("QuillComposer");
-
+  const ctx = useQuillContext("QuillComposer");
+  const composerStorage = $derived(
+    ctx.editor.getPluginStorage("composer") as
+      | { readonly minRows?: number; readonly maxHeight?: number | string }
+      | undefined,
+  );
+  const resolvedMinRows = $derived(minRows ?? composerStorage?.minRows ?? 1);
+  const resolvedMaxHeightRaw = $derived(
+    maxHeight ?? composerStorage?.maxHeight ?? "240px",
+  );
   const resolvedMaxHeight = $derived(
-    typeof maxHeight === "number" ? `${String(maxHeight)}px` : maxHeight,
+    typeof resolvedMaxHeightRaw === "number"
+      ? `${String(resolvedMaxHeightRaw)}px`
+      : resolvedMaxHeightRaw,
   );
   const wrapperClass = $derived(
     className ? `quill-composer ${className}` : "quill-composer",
@@ -36,7 +46,7 @@
 <div
   data-quill-composer="true"
   class={wrapperClass}
-  style:--quill-composer-min-rows={String(minRows)}
+  style:--quill-composer-min-rows={String(resolvedMinRows)}
   style:--quill-composer-max-height={resolvedMaxHeight}
 >
   {#if header}

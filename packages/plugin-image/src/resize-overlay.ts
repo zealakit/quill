@@ -426,8 +426,10 @@ export function mountImageResize(
   syncObserver(context.getState());
   scheduleSync();
 
-  const unsubscribe = context.subscribe((nextState) => {
-    syncObserver(nextState);
+  const unsubscribe = context.subscribe((nextState, prevState) => {
+    if (nextState.doc !== prevState.doc) {
+      syncObserver(nextState);
+    }
     syncSelection(nextState);
   });
 

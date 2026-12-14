@@ -190,6 +190,17 @@ export function createShikiHighlighter(options?: {
         })),
       );
     },
+    dispose(): void {
+      const p = corePromise;
+      corePromise = null;
+      loadedLangs.clear();
+      loadedThemes.clear();
+      pendingLangs.clear();
+      pendingThemes.clear();
+      if (p !== null) {
+        void p.then((core) => core?.dispose()).catch(() => undefined);
+      }
+    },
   };
 }
 

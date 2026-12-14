@@ -117,6 +117,7 @@ function renderInlineNodes(
             src={node.src}
             alt={node.alt}
             title={node.title}
+            loading="lazy"
             data-quill-media="image"
             data-layout={node.layout}
             data-wrap-width={node.wrapWidth}

@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  highlightCodeTokens,
-  isPlainTextLanguage,
-  type ViewerCodeHighlighter,
-  type ViewerCodeToken,
+import type {
+  ViewerCodeHighlighter,
+  ViewerCodeToken,
 } from "@zealakit/quill-viewer";
+
+const PLAIN_TEXT_LANGUAGES = new Set(["", "text", "plaintext", "txt"]);
+function isPlainLang(language: string): boolean {
+  return PLAIN_TEXT_LANGUAGES.has(language.trim().toLowerCase());
+}
 
 export type ViewerCodeBlockProps = {
   readonly language: string;
@@ -35,21 +38,22 @@ export function ViewerCodeBlock({
 
   const activeKey = `${shikiTheme}:${language}:${code}`;
   const tokens =
-    enableShiki &&
-    !isPlainTextLanguage(language) &&
-    tokenState?.key === activeKey
+    enableShiki && !isPlainLang(language) && tokenState?.key === activeKey
       ? tokenState.tokens
       : null;
 
   useEffect(() => {
-    if (!enableShiki || isPlainTextLanguage(language)) {
+    if (!enableShiki || isPlainLang(language)) {
       return;
     }
     let cancelled = false;
-    void highlightCodeTokens(code, language, {
-      theme: shikiTheme,
-      ...(highlighter !== undefined ? { highlighter } : {}),
-    })
+    void import("@zealakit/quill-viewer")
+      .then(({ highlightCodeTokens }) =>
+        highlightCodeTokens(code, language, {
+          theme: shikiTheme,
+          ...(highlighter !== undefined ? { highlighter } : {}),
+        }),
+      )
       .then((res) => {
         if (!cancelled && res !== null) {
           setTokenState({ key: activeKey, tokens: res });
@@ -143,21 +147,34 @@ export function ViewerCodeBlock({
                 return (
                   <span
                     key={`shiki-line-${String(lineNum)}`}
-                    data-code-line={String(lineNum)}
+                    data-quill-code-line={String(lineNum)}
                     data-highlighted={isHl ? "true" : undefined}
                   >
                     {lineTokens.map((tok) => {
                       const tokKey = `tok-${String(lineNum)}-${String(charOffset)}`;
                       charOffset += tok.content.length;
-                      return (
-                        <span
-                          key={tokKey}
-                          style={
-                            tok.color !== undefined
+                      const fs = tok.fontStyle;
+                      const hasStyle =
+                        tok.color !== undefined ||
+                        (fs !== undefined && fs !== 0);
+                      const styleObj = hasStyle
+                        ? {
+                            ...(tok.color !== undefined
                               ? { color: tok.color }
-                              : undefined
+                              : {}),
+                            ...(fs !== undefined && (fs & 1) !== 0
+                              ? { fontStyle: "italic" as const }
+                              : {}),
+                            ...(fs !== undefined && (fs & 2) !== 0
+                              ? { fontWeight: 700 }
+                              : {}),
+                            ...(fs !== undefined && (fs & 4) !== 0
+                              ? { textDecoration: "underline" as const }
+                              : {}),
                           }
-                        >
+                        : undefined;
+                      return (
+                        <span key={tokKey} style={styleObj}>
                           {tok.content}
                         </span>
                       );
@@ -172,7 +189,7 @@ export function ViewerCodeBlock({
                 return (
                   <span
                     key={`plain-line-${String(lineNum)}`}
-                    data-code-line={String(lineNum)}
+                    data-quill-code-line={String(lineNum)}
                     data-highlighted={isHl ? "true" : undefined}
                   >
                     {lineText}

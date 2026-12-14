@@ -14,15 +14,20 @@ export type QuillComposerProps = Omit<QuillContentProps, "children"> & {
 
 export function QuillComposer(props: QuillComposerProps): ReactElement {
   const {
-    minRows = 1,
-    maxHeight = "240px",
+    minRows: propMinRows,
+    maxHeight: propMaxHeight,
     header,
     footer,
     wrapperClassName,
     wrapperStyle,
     ...contentProps
   } = props;
-  useQuillContext("QuillComposer");
+  const { editor } = useQuillContext("QuillComposer");
+  const composerStorage = editor?.getPluginStorage("composer") as
+    | { readonly minRows?: number; readonly maxHeight?: number | string }
+    | undefined;
+  const minRows = propMinRows ?? composerStorage?.minRows ?? 1;
+  const maxHeight = propMaxHeight ?? composerStorage?.maxHeight ?? "240px";
 
   const resolvedMaxHeight =
     typeof maxHeight === "number" ? `${String(maxHeight)}px` : maxHeight;

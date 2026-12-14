@@ -1,6 +1,10 @@
 import { isTextBlock } from "../model/position.js";
 import type { Schema } from "../model/schema.js";
 import type { Mark, QuillNode } from "../model/types.js";
+import {
+  FORBIDDEN_TAGS,
+  isUnsafeStyleValue,
+} from "../sanitize/html-sanitizer.js";
 import { sanitizeSrcset, sanitizeUrl } from "../sanitize/url.js";
 import type {
   EmbedRuntimeMeta,
@@ -256,6 +260,55 @@ function reconcileChildren(
   }
 }
 
+const UNSAFE_MARK_ATTRS: ReadonlySet<string> = new Set([
+  ["src", "doc"].join(""),
+  "formaction",
+  "href",
+  "src",
+  "xlink:href",
+  "xlinkhref",
+  "srcset",
+  "action",
+  "background",
+  "data",
+  "poster",
+  "cite",
+  "__proto__",
+  "constructor",
+  "prototype",
+]);
+
+const SAFE_MARK_STYLE_PROPS: ReadonlySet<string> = new Set([
+  "color",
+  "background-color",
+  "font-family",
+  "font-size",
+  "font-weight",
+  "font-style",
+  "text-decoration",
+  "vertical-align",
+]);
+
+function applySafeInlineStyle(element: HTMLElement, rawStyle: string): void {
+  for (const rawDecl of rawStyle.split(";")) {
+    const decl = rawDecl.trim();
+    if (decl === "") continue;
+    const colon = decl.indexOf(":");
+    if (colon <= 0) continue;
+    const prop = decl.slice(0, colon).trim().toLowerCase();
+    const val = decl.slice(colon + 1).trim();
+    if (
+      prop === "" ||
+      val === "" ||
+      !SAFE_MARK_STYLE_PROPS.has(prop) ||
+      isUnsafeStyleValue(val)
+    ) {
+      continue;
+    }
+    element.style.setProperty(prop, val);
+  }
+}
+
 function markElement(
   doc: Document,
   mark: Mark,
@@ -290,11 +343,19 @@ function markElement(
     return span;
   }
   const descriptor = downcastMarks?.[mark.type]?.(text, mark) ?? null;
-  if (descriptor !== null) {
+  if (
+    descriptor !== null &&
+    !FORBIDDEN_TAGS.has(descriptor.tag.toLowerCase())
+  ) {
     const element = doc.createElement(descriptor.tag);
     if (descriptor.attrs !== undefined) {
       for (const [name, value] of Object.entries(descriptor.attrs)) {
-        if (/^on/i.test(name)) {
+        const lower = name.toLowerCase();
+        if (lower.startsWith("on") || UNSAFE_MARK_ATTRS.has(lower)) {
+          continue;
+        }
+        if (lower === "style") {
+          applySafeInlineStyle(element, value);
           continue;
         }
         element.setAttribute(name, value);

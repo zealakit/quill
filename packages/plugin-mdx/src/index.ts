@@ -87,6 +87,20 @@ export const mdx = definePlugin<MdxPluginConfig>((config) => {
     name: "mdx",
     version: VERSION,
     schema: { nodes: createMdxNodes(config) },
+    sanitize: {
+      tags: ["div", "span"],
+      attrs: {
+        div: [
+          "data-mdx-frontmatter",
+          "data-mdx-data",
+          "data-mdx-component",
+          "data-mdx-props",
+          "data-mdx-self-closing",
+          "data-mdx-expr",
+        ],
+        span: ["data-mdx-inline", "data-mdx-props", "data-mdx-expr"],
+      },
+    },
     upcast: createMdxUpcastRules(config),
     downcast: MDX_DOWNCAST_RULES,
     commands: {
@@ -104,7 +118,7 @@ export const mdx = definePlugin<MdxPluginConfig>((config) => {
           }
           const state = context.state;
           const selfClosing = payload.selfClosing ?? true;
-          const node = createNode("mdx_block", {
+          const node = createNode("mdx_component", {
             id: nextId(),
             attrs: {
               componentName: name,
@@ -204,7 +218,7 @@ export const mdx = definePlugin<MdxPluginConfig>((config) => {
           );
           const start = Math.min(from, to);
           const end = Math.max(from, to);
-          const node = createNode("mdx_inline", {
+          const node = createNode("mdx_inline_component", {
             id: nextId(),
             attrs: {
               componentName: name,

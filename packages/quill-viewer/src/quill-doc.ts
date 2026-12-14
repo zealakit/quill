@@ -1,4 +1,5 @@
 import {
+  isValidMdxComponentName,
   normalizeMediaLayout,
   sanitizeCssColor,
   sanitizeCssSize,
@@ -139,13 +140,30 @@ function convertMarks(
   return out;
 }
 
+const MAX_QUILL_DOC_DEPTH = 64;
+const MAX_QUILL_DOC_NODES = 100_000;
+
+type ParseBudget = {
+  nodes: number;
+};
+
 function convertInlineNodes(
   nodes: readonly QuillSerializedNode[] | undefined,
   options: QuillDocParseOptions,
+  depth: number,
+  budget: ParseBudget,
 ): ViewerInlineNode[] {
-  if (!nodes) return [];
+  if (
+    !nodes ||
+    depth >= MAX_QUILL_DOC_DEPTH ||
+    budget.nodes >= MAX_QUILL_DOC_NODES
+  ) {
+    return [];
+  }
   const out: ViewerInlineNode[] = [];
   for (const node of nodes) {
+    if (budget.nodes >= MAX_QUILL_DOC_NODES) break;
+    budget.nodes += 1;
     if (node.type === "text") {
       if (typeof node.text === "string" && node.text !== "") {
         out.push({
@@ -188,7 +206,7 @@ function convertInlineNodes(
       const attrs = node.attrs ?? {};
       const rawSrc = typeof attrs["src"] === "string" ? attrs["src"] : "";
       const safe = sanitizeViewerUrl(rawSrc, {
-        allowDataImageUrls: options.allowDataImageUrls ?? true,
+        allowDataImageUrls: options.allowDataImageUrls ?? false,
       });
       if (safe.safe) {
         const alt = typeof attrs["alt"] === "string" ? attrs["alt"] : "";
@@ -212,13 +230,16 @@ function convertInlineNodes(
       }
       continue;
     }
-    if (node.type === "mdx_inline_component") {
+    if (node.type === "mdx_inline_component" || node.type === "mdx_inline") {
       const attrs = node.attrs ?? {};
       const componentName =
         typeof attrs["componentName"] === "string"
           ? attrs["componentName"]
           : "";
-      if (componentName !== "") {
+      if (
+        componentName !== "" &&
+        isValidMdxComponentName(componentName, options.allowedComponents)
+      ) {
         const rawProps = isRecord(attrs["props"]) ? attrs["props"] : {};
         out.push({
           type: "mdx_inline_component",
@@ -231,7 +252,12 @@ function convertInlineNodes(
               ? { allowDataImageUrls: options.allowDataImageUrls }
               : {}),
           }),
-          children: convertInlineNodes(node.content, options),
+          children: convertInlineNodes(
+            node.content,
+            options,
+            depth + 1,
+            budget,
+          ),
         });
       }
     }
@@ -252,16 +278,26 @@ function inlinePlainText(nodes: readonly ViewerInlineNode[]): string {
 
 function extractCodeText(
   nodes: readonly QuillSerializedNode[] | undefined,
+  depth: number = 0,
+  budget: ParseBudget = { nodes: 0 },
 ): string {
-  if (!nodes) return "";
+  if (
+    !nodes ||
+    depth >= MAX_QUILL_DOC_DEPTH ||
+    budget.nodes >= MAX_QUILL_DOC_NODES
+  ) {
+    return "";
+  }
   let out = "";
   for (const n of nodes) {
+    if (budget.nodes >= MAX_QUILL_DOC_NODES) break;
+    budget.nodes += 1;
     if (n.type === "text" && typeof n.text === "string") {
       out += n.text;
     } else if (n.type === "hard_break" || n.type === "hardBreak") {
       out += "\n";
     } else if (n.content) {
-      out += extractCodeText(n.content);
+      out += extractCodeText(n.content, depth + 1, budget);
     }
   }
   return out;
@@ -271,7 +307,13 @@ function convertBlockNode(
   node: QuillSerializedNode,
   options: QuillDocParseOptions,
   frontmatterOut: Record<string, string | readonly string[]>,
+  depth: number,
+  budget: ParseBudget,
 ): ViewerBlockNode | null {
+  if (depth >= MAX_QUILL_DOC_DEPTH || budget.nodes >= MAX_QUILL_DOC_NODES) {
+    return null;
+  }
+  budget.nodes += 1;
   const attrs = node.attrs ?? {};
 
   switch (node.type) {
@@ -280,7 +322,7 @@ function convertBlockNode(
       return {
         type: "paragraph",
         ...(align !== null ? { align } : {}),
-        children: convertInlineNodes(node.content, options),
+        children: convertInlineNodes(node.content, options, depth + 1, budget),
       };
     }
     case "heading": {
@@ -288,7 +330,12 @@ function convertBlockNode(
       const level = (
         rawLevel >= 1 && rawLevel <= 6 ? Math.trunc(rawLevel) : 1
       ) as 1 | 2 | 3 | 4 | 5 | 6;
-      const children = convertInlineNodes(node.content, options);
+      const children = convertInlineNodes(
+        node.content,
+        options,
+        depth + 1,
+        budget,
+      );
       const nextSlug = options.nextHeadingSlug ?? createSlugTracker();
       const id = nextSlug(inlinePlainText(children));
       const align = normalizeAlign(attrs["align"]);
@@ -314,7 +361,13 @@ function convertBlockNode(
         rawCallout === "caution"
           ? (rawCallout as ViewerCalloutKind)
           : undefined;
-      const blocks = convertBlockList(node.content, options, frontmatterOut);
+      const blocks = convertBlockList(
+        node.content,
+        options,
+        frontmatterOut,
+        depth + 1,
+        budget,
+      );
       return {
         type: "blockquote",
         ...(callout !== undefined ? { callout } : {}),
@@ -338,7 +391,7 @@ function convertBlockNode(
       return {
         type: "code_block",
         language,
-        code: extractCodeText(node.content),
+        code: extractCodeText(node.content, depth + 1, budget),
         ...(title !== undefined ? { title } : {}),
         ...(highlightLines !== undefined && highlightLines.length > 0
           ? { highlightLines }
@@ -360,6 +413,8 @@ function convertBlockNode(
           : undefined;
       const items: ViewerListItem[] = [];
       for (const child of node.content ?? []) {
+        if (budget.nodes >= MAX_QUILL_DOC_NODES) break;
+        budget.nodes += 1;
         const childAttrs = child.attrs ?? {};
         const checked =
           taskList || typeof childAttrs["checked"] === "boolean"
@@ -369,6 +424,8 @@ function convertBlockNode(
           child.content,
           options,
           frontmatterOut,
+          depth + 1,
+          budget,
         );
         items.push({
           ...(checked !== undefined ? { checked } : {}),
@@ -387,7 +444,7 @@ function convertBlockNode(
     case "image": {
       const rawSrc = typeof attrs["src"] === "string" ? attrs["src"] : "";
       const safe = sanitizeViewerUrl(rawSrc, {
-        allowDataImageUrls: options.allowDataImageUrls ?? true,
+        allowDataImageUrls: options.allowDataImageUrls ?? false,
       });
       if (!safe.safe) return null;
       const alt = typeof attrs["alt"] === "string" ? attrs["alt"] : "";
@@ -423,7 +480,7 @@ function convertBlockNode(
         typeof attrs["poster"] === "string" ? attrs["poster"] : "";
       const safePoster = posterRaw
         ? sanitizeViewerUrl(posterRaw, {
-            allowDataImageUrls: options.allowDataImageUrls ?? true,
+            allowDataImageUrls: options.allowDataImageUrls ?? false,
           })
         : null;
       const title =
@@ -480,38 +537,36 @@ function convertBlockNode(
         }))
         .filter((col) => col.id !== "");
       const rawRows = Array.isArray(attrs["rows"]) ? attrs["rows"] : [];
-      const rows: ViewerDatagridRow[] = rawRows
-        .filter((row): row is Readonly<Record<string, unknown>> =>
-          isRecord(row),
-        )
-        .map((row, idx) => {
-          const cellsRaw = isRecord(row["cells"]) ? row["cells"] : {};
-          const cells: Record<string, string | number | boolean | null> =
-            Object.create(null) as Record<
-              string,
-              string | number | boolean | null
-            >;
-          for (const col of columns) {
-            const val = Object.hasOwn(cellsRaw, col.id)
-              ? cellsRaw[col.id]
-              : null;
-            if (
-              val === null ||
-              typeof val === "string" ||
-              typeof val === "number" ||
-              typeof val === "boolean"
-            ) {
-              cells[col.id] = val;
-            } else {
-              cells[col.id] = null;
-            }
+      const rows: ViewerDatagridRow[] = [];
+      for (let idx = 0; idx < rawRows.length; idx += 1) {
+        if (budget.nodes >= MAX_QUILL_DOC_NODES) break;
+        const row = rawRows[idx];
+        if (!isRecord(row)) continue;
+        budget.nodes += 1;
+        const cellsRaw = isRecord(row["cells"]) ? row["cells"] : {};
+        const cells: Record<string, string | number | boolean | null> =
+          Object.create(null) as Record<
+            string,
+            string | number | boolean | null
+          >;
+        for (const col of columns) {
+          const val = Object.hasOwn(cellsRaw, col.id) ? cellsRaw[col.id] : null;
+          if (
+            val === null ||
+            typeof val === "string" ||
+            typeof val === "number" ||
+            typeof val === "boolean"
+          ) {
+            cells[col.id] = val;
+          } else {
+            cells[col.id] = null;
           }
-          return {
-            id:
-              typeof row["id"] === "string" ? row["id"] : `row-${String(idx)}`,
-            cells,
-          };
+        }
+        rows.push({
+          id: typeof row["id"] === "string" ? row["id"] : `row-${String(idx)}`,
+          cells,
         });
+      }
       return {
         type: "datagrid",
         gridId,
@@ -544,6 +599,8 @@ function convertBlockNode(
       const alignments: ViewerTableAlign[] = [];
 
       for (const rowNode of node.content ?? []) {
+        if (budget.nodes >= MAX_QUILL_DOC_NODES) break;
+        budget.nodes += 1;
         if (rowNode.type !== "table_row" && rowNode.type !== "tableRow")
           continue;
         const cells = rowNode.content ?? [];
@@ -555,9 +612,14 @@ function convertBlockNode(
         const parsedCells = cells.map((cell) => {
           const blocks = cell.content ?? [];
           if (blocks.length > 0 && blocks[0]?.content) {
-            return convertInlineNodes(blocks[0].content, options);
+            return convertInlineNodes(
+              blocks[0].content,
+              options,
+              depth + 1,
+              budget,
+            );
           }
-          return convertInlineNodes(cell.content, options);
+          return convertInlineNodes(cell.content, options, depth + 1, budget);
         });
         if (isHeaderRow) {
           headers.push(...parsedCells);
@@ -592,12 +654,18 @@ function convertBlockNode(
       return null;
     }
 
-    case "mdx_component": {
+    case "mdx_component":
+    case "mdx_block": {
       const componentName =
         typeof attrs["componentName"] === "string"
           ? attrs["componentName"]
           : "";
-      if (componentName === "") return null;
+      if (
+        componentName === "" ||
+        !isValidMdxComponentName(componentName, options.allowedComponents)
+      ) {
+        return null;
+      }
       const rawProps = isRecord(attrs["props"]) ? attrs["props"] : {};
       const props = sanitizeViewerProps(componentName, rawProps, {
         ...(options.allowedProps !== undefined
@@ -607,7 +675,13 @@ function convertBlockNode(
           ? { allowDataImageUrls: options.allowDataImageUrls }
           : {}),
       });
-      const children = convertBlockList(node.content, options, frontmatterOut);
+      const children = convertBlockList(
+        node.content,
+        options,
+        frontmatterOut,
+        depth + 1,
+        budget,
+      );
       return {
         type: "mdx_component",
         componentName,
@@ -618,7 +692,12 @@ function convertBlockNode(
 
     default: {
       if (node.content && node.content.length > 0) {
-        const inline = convertInlineNodes(node.content, options);
+        const inline = convertInlineNodes(
+          node.content,
+          options,
+          depth + 1,
+          budget,
+        );
         if (inline.length > 0) {
           return { type: "paragraph", children: inline };
         }
@@ -632,11 +711,26 @@ function convertBlockList(
   nodes: readonly QuillSerializedNode[] | undefined,
   options: QuillDocParseOptions,
   frontmatterOut: Record<string, string | readonly string[]>,
+  depth: number,
+  budget: ParseBudget,
 ): ViewerBlockNode[] {
-  if (!nodes) return [];
+  if (
+    !nodes ||
+    depth >= MAX_QUILL_DOC_DEPTH ||
+    budget.nodes >= MAX_QUILL_DOC_NODES
+  ) {
+    return [];
+  }
   const out: ViewerBlockNode[] = [];
   for (const child of nodes) {
-    const converted = convertBlockNode(child, options, frontmatterOut);
+    if (budget.nodes >= MAX_QUILL_DOC_NODES) break;
+    const converted = convertBlockNode(
+      child,
+      options,
+      frontmatterOut,
+      depth,
+      budget,
+    );
     if (converted !== null) {
       out.push(converted);
     }
@@ -661,7 +755,9 @@ export function parseQuillDocument(
   const frontmatter: Record<string, string | readonly string[]> = Object.create(
     null,
   ) as Record<string, string | readonly string[]>;
-  const blocks = convertBlockList(root.content, resolvedOpts, frontmatter);
+  const blocks = convertBlockList(root.content, resolvedOpts, frontmatter, 0, {
+    nodes: 0,
+  });
   return {
     format: "quill",
     frontmatter: Object.freeze(frontmatter),

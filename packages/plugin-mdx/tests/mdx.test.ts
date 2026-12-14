@@ -58,7 +58,7 @@ describe("@zealakit/quill-plugin-mdx", () => {
     const doc = await parseMdxToDocument(source, editor.schema);
     assert.equal(doc.content[0]?.type, "mdx_frontmatter");
     assert.equal(doc.content[1]?.type, "paragraph");
-    assert.equal(doc.content[2]?.type, "mdx_block");
+    assert.equal(doc.content[2]?.type, "mdx_component");
 
     const roundTripped = await serializeDocumentToMdx(doc);
     assert.match(roundTripped, /title: Hello MDX/);
@@ -102,7 +102,7 @@ describe("@zealakit/quill-plugin-mdx", () => {
     assert.equal(codeNodes[1]?.text, '<Badge label="raw" />');
 
     const singleLineBlock = doc.content[3];
-    assert.equal(singleLineBlock?.type, "mdx_block");
+    assert.equal(singleLineBlock?.type, "mdx_component");
     assert.equal(singleLineBlock?.attrs["componentName"], "Callout");
     assert.equal(singleLineBlock?.content.length, 1);
 
@@ -152,7 +152,7 @@ describe("@zealakit/quill-plugin-mdx", () => {
       '<Card onClick={alert(1)} href="javascript:alert(2)" url="https://ok.test" title="Safe" />';
     const doc = await parseMdxToDocument(hostile, editor.schema);
     const card = doc.content[0];
-    assert.equal(card?.type, "mdx_block");
+    assert.equal(card?.type, "mdx_component");
     const props = card?.attrs["props"] as Record<string, unknown>;
     assert.equal(props["onClick"], undefined);
     assert.equal(props["href"], undefined);

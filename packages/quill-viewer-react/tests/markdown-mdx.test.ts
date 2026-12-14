@@ -139,6 +139,12 @@ test("sanitizes XSS HTML, javascript: links, and unsafe data: URIs", () => {
   assert.equal(sanitizeViewerUrl("https://zealakit.dev/a.png").safe, true);
   assert.equal(
     sanitizeViewerUrl("data:image/png;base64,iVBORw0KGgo=").safe,
+    false,
+  );
+  assert.equal(
+    sanitizeViewerUrl("data:image/png;base64,iVBORw0KGgo=", {
+      allowDataImageUrls: true,
+    }).safe,
     true,
   );
 

@@ -48,33 +48,58 @@ export function parseViewerContent(
   content: ViewerContentInput,
   options: ViewerParseOptions = {},
 ): ViewerDocumentAst {
-  const format =
-    options.format && options.format !== "auto"
-      ? options.format
-      : detectContentFormat(content);
-
-  if (format === "quill") {
-    if (typeof content === "string") {
-      try {
-        const parsed: unknown = JSON.parse(content);
-        if (isQuillSerializedInput(parsed)) {
-          return parseQuillDocument(parsed, options);
-        }
-      } catch {
-        // Fallback to empty doc if invalid JSON passed with explicit format="quill"
-      }
-      return {
-        format: "quill",
-        frontmatter: Object.freeze({}),
-        blocks: [],
-      };
+  if (typeof content !== "string") {
+    if (options.format === "markdown") {
+      return parseMarkdown("", options);
+    }
+    if (options.format === "mdx") {
+      return parseMdx("", options);
     }
     return parseQuillDocument(content, options);
   }
 
-  const text = typeof content === "string" ? content : "";
-  if (format === "mdx") {
-    return parseMdx(text, options);
+  let parsedJson: unknown;
+  let parsedJsonChecked = false;
+  const tryParseQuillJson = (): unknown => {
+    if (parsedJsonChecked) return parsedJson;
+    parsedJsonChecked = true;
+    const trimmed = content.trim();
+    if (trimmed.startsWith("{")) {
+      try {
+        const candidate: unknown = JSON.parse(trimmed);
+        if (isQuillSerializedInput(candidate)) {
+          parsedJson = candidate;
+        }
+      } catch {
+        // Not JSON
+      }
+    }
+    return parsedJson;
+  };
+
+  const format =
+    options.format && options.format !== "auto"
+      ? options.format
+      : tryParseQuillJson() !== undefined
+        ? "quill"
+        : looksLikeMdx(content)
+          ? "mdx"
+          : "markdown";
+
+  if (format === "quill") {
+    const parsed = tryParseQuillJson();
+    if (parsed !== undefined && isQuillSerializedInput(parsed)) {
+      return parseQuillDocument(parsed, options);
+    }
+    return {
+      format: "quill",
+      frontmatter: Object.freeze({}),
+      blocks: [],
+    };
   }
-  return parseMarkdown(text, options);
+
+  if (format === "mdx") {
+    return parseMdx(content, options);
+  }
+  return parseMarkdown(content, options);
 }

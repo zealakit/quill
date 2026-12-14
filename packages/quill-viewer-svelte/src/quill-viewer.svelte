@@ -11,6 +11,7 @@
     allowedProps,
     onUnknownComponent,
     variables,
+    renderMissingVariable,
     headingAnchors,
     enableShiki,
     shikiTheme,
@@ -42,6 +43,7 @@
     {allowedProps}
     {onUnknownComponent}
     {variables}
+    {renderMissingVariable}
     {headingAnchors}
     {enableShiki}
     {shikiTheme}

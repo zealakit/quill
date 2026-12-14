@@ -441,8 +441,14 @@ export function mountSlashPalette(
   };
 
   viewCtx.root.addEventListener("keydown", onKeyDown, true);
-  const unsubscribe = viewCtx.subscribe(() => {
-    syncFromState();
+  const unsubscribe = viewCtx.subscribe((next, prev) => {
+    if (
+      next.doc !== prev.doc ||
+      next.selection !== prev.selection ||
+      next.readOnly !== prev.readOnly
+    ) {
+      syncFromState();
+    }
   });
   syncFromState();
 

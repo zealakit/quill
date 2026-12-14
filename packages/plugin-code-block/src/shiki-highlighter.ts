@@ -123,6 +123,9 @@ export function formatCodeBlockLanguageLabel(language: string): string {
   return language.trim() || "Plain text";
 }
 
+const loadedThemes = new Set<string>([SHIKI_THEME]);
+const pendingThemes = new Map<string, Promise<boolean>>();
+
 async function getCodeBlockHighlighter(): Promise<HighlighterCore | null> {
   if (cachedHighlighter !== null) {
     return cachedHighlighter;
@@ -148,9 +151,45 @@ async function getCodeBlockHighlighter(): Promise<HighlighterCore | null> {
           return instance;
         },
       )
-      .catch(() => null);
+      .catch(() => {
+        highlighterPromise = null;
+        return null;
+      });
   }
   return highlighterPromise;
+}
+
+async function ensureThemeLoaded(
+  highlighter: HighlighterCore,
+  theme: string,
+): Promise<string> {
+  if (loadedThemes.has(theme)) {
+    return theme;
+  }
+  const pending = pendingThemes.get(theme);
+  if (pending !== undefined) {
+    return (await pending) ? theme : SHIKI_THEME;
+  }
+  if (!/^[a-z0-9-]+$/i.test(theme)) {
+    return SHIKI_THEME;
+  }
+  const task = import(`shiki/themes/${theme}.mjs`)
+    .then(async (mod: { readonly default?: unknown }) => {
+      if (mod?.default !== undefined) {
+        await highlighter.loadTheme(
+          mod.default as Parameters<HighlighterCore["loadTheme"]>[0],
+        );
+        loadedThemes.add(theme);
+        return true;
+      }
+      return false;
+    })
+    .catch(() => false)
+    .finally(() => {
+      pendingThemes.delete(theme);
+    });
+  pendingThemes.set(theme, task);
+  return (await task) ? theme : SHIKI_THEME;
 }
 
 async function ensureLanguageLoaded(
@@ -203,13 +242,14 @@ export async function highlightCodeBlock(
   if (!ok) {
     return null;
   }
+  const resolvedTheme = await ensureThemeLoaded(highlighter, theme);
   try {
     return highlighter.codeToTokens(code, {
       lang: normalized,
-      theme,
+      theme: resolvedTheme,
     }).tokens;
   } catch {
-    if (theme !== SHIKI_THEME) {
+    if (resolvedTheme !== SHIKI_THEME) {
       try {
         return highlighter.codeToTokens(code, {
           lang: normalized,
@@ -234,5 +274,8 @@ export function disposeCodeBlockHighlighter(): void {
   highlighterPromise = null;
   loadedLanguages.clear();
   pendingLanguages.clear();
+  loadedThemes.clear();
+  loadedThemes.add(SHIKI_THEME);
+  pendingThemes.clear();
   instance?.dispose?.();
 }

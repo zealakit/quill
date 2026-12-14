@@ -3,7 +3,7 @@ import {
   parseMarkdownBlocks,
   type MarkdownParseOptions,
 } from "./markdown-parser.js";
-import { sanitizeViewerProps } from "./sanitize.js";
+import { isValidMdxComponentName, sanitizeViewerProps } from "./sanitize.js";
 import { createSlugTracker } from "./slug.js";
 import type {
   ViewerBlockNode,
@@ -281,6 +281,37 @@ function parseMdxBodyBlocks(
 
   let i = 0;
   let activeFence: { char: string; length: number } | null = null;
+  const closeTagLines = new Map<string, number[]>();
+  {
+    let scanFence: { char: string; length: number } | null = null;
+    for (let k = 0; k < lines.length; k += 1) {
+      const t = (lines[k] ?? "").trim();
+      const f = parseFenceMarker(t);
+      if (f) {
+        if (scanFence === null) {
+          scanFence = { char: f.char, length: f.length };
+        } else if (
+          f.char === scanFence.char &&
+          f.length >= scanFence.length &&
+          !f.hasInfo
+        ) {
+          scanFence = null;
+        }
+        continue;
+      }
+      if (scanFence === null) {
+        const cm = /^<\/([A-Z][A-Za-z0-9._-]*)>\s*$/.exec(t);
+        if (cm?.[1]) {
+          let arr = closeTagLines.get(cm[1]);
+          if (arr === undefined) {
+            arr = [];
+            closeTagLines.set(cm[1], arr);
+          }
+          arr.push(k);
+        }
+      }
+    }
+  }
 
   while (i < lines.length) {
     const line = lines[i] ?? "";
@@ -314,6 +345,10 @@ function parseMdxBodyBlocks(
     if (selfClosingMatch?.[1]) {
       flushMarkdown();
       const name = selfClosingMatch[1];
+      if (!isValidMdxComponentName(name, options.allowedComponents)) {
+        i += 1;
+        continue;
+      }
       const props = parseSafeJsxProps(name, selfClosingMatch[2] ?? "", options);
       blocks.push({
         type: "mdx_component",
@@ -331,40 +366,61 @@ function parseMdxBodyBlocks(
         trimmed,
       );
     if (singleLineMatch?.[1]) {
-      flushMarkdown();
       const name = singleLineMatch[1];
-      const props = parseSafeJsxProps(name, singleLineMatch[2] ?? "", options);
       const inner = singleLineMatch[3] ?? "";
-      const children: ViewerBlockNode[] =
-        inner.trim() === ""
-          ? []
-          : [
-              {
-                type: "paragraph",
-                children: parseInlineMarkdown(inner.trim(), options),
-              },
-            ];
-      blocks.push({
-        type: "mdx_component",
-        componentName: name,
-        props,
-        children,
-      });
-      i += 1;
-      continue;
+      const hasNestedSameTag =
+        inner.includes(`</${name}>`) ||
+        new RegExp(`<${escapeRegex(name)}(?:\\s|>|/|$)`).test(inner);
+      if (!hasNestedSameTag) {
+        flushMarkdown();
+        if (!isValidMdxComponentName(name, options.allowedComponents)) {
+          i += 1;
+          continue;
+        }
+        const props = parseSafeJsxProps(
+          name,
+          singleLineMatch[2] ?? "",
+          options,
+        );
+        const children: ViewerBlockNode[] =
+          inner.trim() === ""
+            ? []
+            : [
+                {
+                  type: "paragraph",
+                  children: parseInlineMarkdown(inner.trim(), options),
+                },
+              ];
+        blocks.push({
+          type: "mdx_component",
+          componentName: name,
+          props,
+          children,
+        });
+        i += 1;
+        continue;
+      }
     }
 
     // Multi-line container JSX component: <Callout type="note">\n...\n</Callout>
     const openMatch = /^<([A-Z][A-Za-z0-9._-]*)(?:\s+([^>]*?))?\s*>\s*$/.exec(
       trimmed,
     );
-    if (openMatch?.[1]) {
+    const candidateCloses = openMatch?.[1]
+      ? closeTagLines.get(openMatch[1])
+      : undefined;
+    if (
+      openMatch?.[1] &&
+      candidateCloses !== undefined &&
+      (candidateCloses[candidateCloses.length - 1] ?? -1) > i
+    ) {
       const name = openMatch[1];
       const openPropsRaw = openMatch[2] ?? "";
       let nesting = 1;
       let j = i + 1;
       const innerLines: string[] = [];
       let foundClose = false;
+      let innerFence: { char: string; length: number } | null = null;
       const escapedName = escapeRegex(name);
       const sameOpenRe = new RegExp(`^<${escapedName}(?:\\s|>|$)`);
       const sameCloseRe = new RegExp(`^<\\/${escapedName}>\\s*$`);
@@ -372,18 +428,41 @@ function parseMdxBodyBlocks(
       while (j < lines.length) {
         const innerLine = lines[j] ?? "";
         const innerTrim = innerLine.trim();
-        if (sameCloseRe.test(innerTrim)) {
-          nesting -= 1;
-          if (nesting === 0) {
-            foundClose = true;
-            break;
+        const fenceInInner = parseFenceMarker(innerTrim);
+        if (fenceInInner) {
+          if (innerFence === null) {
+            innerFence = {
+              char: fenceInInner.char,
+              length: fenceInInner.length,
+            };
+          } else if (
+            fenceInInner.char === innerFence.char &&
+            fenceInInner.length >= innerFence.length &&
+            !fenceInInner.hasInfo
+          ) {
+            innerFence = null;
           }
-        } else if (
-          sameOpenRe.test(innerTrim) &&
-          !innerTrim.endsWith("/>") &&
-          !innerTrim.includes(`</${name}>`)
-        ) {
-          nesting += 1;
+          innerLines.push(innerLine);
+          j += 1;
+          continue;
+        }
+        if (innerFence === null) {
+          if (sameCloseRe.test(innerTrim)) {
+            nesting -= 1;
+            if (nesting === 0) {
+              foundClose = true;
+              break;
+            }
+          } else if (
+            sameOpenRe.test(innerTrim) &&
+            !innerTrim.endsWith("/>") &&
+            !innerTrim.includes(`</${name}>`)
+          ) {
+            nesting += 1;
+            if (nesting > maxDepth) {
+              break;
+            }
+          }
         }
         innerLines.push(innerLine);
         j += 1;
@@ -391,6 +470,10 @@ function parseMdxBodyBlocks(
 
       if (foundClose) {
         flushMarkdown();
+        if (!isValidMdxComponentName(name, options.allowedComponents)) {
+          i = j + 1;
+          continue;
+        }
         const props = parseSafeJsxProps(name, openPropsRaw, options);
         const childBlocks = parseMdxBodyBlocks(
           innerLines.join("\n"),
