@@ -164,6 +164,27 @@ function splitTableRow(line: string): string[] {
   return cells;
 }
 
+const STICKY_INLINE_CODE_RE = /(`+)([\s\S]*?)\1/y;
+const STICKY_MERGE_FIELD_RE = /\{\{\s*([A-Za-z0-9_.:-]+)\s*\}\}/y;
+const STICKY_IMAGE_RE =
+  /!\[([^\]]*)\]\(([^\s)]+)(?:\s+"([^"]*)")?\)(?:\{([^}]*)\})?/y;
+const STICKY_LINK_RE = /\[([^\]]+)\]\(([^\s)]+)(?:\s+"([^"]*)")?\)/y;
+const STICKY_AUTOLINK_RE = /<(https?:\/\/[^>\s]+)>/y;
+const STICKY_BARE_AUTOLINK_RE = /(https?:\/\/[^\s<>()]+[^\s<>().,;:!?"'])/y;
+const STICKY_BOLD_ITALIC_RE = /\*\*\*([^*]+)\*\*\*/y;
+const STICKY_STRIKE_RE = /~~([^~]+)~~/y;
+const STICKY_SCRIPT_TAG_RE = /<script\b[^>]*>[\s\S]*?<\/script>/iy;
+const STICKY_RAW_HTML_TAG_RE = /<\/?[a-z][a-z0-9-]*(?:\s+[^>]*)?>/iy;
+
+function execAt(
+  re: RegExp,
+  input: string,
+  index: number,
+): RegExpExecArray | null {
+  re.lastIndex = index;
+  return re.exec(input);
+}
+
 export function parseInlineMarkdown(
   input: string,
   options?: MarkdownParseOptions,
@@ -203,12 +224,17 @@ export function parseInlineMarkdown(
   };
 
   let i = 0;
-  while (i < input.length) {
-    const rest = input.slice(i);
+  const len = input.length;
+  let noCloseBracket = false;
+  let noCloseGt = false;
+  let noCloseScript = false;
+  let lowerInput: string | null = null;
+  while (i < len) {
+    const ch = input[i] ?? "";
 
     // Escaped character
-    if (rest[0] === "\\" && rest.length > 1) {
-      const next = rest[1] ?? "";
+    if (ch === "\\" && i + 1 < len) {
+      const next = input[i + 1] ?? "";
       if (next === "\n") {
         out.push({ type: "hard_break" });
         i += 2;
@@ -222,20 +248,20 @@ export function parseInlineMarkdown(
     }
 
     // Two spaces + newline => hard break
-    if (rest.startsWith("  \n")) {
+    if (ch === " " && input.startsWith("  \n", i)) {
       out.push({ type: "hard_break" });
       i += 3;
       continue;
     }
-    if (rest[0] === "\n") {
+    if (ch === "\n") {
       pushText(" ", inheritedMarks);
       i += 1;
       continue;
     }
 
     // Inline code
-    if (rest[0] === "`") {
-      const tickMatch = /^(`+)([\s\S]*?)\1/.exec(rest);
+    if (ch === "`") {
+      const tickMatch = execAt(STICKY_INLINE_CODE_RE, input, i);
       if (tickMatch?.[2] !== undefined) {
         pushText(tickMatch[2].trim(), [...inheritedMarks, { type: "code" }]);
         i += tickMatch[0].length;
@@ -244,8 +270,8 @@ export function parseInlineMarkdown(
     }
 
     // Merge field {{ key }}
-    if (rest.startsWith("{{")) {
-      const mfMatch = /^\{\{\s*([A-Za-z0-9_.:-]+)\s*\}\}/.exec(rest);
+    if (ch === "{" && input.startsWith("{{", i)) {
+      const mfMatch = execAt(STICKY_MERGE_FIELD_RE, input, i);
       if (mfMatch?.[1] && MERGE_FIELD_KEY_RE.test(mfMatch[1])) {
         out.push({
           type: "merge_field",
@@ -258,18 +284,15 @@ export function parseInlineMarkdown(
     }
 
     // Image ![alt](url "title"){layout="wrap"}
-    if (rest.startsWith("![")) {
-      const imgMatch =
-        /^!\[([^\]]*)\]\(([^\s)]+)(?:\s+"([^"]*)")?\)(?:\{([^}]*)\})?/.exec(
-          rest,
-        );
+    if (ch === "!" && !noCloseBracket && input.startsWith("![", i)) {
+      const imgMatch = execAt(STICKY_IMAGE_RE, input, i);
       if (imgMatch) {
         const alt = imgMatch[1] ?? "";
         const rawSrc = imgMatch[2] ?? "";
         const title = imgMatch[3];
         const mediaAttrs = parseImageMediaAttrs(imgMatch[4]);
         const safe = sanitizeViewerUrl(rawSrc, {
-          allowDataImageUrls: options?.allowDataImageUrls ?? true,
+          allowDataImageUrls: options?.allowDataImageUrls ?? false,
         });
         if (safe.safe) {
           out.push({
@@ -297,13 +320,14 @@ export function parseInlineMarkdown(
         i += imgMatch[0].length;
         continue;
       }
+      if (input.indexOf("]", i + 2) === -1) {
+        noCloseBracket = true;
+      }
     }
 
     // Link [text](url "title")
-    if (rest[0] === "[") {
-      const linkMatch = /^\[([^\]]+)\]\(([^\s)]+)(?:\s+"([^"]*)")?\)/.exec(
-        rest,
-      );
+    if (ch === "[" && !noCloseBracket) {
+      const linkMatch = execAt(STICKY_LINK_RE, input, i);
       if (linkMatch?.[1] !== undefined && linkMatch[2] !== undefined) {
         const label = linkMatch[1];
         const rawHref = linkMatch[2];
@@ -333,11 +357,18 @@ export function parseInlineMarkdown(
         i += linkMatch[0].length;
         continue;
       }
+      if (input.indexOf("]", i + 1) === -1) {
+        noCloseBracket = true;
+      }
     }
 
     // Autolink <https://...>
-    if (rest.startsWith("<http://") || rest.startsWith("<https://")) {
-      const autoMatch = /^<(https?:\/\/[^>\s]+)>/.exec(rest);
+    if (
+      ch === "<" &&
+      !noCloseGt &&
+      (input.startsWith("<http://", i) || input.startsWith("<https://", i))
+    ) {
+      const autoMatch = execAt(STICKY_AUTOLINK_RE, input, i);
       if (autoMatch?.[1]) {
         const safe = sanitizeViewerUrl(autoMatch[1], {
           allowDataImageUrls: false,
@@ -351,11 +382,17 @@ export function parseInlineMarkdown(
         i += autoMatch[0].length;
         continue;
       }
+      if (input.indexOf(">", i + 1) === -1) {
+        noCloseGt = true;
+      }
     }
 
     // Bare autolink https://...
-    if (rest.startsWith("https://") || rest.startsWith("http://")) {
-      const bareMatch = /^(https?:\/\/[^\s<>()]+[^\s<>().,;:!?"'])/.exec(rest);
+    if (
+      ch === "h" &&
+      (input.startsWith("https://", i) || input.startsWith("http://", i))
+    ) {
+      const bareMatch = execAt(STICKY_BARE_AUTOLINK_RE, input, i);
       if (bareMatch?.[1]) {
         const safe = sanitizeViewerUrl(bareMatch[1], {
           allowDataImageUrls: false,
@@ -372,8 +409,8 @@ export function parseInlineMarkdown(
     }
 
     // Bold + Italic ***...***
-    if (rest.startsWith("***")) {
-      const m = /^\*\*\*([^*]+)\*\*\*/.exec(rest);
+    if (ch === "*" && input.startsWith("***", i)) {
+      const m = execAt(STICKY_BOLD_ITALIC_RE, input, i);
       if (m?.[1] !== undefined) {
         out.push(
           ...parseInlineMarkdown(
@@ -389,27 +426,33 @@ export function parseInlineMarkdown(
     }
 
     // Bold **...** or __...__
-    if (rest.startsWith("**") || rest.startsWith("__")) {
-      const delim = rest.slice(0, 2);
-      const closeIdx = rest.indexOf(delim, 2);
-      if (closeIdx > 2 && !rest.slice(2, closeIdx).includes("\n")) {
-        const inner = rest.slice(2, closeIdx);
-        out.push(
-          ...parseInlineMarkdown(
-            inner,
-            options,
-            [...inheritedMarks, { type: "bold" }],
-            depth + 1,
-          ),
-        );
-        i += closeIdx + 2;
-        continue;
+    if (
+      (ch === "*" && input.startsWith("**", i)) ||
+      (ch === "_" && input.startsWith("__", i))
+    ) {
+      const delim = ch === "*" ? "**" : "__";
+      const closeIdx = input.indexOf(delim, i + 2);
+      if (closeIdx > i + 2) {
+        const nlIdx = input.indexOf("\n", i + 2);
+        if (nlIdx === -1 || nlIdx > closeIdx) {
+          const inner = input.slice(i + 2, closeIdx);
+          out.push(
+            ...parseInlineMarkdown(
+              inner,
+              options,
+              [...inheritedMarks, { type: "bold" }],
+              depth + 1,
+            ),
+          );
+          i = closeIdx + 2;
+          continue;
+        }
       }
     }
 
     // Strikethrough ~~...~~
-    if (rest.startsWith("~~")) {
-      const m = /^~~([^~]+)~~/.exec(rest);
+    if (ch === "~" && input.startsWith("~~", i)) {
+      const m = execAt(STICKY_STRIKE_RE, input, i);
       if (m?.[1] !== undefined) {
         out.push(
           ...parseInlineMarkdown(
@@ -425,45 +468,55 @@ export function parseInlineMarkdown(
     }
 
     // Italic *...* or _..._
-    if (rest[0] === "*" || rest[0] === "_") {
-      const ch = rest[0];
-      const closeIdx = rest.indexOf(ch, 1);
+    if (ch === "*" || ch === "_") {
+      const closeIdx = input.indexOf(ch, i + 1);
       if (
-        closeIdx > 1 &&
-        !rest.slice(1, closeIdx).includes("\n") &&
-        rest[1] !== " " &&
-        rest[closeIdx - 1] !== " "
+        closeIdx > i + 1 &&
+        input[i + 1] !== " " &&
+        input[closeIdx - 1] !== " "
       ) {
-        const inner = rest.slice(1, closeIdx);
-        out.push(
-          ...parseInlineMarkdown(
-            inner,
-            options,
-            [...inheritedMarks, { type: "italic" }],
-            depth + 1,
-          ),
-        );
-        i += closeIdx + 1;
-        continue;
+        const nlIdx = input.indexOf("\n", i + 1);
+        if (nlIdx === -1 || nlIdx > closeIdx) {
+          const inner = input.slice(i + 1, closeIdx);
+          out.push(
+            ...parseInlineMarkdown(
+              inner,
+              options,
+              [...inheritedMarks, { type: "italic" }],
+              depth + 1,
+            ),
+          );
+          i = closeIdx + 1;
+          continue;
+        }
       }
     }
 
     // Strip dangerous inline raw HTML tags (like <script>...</script> or <img onerror=...>)
-    if (rest[0] === "<") {
-      const scriptMatch = /^<script\b[^>]*>[\s\S]*?<\/script>/i.exec(rest);
-      if (scriptMatch) {
-        i += scriptMatch[0].length;
-        continue;
+    if (ch === "<" && !noCloseGt) {
+      if (!noCloseScript && (input[i + 1] === "s" || input[i + 1] === "S")) {
+        const scriptMatch = execAt(STICKY_SCRIPT_TAG_RE, input, i);
+        if (scriptMatch) {
+          i += scriptMatch[0].length;
+          continue;
+        }
+        lowerInput ??= input.toLowerCase();
+        if (lowerInput.indexOf("</script", i + 7) === -1) {
+          noCloseScript = true;
+        }
       }
-      const tagMatch = /^<\/?[a-z][a-z0-9-]*(?:\s+[^>]*)?>/i.exec(rest);
+      const tagMatch = execAt(STICKY_RAW_HTML_TAG_RE, input, i);
       if (tagMatch) {
         // Strip raw HTML tags by default so XSS cannot execute
         i += tagMatch[0].length;
         continue;
       }
+      if (input.indexOf(">", i + 1) === -1) {
+        noCloseGt = true;
+      }
     }
 
-    pushText(rest[0] ?? "", inheritedMarks);
+    pushText(ch, inheritedMarks);
     i += 1;
   }
 
@@ -481,10 +534,19 @@ function isBlockStarter(line: string): boolean {
   return false;
 }
 
+const MAX_MARKDOWN_DEPTH = 64;
+const MAX_MARKDOWN_NODES = 100_000;
+
+type MarkdownParseBudget = {
+  nodes: number;
+};
+
 function parseListBlock(
   lines: readonly string[],
   startIndex: number,
   options: MarkdownParseOptions,
+  depth: number,
+  budget: MarkdownParseBudget,
 ): { readonly block: ViewerBlockNode; readonly nextIndex: number } {
   const firstLine = lines[startIndex] ?? "";
   const firstMatch = /^(\s*)([-*+]|(\d+)[.)])\s+(.*)$/.exec(firstLine);
@@ -525,7 +587,14 @@ function parseListBlock(
     }
 
     if (indent > baseIndent) {
-      const nested = parseListBlock(lines, i, options);
+      if (
+        depth + 1 >= MAX_MARKDOWN_DEPTH ||
+        budget.nodes >= MAX_MARKDOWN_NODES
+      ) {
+        i += 1;
+        continue;
+      }
+      const nested = parseListBlock(lines, i, options, depth + 1, budget);
       const lastItem = items[items.length - 1];
       if (lastItem) {
         items[items.length - 1] = {
@@ -535,6 +604,10 @@ function parseListBlock(
       }
       i = nested.nextIndex;
       continue;
+    }
+    budget.nodes += 1;
+    if (budget.nodes > MAX_MARKDOWN_NODES) {
+      break;
     }
 
     let body = itemMatch[4] ?? "";
@@ -579,7 +652,12 @@ function parseListBlock(
 export function parseMarkdownBlocks(
   source: string,
   options: MarkdownParseOptions = {},
+  depth = 0,
+  budget: MarkdownParseBudget = { nodes: 0 },
 ): ViewerBlockNode[] {
+  if (depth >= MAX_MARKDOWN_DEPTH || budget.nodes >= MAX_MARKDOWN_NODES) {
+    return [];
+  }
   const nextHeadingSlug = options.nextHeadingSlug ?? createSlugTracker();
   const resolvedOpts: MarkdownParseOptions = {
     ...options,
@@ -592,6 +670,8 @@ export function parseMarkdownBlocks(
   let i = 0;
 
   while (i < lines.length) {
+    if (budget.nodes >= MAX_MARKDOWN_NODES) break;
+    budget.nodes += 1;
     const line = lines[i] ?? "";
     const trimmed = line.trim();
 
@@ -685,10 +765,23 @@ export function parseMarkdownBlocks(
           }
         }
       }
-      const innerBlocks = parseMarkdownBlocks(
-        quoteLines.join("\n"),
-        resolvedOpts,
-      );
+      const innerBlocks: ViewerBlockNode[] =
+        depth + 1 >= MAX_MARKDOWN_DEPTH || budget.nodes >= MAX_MARKDOWN_NODES
+          ? [
+              {
+                type: "paragraph",
+                children: parseInlineMarkdown(
+                  quoteLines.join("\n"),
+                  resolvedOpts,
+                ),
+              },
+            ]
+          : parseMarkdownBlocks(
+              quoteLines.join("\n"),
+              resolvedOpts,
+              depth + 1,
+              budget,
+            );
       blocks.push({
         type: "blockquote",
         ...(callout !== undefined ? { callout } : {}),
@@ -729,7 +822,7 @@ export function parseMarkdownBlocks(
 
     // Lists (ordered, unordered, task)
     if (/^\s*(?:[-*+]|\d+[.)])\s+/.test(line)) {
-      const parsedList = parseListBlock(lines, i, resolvedOpts);
+      const parsedList = parseListBlock(lines, i, resolvedOpts, depth, budget);
       blocks.push(parsedList.block);
       i = parsedList.nextIndex;
       continue;
@@ -746,7 +839,7 @@ export function parseMarkdownBlocks(
       const title = soloImageMatch[3];
       const mediaAttrs = parseImageMediaAttrs(soloImageMatch[4]);
       const safe = sanitizeViewerUrl(rawSrc, {
-        allowDataImageUrls: resolvedOpts.allowDataImageUrls ?? true,
+        allowDataImageUrls: resolvedOpts.allowDataImageUrls ?? false,
       });
       if (safe.safe) {
         blocks.push({

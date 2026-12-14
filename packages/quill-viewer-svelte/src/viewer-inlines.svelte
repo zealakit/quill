@@ -4,7 +4,10 @@
     sanitizeViewerProps,
     type ViewerInlineNode,
   } from "@zealakit/quill-viewer";
-  import type { ViewerComponentMap } from "./types.js";
+  import type {
+    ViewerComponentMap,
+    ViewerMissingVariableRenderer,
+  } from "./types.js";
   import ViewerMarkedText from "./viewer-marked-text.svelte";
   import Self from "./viewer-inlines.svelte";
 
@@ -17,6 +20,7 @@
     readonly variables?:
       | Readonly<Record<string, string | number | boolean | null | undefined>>
       | undefined;
+    readonly renderMissingVariable?: ViewerMissingVariableRenderer | undefined;
     readonly allowDataImageUrls?: boolean | undefined;
   };
 
@@ -27,6 +31,7 @@
     allowedProps,
     onUnknownComponent,
     variables,
+    renderMissingVariable,
     allowDataImageUrls,
   }: Props = $props();
 
@@ -62,6 +67,16 @@
       <span data-quill-merge-field={node.key} data-resolved="true">
         {String(variables[node.key])}
       </span>
+    {:else if renderMissingVariable !== undefined}
+      <span data-quill-merge-field={node.key} data-resolved="false">
+        {renderMissingVariable({
+          key: node.key,
+          label: node.label,
+          ...(node.previewValue !== undefined
+            ? { previewValue: node.previewValue }
+            : {}),
+        })}
+      </span>
     {:else}
       <span data-quill-merge-field={node.key} data-resolved="false">
         {node.previewValue ?? `{{${node.label}}}`}
@@ -85,6 +100,7 @@
             {allowedProps}
             {onUnknownComponent}
             {variables}
+            {renderMissingVariable}
             {allowDataImageUrls}
           />
         {/if}
@@ -99,6 +115,7 @@
         {allowedProps}
         {onUnknownComponent}
         {variables}
+        {renderMissingVariable}
         {allowDataImageUrls}
       />
     {:else}
@@ -110,6 +127,7 @@
           {allowedProps}
           {onUnknownComponent}
           {variables}
+          {renderMissingVariable}
           {allowDataImageUrls}
         />
       </span>

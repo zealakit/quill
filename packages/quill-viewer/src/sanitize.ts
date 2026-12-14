@@ -10,6 +10,8 @@ const BANNED_PROP_NAMES = new Set([
   "__proto__",
   "constructor",
   "prototype",
+  "key",
+  "ref",
   "style",
   "formaction",
   ["dangerouslySet", "InnerHTML"].join("").toLowerCase(),
@@ -25,6 +27,11 @@ const URL_PROP_NAMES = new Set([
   "poster",
   "action",
   "cite",
+  "srcset",
+  "xlinkhref",
+  "xlink:href",
+  "data",
+  "background",
 ]);
 
 const SAFE_COLOR_RE =
@@ -86,12 +93,18 @@ export function sanitizeViewerUrl(
     return { safe: false, url: "" };
   }
 
-  let decodedForScheme = decodeEntitiesForScheme(cleaned);
-  try {
-    decodedForScheme = decodeURIComponent(decodedForScheme);
-  } catch {
-    // Malformed percent encoding; check raw decoded string
+  let decodedForScheme = cleaned;
+  for (let pass = 0; pass < 3; pass += 1) {
+    try {
+      const next = decodeURIComponent(decodedForScheme);
+      if (next === decodedForScheme) break;
+      decodedForScheme = next;
+    } catch {
+      // Malformed percent encoding; stop percent-decoding and check entity-decoded string
+      break;
+    }
   }
+  decodedForScheme = decodeEntitiesForScheme(decodedForScheme);
   const normalizedForScheme = stripInvisibleChars(decodedForScheme).replace(
     / +/g,
     "",
@@ -136,13 +149,85 @@ export function sanitizeViewerUrl(
 
   if (
     scheme === "data" &&
-    options?.allowDataImageUrls !== false &&
+    options?.allowDataImageUrls === true &&
+    !normalizedForScheme.toLowerCase().startsWith("data:image/svg+xml") &&
     SAFE_DATA_IMAGE_RE.test(normalizedForScheme)
   ) {
     return { safe: true, url: cleaned };
   }
 
   return { safe: false, url: "" };
+}
+
+const VIEWER_SRCSET_DESCRIPTOR = /^(?:\d+w|\d+(?:\.\d+)?x)$/;
+
+export function sanitizeViewerSrcset(
+  rawSrcset: string,
+  options?: {
+    readonly allowDataImageUrls?: boolean;
+    readonly allowRelative?: boolean;
+  },
+): string {
+  const trimmed = rawSrcset.trim();
+  if (trimmed === "") {
+    return "";
+  }
+  const safeParts: string[] = [];
+  let cursor = 0;
+  const len = trimmed.length;
+  while (cursor < len) {
+    while (
+      cursor < len &&
+      (trimmed[cursor] === "," || /\s/.test(trimmed[cursor] ?? ""))
+    ) {
+      cursor += 1;
+    }
+    if (cursor >= len) {
+      break;
+    }
+    let urlEnd = cursor;
+    const isDataUrl =
+      trimmed.slice(cursor, cursor + 5).toLowerCase() === "data:";
+    let skippedDataComma = false;
+    while (urlEnd < len && !/\s/.test(trimmed[urlEnd] ?? "")) {
+      if (trimmed[urlEnd] === ",") {
+        if (isDataUrl && !skippedDataComma) {
+          skippedDataComma = true;
+          urlEnd += 1;
+          continue;
+        }
+        break;
+      }
+      urlEnd += 1;
+    }
+    const rawUrl = trimmed.slice(cursor, urlEnd);
+    cursor = urlEnd;
+    while (cursor < len && /\s/.test(trimmed[cursor] ?? "")) {
+      cursor += 1;
+    }
+    let descriptor = "";
+    if (cursor < len && trimmed[cursor] !== ",") {
+      const descStart = cursor;
+      while (cursor < len && trimmed[cursor] !== ",") {
+        cursor += 1;
+      }
+      descriptor = trimmed.slice(descStart, cursor).trim();
+    }
+    if (cursor < len && trimmed[cursor] === ",") {
+      cursor += 1;
+    }
+    const res = sanitizeViewerUrl(rawUrl, options);
+    if (!res.safe) continue;
+    if (descriptor !== "") {
+      if (!VIEWER_SRCSET_DESCRIPTOR.test(descriptor)) {
+        continue;
+      }
+      safeParts.push(`${res.url} ${descriptor}`);
+    } else {
+      safeParts.push(res.url);
+    }
+  }
+  return safeParts.join(", ");
 }
 
 export function sanitizeCssColor(raw: unknown): string | undefined {
@@ -225,9 +310,15 @@ export function sanitizeViewerProps(
       continue;
     }
     if (typeof value === "string") {
-      if (URL_PROP_NAMES.has(lower)) {
+      if (lower === "srcset") {
+        const safeSrcset = sanitizeViewerSrcset(value, {
+          allowDataImageUrls: options?.allowDataImageUrls ?? false,
+        });
+        if (safeSrcset === "") continue;
+        out[key] = safeSrcset;
+      } else if (URL_PROP_NAMES.has(lower)) {
         const res = sanitizeViewerUrl(value, {
-          allowDataImageUrls: options?.allowDataImageUrls ?? true,
+          allowDataImageUrls: options?.allowDataImageUrls ?? false,
         });
         if (!res.safe) continue;
         out[key] = res.url;

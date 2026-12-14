@@ -22,6 +22,7 @@ import {
   createTransaction,
   definePlugin,
   findNodeById,
+  sanitizeSrcset,
   sanitizeUrl,
 } from "@zealakit/quill";
 import type {
@@ -402,7 +403,12 @@ function createRuntime(config: ResolvedConfig) {
       attrs["height"] = result.height;
     }
     if (typeof result.srcset === "string" && result.srcset !== "") {
-      attrs["srcset"] = result.srcset;
+      const safeSrcset = sanitizeSrcset(result.srcset, {
+        allowDataImage: false,
+      });
+      if (safeSrcset !== null && safeSrcset !== "") {
+        attrs["srcset"] = safeSrcset;
+      }
     }
     if (typeof result.sizes === "string" && result.sizes !== "") {
       attrs["sizes"] = result.sizes;

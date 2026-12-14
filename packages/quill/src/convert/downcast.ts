@@ -11,6 +11,11 @@
 import type { DocumentJSON, QuillNode } from "../model/types.js";
 import type { PluginRegistry } from "../plugins/registry.js";
 import type { MarkDowncastRule } from "../plugins/types.js";
+import {
+  FORBIDDEN_TAGS,
+  isUnsafeStyleValue,
+} from "../sanitize/html-sanitizer.js";
+import { sanitizeUrl } from "../sanitize/url.js";
 import type { HtmlElementNode, HtmlNode } from "../sanitize/types.js";
 
 /** Elements serialized without a closing tag. */
@@ -174,8 +179,8 @@ function serializeNode(node: HtmlNode): string {
     return escapeHtml(node.text);
   }
   const tag = node.tag.toLowerCase();
-  if (!TAG_NAME.test(tag)) {
-    // An invalid tag never reaches the output; its children still do.
+  if (!TAG_NAME.test(tag) || FORBIDDEN_TAGS.has(tag)) {
+    // An invalid or forbidden tag never reaches the output; its children still do.
     return serializeNodes(node.children);
   }
   const attrs = serializeAttrs(node.attrs);
@@ -183,6 +188,57 @@ function serializeNode(node: HtmlNode): string {
     return `<${tag}${attrs}>${serializeNodes(node.children)}`;
   }
   return `<${tag}${attrs}>${serializeNodes(node.children)}</${tag}>`;
+}
+
+const UNSAFE_MARK_ATTRS: ReadonlySet<string> = new Set([
+  ["src", "doc"].join(""),
+  "formaction",
+  "href",
+  "src",
+  "xlink:href",
+  "xlinkhref",
+  "srcset",
+  "action",
+  "background",
+  "data",
+  "poster",
+  "cite",
+  "__proto__",
+  "constructor",
+  "prototype",
+]);
+
+const SAFE_MARK_STYLE_PROPS: ReadonlySet<string> = new Set([
+  "color",
+  "background-color",
+  "font-family",
+  "font-size",
+  "font-weight",
+  "font-style",
+  "text-decoration",
+  "vertical-align",
+]);
+
+function filterSafeInlineStyle(rawStyle: string): string {
+  const safe: string[] = [];
+  for (const rawDecl of rawStyle.split(";")) {
+    const decl = rawDecl.trim();
+    if (decl === "") continue;
+    const colon = decl.indexOf(":");
+    if (colon <= 0) continue;
+    const prop = decl.slice(0, colon).trim().toLowerCase();
+    const val = decl.slice(colon + 1).trim();
+    if (
+      prop === "" ||
+      val === "" ||
+      !SAFE_MARK_STYLE_PROPS.has(prop) ||
+      isUnsafeStyleValue(val)
+    ) {
+      continue;
+    }
+    safe.push(`${prop}: ${val}`);
+  }
+  return safe.join("; ");
 }
 
 /** Wraps text in its marks; `marks[0]` ends up innermost. */
@@ -198,13 +254,46 @@ function renderText(
       continue;
     }
     const descriptor = rule(text, mark);
-    if (descriptor === null) {
+    if (
+      descriptor === null ||
+      FORBIDDEN_TAGS.has(descriptor.tag.toLowerCase())
+    ) {
       continue;
+    }
+    const safeAttrs: Record<string, string> = Object.create(null) as Record<
+      string,
+      string
+    >;
+    if (descriptor.attrs !== undefined) {
+      for (const [name, value] of Object.entries(descriptor.attrs)) {
+        const lower = name.toLowerCase();
+        if (lower.startsWith("on")) {
+          continue;
+        }
+        if (lower === "href" && mark.type === "link") {
+          const check = sanitizeUrl(value);
+          if (check.safe) {
+            safeAttrs[name] = check.url;
+          }
+          continue;
+        }
+        if (lower === "style") {
+          const safeStyle = filterSafeInlineStyle(value);
+          if (safeStyle !== "") {
+            safeAttrs["style"] = safeStyle;
+          }
+          continue;
+        }
+        if (UNSAFE_MARK_ATTRS.has(lower)) {
+          continue;
+        }
+        safeAttrs[name] = value;
+      }
     }
     const element: HtmlElementNode = {
       kind: "element",
       tag: descriptor.tag,
-      attrs: descriptor.attrs ?? {},
+      attrs: safeAttrs,
       children: [wrapped],
     };
     wrapped = element;

@@ -141,7 +141,6 @@ export function createDatagridBridge(
       applyRowsPatch([
         { rowId: cell.rowId, columnId: cell.columnId, nextValue: value },
       ]);
-      return { ok: true };
     },
     commitCellChanges: async (changes) => {
       applyRowsPatch(
@@ -151,7 +150,6 @@ export function createDatagridBridge(
           nextValue: c.value,
         })),
       );
-      return { ok: true };
     },
   });
   storeRef = store;

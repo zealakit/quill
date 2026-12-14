@@ -1,8 +1,8 @@
-import type { PdfInput } from "@zealakit/pdf";
+import type { GeneratePdfSpec, PdfInput } from "@zealakit/pdf";
 import type {
   HtmlToPdfResult,
+  HtmlToPdfWarning,
   PdfExportWarning,
-  PdfPageSizeSpec,
 } from "@zealakit/pdf/html";
 import {
   collectBlockPositions,
@@ -61,7 +61,7 @@ export type PdfRuntimeAdapter = {
     html: string,
     options?: {
       readonly title?: string;
-      readonly pageSize?: PdfPageSizeSpec;
+      readonly pageSize?: GeneratePdfSpec["pageSize"];
       readonly orientation?: "portrait" | "landscape";
       readonly headerText?: string;
       readonly footerText?: string;
@@ -106,7 +106,7 @@ export type ExportPdfResult = {
   readonly bytes: Uint8Array;
   readonly filename: string;
   readonly pageCount: number;
-  readonly warnings: readonly PdfExportWarning[];
+  readonly warnings: readonly HtmlToPdfWarning[];
   readonly format: PdfPageFormat;
   readonly orientation: PdfPageOrientation;
   readonly margin: string;
@@ -436,15 +436,12 @@ export async function importPdfToEditor(
       ) {
         const inline = parsedBlocks[0].content;
         tx.replace(from, to, inline);
-        const startPt = state.selection.anchor;
-        const targetOffset =
-          (from <= anchorPos ? state.selection.anchor : state.selection.focus)
-            .offset + blockTextLength(parsedBlocks[0]);
-        const targetBlockId =
-          from <= anchorPos
-            ? state.selection.anchor.blockId
-            : state.selection.focus.blockId;
-        void startPt;
+        const startPt =
+          anchorPos <= focusPos
+            ? state.selection.anchor
+            : state.selection.focus;
+        const targetOffset = startPt.offset + blockTextLength(parsedBlocks[0]);
+        const targetBlockId = startPt.blockId;
         tx.setSelection({
           kind: "text",
           anchor: { blockId: targetBlockId, offset: targetOffset },
@@ -513,7 +510,7 @@ const MM_TO_PT = 72 / 25.4;
  */
 export function resolvePdfPageSize(
   format: PdfPageFormat = "A4",
-): PdfPageSizeSpec {
+): NonNullable<GeneratePdfSpec["pageSize"]> {
   if (format === "A4" || format === "Letter") {
     return format;
   }
@@ -560,8 +557,13 @@ export function buildPdfDocumentHtml(
     readonly title?: string;
   } = {},
 ): string {
-  const format = options.format ?? "A4";
-  const orientation = options.orientation ?? "portrait";
+  const format: PdfPageFormat =
+    options.format !== undefined &&
+    Object.hasOwn(PAGE_DIMENSIONS_MM, options.format)
+      ? options.format
+      : "A4";
+  const orientation: PdfPageOrientation =
+    options.orientation === "landscape" ? "landscape" : "portrait";
   const margin = resolvePdfMargin(options.margin);
   const dims = PAGE_DIMENSIONS_MM[format];
   const widthMm = orientation === "landscape" ? dims.height : dims.width;
@@ -731,13 +733,22 @@ function escapeXmlText(value: string): string {
 }
 
 function parseAttrMap(attrText: string): Record<string, string> {
-  const attrs: Record<string, string> = {};
+  const attrs: Record<string, string> = Object.create(null) as Record<
+    string,
+    string
+  >;
   const attrRegex = /([a-zA-Z0-9_-]+)\s*=\s*"([^"]*)"/g;
   let match: RegExpExecArray | null = attrRegex.exec(attrText);
   while (match !== null) {
     const key = match[1];
     const val = match[2];
-    if (key !== undefined && val !== undefined) {
+    if (
+      key !== undefined &&
+      val !== undefined &&
+      key !== "__proto__" &&
+      key !== "constructor" &&
+      key !== "prototype"
+    ) {
       attrs[key] = val
         .replaceAll("&quot;", '"')
         .replaceAll("&lt;", "<")
@@ -971,7 +982,20 @@ function renderDatagridHtmlForPdf(rawPayload: string | undefined): string {
   if (rawPayload === undefined || rawPayload === "") {
     return "";
   }
-  let parsed: {
+  let parsedRaw: unknown;
+  try {
+    parsedRaw = JSON.parse(decodeHtmlAttrEntities(rawPayload));
+  } catch {
+    return "";
+  }
+  if (
+    typeof parsedRaw !== "object" ||
+    parsedRaw === null ||
+    Array.isArray(parsedRaw)
+  ) {
+    return "";
+  }
+  const parsed = parsedRaw as {
     readonly columns?: readonly {
       readonly id?: string;
       readonly header?: string;
@@ -982,13 +1006,18 @@ function renderDatagridHtmlForPdf(rawPayload: string | undefined): string {
     readonly headerRow?: boolean;
     readonly headerColumn?: boolean;
   };
-  try {
-    parsed = JSON.parse(decodeHtmlAttrEntities(rawPayload)) as typeof parsed;
-  } catch {
-    return "";
-  }
-  const columns = Array.isArray(parsed.columns) ? parsed.columns : [];
-  const rows = Array.isArray(parsed.rows) ? parsed.rows : [];
+  const columns = Array.isArray(parsed.columns)
+    ? parsed.columns.filter(
+        (c): c is { readonly id?: string; readonly header?: string } =>
+          typeof c === "object" && c !== null && !Array.isArray(c),
+      )
+    : [];
+  const rows = Array.isArray(parsed.rows)
+    ? parsed.rows.filter(
+        (r): r is { readonly cells?: Readonly<Record<string, unknown>> } =>
+          typeof r === "object" && r !== null && !Array.isArray(r),
+      )
+    : [];
   if (columns.length === 0) {
     return "";
   }
@@ -1008,7 +1037,10 @@ function renderDatagridHtmlForPdf(rawPayload: string | undefined): string {
       const cells = row.cells ?? {};
       const tds = columns
         .map((col, colIdx) => {
-          const val = col.id !== undefined ? cells[col.id] : "";
+          const val =
+            col.id !== undefined && Object.hasOwn(cells, col.id)
+              ? cells[col.id]
+              : "";
           const tag = headerColumn && colIdx === 0 ? "th" : "td";
           return `<${tag}>${esc(val)}</${tag}>`;
         })
@@ -1105,7 +1137,12 @@ export function preparePdfBodyHtml(
         }
       }
       if (src === null && kind === "video" && attrs["data-video-poster"]) {
-        src = attrs["data-video-poster"];
+        const posterCheck = sanitizeUrl(attrs["data-video-poster"], {
+          allowDataImage: true,
+        });
+        if (posterCheck.safe) {
+          src = posterCheck.url;
+        }
       }
       if (src === null) {
         src =

@@ -18,11 +18,11 @@ function createTestGridStoreFactory(): {
     let editable = options.capabilities?.editable !== false;
     let activeCell: { rowId: unknown; columnId: unknown } | null = null;
     let editing: {
-      status: "idle" | "editing";
-      sessionId?: string;
-      cell?: { rowId: unknown; columnId: unknown };
-      draftValue?: unknown;
-    } = { status: "idle" };
+      status: "editing";
+      id: string;
+      cell: { rowId: unknown; columnId: unknown };
+      draftValue: unknown;
+    } | null = null;
     const listeners = new Set<() => void>();
     const notify = () => {
       for (const l of listeners) l();
@@ -57,51 +57,70 @@ function createTestGridStoreFactory(): {
         return { status: "updated" };
       },
       selectCell(cell) {
+        if (editing !== null) {
+          throw new Error(
+            "GridError: cannot selectCell while editing is active",
+          );
+        }
         activeCell = cell;
         notify();
       },
       beginEdit(cell) {
-        if (!editable) return { status: "rejected" };
+        if (!editable) return { status: "not-editable", cell };
+        if (editing !== null) {
+          throw new Error(
+            "GridError: cannot beginEdit while editing is active",
+          );
+        }
         editing = {
           status: "editing",
-          sessionId: "s1",
+          id: "s1",
           cell,
           draftValue: this.getCellValue(cell),
         };
         notify();
-        return { status: "started" };
+        return { status: "started", session: editing };
       },
       updateDraft(_sid, value) {
-        if (editing.status === "editing") {
+        if (editing !== null && editing.status === "editing") {
           editing = { ...editing, draftValue: value };
         }
         return { status: "updated" };
       },
       async commitEdit() {
-        if (editing.status === "editing" && editing.cell !== undefined) {
+        if (editing !== null && editing.status === "editing") {
           const cell = editing.cell;
           const nextValue = editing.draftValue;
-          editing = { status: "idle" };
-          await options.commitEdit?.({ cell: cell as never, value: nextValue });
+          editing = null;
+          await options.commitEdit?.({
+            cell: cell as never,
+            value: nextValue,
+          } as never);
           notify();
         }
         return { status: "committed" };
       },
       cancelEdit() {
-        editing = { status: "idle" };
+        editing = null;
         notify();
         return { status: "cancelled" };
       },
       copySelection() {
-        if (activeCell === null) return { status: "empty" };
+        if (activeCell === null) return { status: "no-selection" as const };
         const raw = String(this.getCellValue(activeCell as never) ?? "");
         const guarded =
           options.formulaGuard === "prefix-quote" && /^[=+\-@]/.test(raw)
             ? `'${raw}`
             : raw;
-        return { status: "copied", text: guarded };
+        return {
+          status: "copied" as const,
+          data: {
+            rows: [[{ kind: "value" as const, value: guarded, text: guarded }]],
+          },
+          text: guarded,
+        };
       },
-      planPaste: () => ({ status: "noop" }),
+      planPaste: () => ({ status: "no-data" as const }),
       applyPaste: async () => ({ status: "noop" }),
       subscribe(listener) {
         listeners.add(listener);
@@ -367,6 +386,121 @@ test("[DATAGRID-SIZING] initializes to 100% container width, locks widths on edi
     assert.equal(finalHeaders[0]?.style.width, "300px");
     assert.equal(finalHeaders[1]?.style.width, "200px");
     assert.equal(grid.style.width, "500px");
+  } finally {
+    view.destroy();
+    root.remove();
+    editor.destroy();
+  }
+});
+
+test("[DATAGRID-EDIT-CLICK] clicking another cell while editing commits active edit before selecting next cell", async () => {
+  const { factory } = createTestGridStoreFactory();
+  const editor = createEditor({
+    plugins: [paragraph(), datagrid({ createStore: factory })],
+    content: "<p>Doc</p>",
+  });
+  editor.commands.run("datagrid.insert", {
+    gridId: "g-edit-click",
+    columns: [
+      { id: "c1", header: "C1", width: 100 },
+      { id: "c2", header: "C2", width: 100 },
+    ],
+    rows: [{ id: "r1", cells: { c1: "One", c2: "Two" } }],
+  });
+
+  const root = document.createElement("div");
+  document.body.append(root);
+  const view = editor.mount(root);
+  try {
+    const cell1 = root.querySelector<HTMLElement>(
+      '[role="gridcell"][data-row-id="r1"][data-col-id="c1"]',
+    );
+    const cell2 = root.querySelector<HTMLElement>(
+      '[role="gridcell"][data-row-id="r1"][data-col-id="c2"]',
+    );
+    assert.ok(cell1 !== null && cell2 !== null);
+
+    cell1.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    const input1 = root.querySelector("input");
+    assert.ok(input1 !== null);
+    input1.value = "Updated";
+    input1.dispatchEvent(new Event("input", { bubbles: true }));
+
+    // Click cell2 while cell1 is still actively editing (must not throw GridError).
+    cell2.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 20));
+
+    const dgNode = editor
+      .getState()
+      .doc.content.find((n) => n.type === "datagrid");
+    const rows = dgNode?.attrs["rows"] as { cells: Record<string, unknown> }[];
+    assert.equal(rows[0]?.cells["c1"], "Updated");
+    const input2 = root.querySelector("input");
+    assert.ok(input2 !== null);
+    assert.equal(input2.value, "Two");
+  } finally {
+    view.destroy();
+    root.remove();
+    editor.destroy();
+  }
+});
+
+test("[DATAGRID-PASTE] onPaste passes plan.plan (not plan wrapper) to store.applyPaste", async () => {
+  const receivedPlans: unknown[] = [];
+  const base = createTestGridStoreFactory();
+  const factory: GridStoreFactory = (options) => {
+    const store = base.factory(options);
+    return {
+      ...store,
+      planPaste(data) {
+        return {
+          status: "ready",
+          plan: {
+            type: "paste",
+            id: 42,
+            version: 1,
+            data,
+            target: { rowId: "r1", columnId: "c1" },
+            clipped: null,
+            changes: [],
+          },
+        } as never;
+      },
+      async applyPaste(plan) {
+        receivedPlans.push(plan);
+        return { status: "pasted", changes: [] } as never;
+      },
+    };
+  };
+
+  const editor = createEditor({
+    plugins: [paragraph(), datagrid({ createStore: factory })],
+    content: "<p>Doc</p>",
+  });
+  editor.commands.run("datagrid.insert", {
+    gridId: "g-paste",
+    columns: [{ id: "c1", header: "C1", width: 100 }],
+    rows: [{ id: "r1", cells: { c1: "Init" } }],
+  });
+
+  const root = document.createElement("div");
+  document.body.append(root);
+  const view = editor.mount(root);
+  try {
+    const grid = root.querySelector('[role="grid"]');
+    assert.ok(grid !== null);
+    const pasteEvent = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(pasteEvent, "clipboardData", {
+      value: { getData: () => "PastedValue" },
+    });
+    grid.dispatchEvent(pasteEvent);
+    await new Promise((r) => setTimeout(r, 10));
+
+    assert.equal(receivedPlans.length, 1);
+    const planArg = receivedPlans[0] as Record<string, unknown>;
+    assert.equal(planArg["type"], "paste");
+    assert.equal(planArg["id"], 42);
+    assert.equal("status" in planArg, false);
   } finally {
     view.destroy();
     root.remove();

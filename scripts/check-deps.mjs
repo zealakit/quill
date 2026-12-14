@@ -2,11 +2,12 @@
 /**
  * `check:deps` — the packaging contract of every workspace package.
  *
- *  - every package is at `1.0.0-beta.1`;
+ *  - every package matches the root `package.json` version;
  *  - a published package has zero runtime `dependencies` and no `optionalDependencies`;
  *  - `@zealakit/quill` is public (`Q-B1`) and never a dependency of its own plugins;
- *  - every plugin and adapter peers `@zealakit/quill` at `^1.0.0-beta.1` and keeps the
- *    workspace link in `devDependencies` only;
+ *  - every plugin and adapter peers `@zealakit/quill` at `^<version>` (and every viewer
+ *    adapter peers `@zealakit/quill-viewer` at `^<version>`), keeping the workspace link
+ *    in `devDependencies` only;
  *  - `@zealakit/ui-engine` is a peer, never a dependency, and uses the range `X23`
  *    requires (exact when the package imports `/internal`);
  *  - `@zealakit/quill-conformance` is private and never published.

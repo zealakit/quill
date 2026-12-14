@@ -86,9 +86,9 @@ const PROTOTYPE_KEYS: ReadonlySet<string> = new Set([
   "prototype",
 ]);
 
-const TAG_NAME = /^[a-zA-Z][a-zA-Z0-9:-]*/;
-const CLOSE_TAG = /^<\/\s*([a-zA-Z][a-zA-Z0-9:-]*)\s*>/;
-const ATTRIBUTE_NAME = /^[^\s"'>/=]+/;
+const TAG_NAME = /[a-zA-Z][a-zA-Z0-9:-]*/y;
+const CLOSE_TAG = /<\/\s*([a-zA-Z][a-zA-Z0-9:-]*)\s*>/y;
+const ATTRIBUTE_NAME = /[^\s"'>/=]+/y;
 
 const NAMED_ENTITIES: Readonly<Record<string, string>> = {
   amp: "&",
@@ -254,7 +254,8 @@ function readTagTail(html: string, start: number): TagTail {
       }
       continue;
     }
-    const name = ATTRIBUTE_NAME.exec(html.slice(index));
+    ATTRIBUTE_NAME.lastIndex = index;
+    const name = ATTRIBUTE_NAME.exec(html);
     if (name === null) {
       index += 1;
       continue;
@@ -278,8 +279,10 @@ function readTagTail(html: string, start: number): TagTail {
         value = html.slice(index, stop);
         index = close === -1 ? html.length : close + 1;
       } else {
-        const end = html.slice(index).search(/[\s>]/);
-        const stop = end === -1 ? html.length : index + end;
+        let stop = index;
+        while (stop < html.length && !/[\s>]/.test(html.charAt(stop))) {
+          stop += 1;
+        }
         value = html.slice(index, stop);
         index = stop;
       }
@@ -311,16 +314,20 @@ function skipDeclaration(html: string, start: number): number {
  * end of input, and nothing ever throws.
  */
 const DEFAULT_MAX_HTML_DEPTH = 64;
+const DEFAULT_MAX_HTML_NODES = 100_000;
 
 export function parseHtmlNodes(
   html: string,
   maxDepth: number = DEFAULT_MAX_HTML_DEPTH,
+  maxNodes: number = DEFAULT_MAX_HTML_NODES,
 ): HtmlNode[] {
   const roots: HtmlNode[] = [];
   const stack: OpenElement[] = [];
   let index = 0;
+  let nodeCount = 0;
+  let lowerHtml: string | null = null;
 
-  while (index < html.length) {
+  while (index < html.length && nodeCount < maxNodes) {
     const character = html.charAt(index);
     if (character !== "<") {
       const next = html.indexOf("<", index);
@@ -328,6 +335,7 @@ export function parseHtmlNodes(
       const text = decodeHtmlEntities(html.slice(index, stop));
       if (text !== "") {
         childrenOf(roots, stack).push(textNode(text));
+        nodeCount += 1;
       }
       index = stop;
       continue;
@@ -338,7 +346,8 @@ export function parseHtmlNodes(
       continue;
     }
     if (html.startsWith("</", index)) {
-      const close = CLOSE_TAG.exec(html.slice(index));
+      CLOSE_TAG.lastIndex = index;
+      const close = CLOSE_TAG.exec(html);
       if (close === null) {
         const end = html.indexOf(">", index);
         index = end === -1 ? html.length : end + 1;
@@ -350,10 +359,12 @@ export function parseHtmlNodes(
       continue;
     }
 
-    const name = TAG_NAME.exec(html.slice(index + 1));
+    TAG_NAME.lastIndex = index + 1;
+    const name = TAG_NAME.exec(html);
     if (name === null) {
       // A stray "<" is text, not a tag.
       childrenOf(roots, stack).push(textNode("<"));
+      nodeCount += 1;
       index += 1;
       continue;
     }
@@ -374,11 +385,13 @@ export function parseHtmlNodes(
     }
 
     if (RAW_TEXT_TAGS.has(tag)) {
-      const closeIndex = html.toLowerCase().indexOf(`</${tag}`, index);
+      lowerHtml ??= html.toLowerCase();
+      const closeIndex = lowerHtml.indexOf(`</${tag}`, index);
       const stop = closeIndex === -1 ? html.length : closeIndex;
       const raw = html.slice(index, stop);
       const children = raw === "" ? [] : [textNode(raw)];
       childrenOf(roots, stack).push(elementNode(tag, tail.attrs, children));
+      nodeCount += 1 + children.length;
       if (closeIndex === -1) {
         index = html.length;
       } else {
@@ -390,6 +403,7 @@ export function parseHtmlNodes(
 
     if (VOID_TAGS.has(tag) || tail.selfClosing) {
       childrenOf(roots, stack).push(elementNode(tag, tail.attrs, []));
+      nodeCount += 1;
       continue;
     }
 
@@ -398,6 +412,7 @@ export function parseHtmlNodes(
       continue;
     }
 
+    nodeCount += 1;
     stack.push({ tag, attrs: tail.attrs, children: [] });
   }
 

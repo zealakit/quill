@@ -2,91 +2,109 @@
   "note": "gzip bytes of each published entry (X31). Regenerate with size:baseline.",
   "packages": {
     "@zealakit/quill-plugin-alignment": {
-      "gzip": 2338
+      "gzip": 2345
     },
     "@zealakit/quill-plugin-audio": {
-      "gzip": 5966
+      "gzip": 6094
     },
     "@zealakit/quill-plugin-autolink": {
-      "gzip": 1461
+      "gzip": 1486
     },
     "@zealakit/quill-plugin-basic-styles": {
-      "gzip": 2969
+      "gzip": 2978
     },
     "@zealakit/quill-plugin-block-quote": {
-      "gzip": 1211
+      "gzip": 1220
     },
     "@zealakit/quill-plugin-clipboard": {
-      "gzip": 7172
+      "gzip": 7657
     },
     "@zealakit/quill-plugin-code-block": {
-      "gzip": 6516
+      "gzip": 7311
+    },
+    "@zealakit/quill-plugin-composer": {
+      "gzip": 3890
     },
     "@zealakit/quill-plugin-datagrid": {
-      "gzip": 14565
+      "gzip": 14676
     },
     "@zealakit/quill-plugin-font": {
-      "gzip": 4967
+      "gzip": 4966
     },
     "@zealakit/quill-plugin-heading": {
-      "gzip": 1946
+      "gzip": 1949
     },
     "@zealakit/quill-plugin-history": {
-      "gzip": 1319
+      "gzip": 1485
     },
     "@zealakit/quill-plugin-horizontal-line": {
-      "gzip": 1941
+      "gzip": 1946
     },
     "@zealakit/quill-plugin-image": {
-      "gzip": 20858
+      "gzip": 20904
     },
     "@zealakit/quill-plugin-indent": {
-      "gzip": 2108
+      "gzip": 2166
     },
     "@zealakit/quill-plugin-link": {
-      "gzip": 5480
+      "gzip": 5688
     },
     "@zealakit/quill-plugin-list": {
-      "gzip": 7656
+      "gzip": 7662
+    },
+    "@zealakit/quill-plugin-mdx": {
+      "gzip": 7533
     },
     "@zealakit/quill-plugin-merge-field": {
-      "gzip": 6767
+      "gzip": 6824
     },
     "@zealakit/quill-plugin-paragraph": {
-      "gzip": 2710
+      "gzip": 2971
     },
     "@zealakit/quill-plugin-pdf": {
-      "gzip": 12425
+      "gzip": 12561
     },
     "@zealakit/quill-plugin-placeholder": {
-      "gzip": 837
+      "gzip": 838
     },
     "@zealakit/quill-plugin-remove-format": {
-      "gzip": 1802
+      "gzip": 1813
     },
     "@zealakit/quill-plugin-slash-menu": {
-      "gzip": 5131
+      "gzip": 5256
     },
     "@zealakit/quill-plugin-task-list": {
-      "gzip": 5267
+      "gzip": 5257
     },
     "@zealakit/quill-plugin-video": {
-      "gzip": 5736
+      "gzip": 5866
     },
     "@zealakit/quill": {
-      "gzip": 82209
+      "gzip": 84761
+    },
+    "@zealakit/quill-viewer": {
+      "gzip": 21646
+    },
+    "@zealakit/quill-viewer-react": {
+      "gzip": 4419
+    },
+    "@zealakit/quill-viewer-svelte": {
+      "gzip": 328
+    },
+    "@zealakit/quill-viewer-vue": {
+      "gzip": 4750
     },
     "@zealakit/quill-react": {
-      "gzip": 15232
+      "gzip": 15543
     },
     "@zealakit/quill-svelte": {
-      "gzip": 2167
+      "gzip": 2186
     },
     "@zealakit/quill-vanilla": {
-      "gzip": 10415
+      "gzip": 10735
     },
     "@zealakit/quill-vue": {
-      "gzip": 13222
+      "gzip": 13563
     }
   }
 }

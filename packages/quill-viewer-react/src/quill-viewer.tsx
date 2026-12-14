@@ -1,4 +1,10 @@
-import { createElement, Fragment, useMemo, type ReactNode } from "react";
+import {
+  createElement,
+  Fragment,
+  useMemo,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import {
   isValidMdxComponentName,
   parseViewerContent,
@@ -117,6 +123,7 @@ function renderInlineNodes(
             src={node.src}
             alt={node.alt}
             title={node.title}
+            loading="lazy"
             data-quill-media="image"
             data-layout={node.layout}
             data-wrap-width={node.wrapWidth}
@@ -206,7 +213,7 @@ function renderInlineNodes(
           );
           return createElement(
             Comp,
-            { key, ...safeProps },
+            { ...safeProps, key },
             renderInlineNodes(node.children, ctx, key),
           );
         }
@@ -289,7 +296,12 @@ function renderBlockNodes(
       }
       case "blockquote":
         return (
-          <blockquote key={key} data-callout={block.callout ?? undefined}>
+          <blockquote key={key} data-quill-callout={block.callout ?? undefined}>
+            {block.callout !== undefined ? (
+              <div data-quill-callout-title="true">
+                {block.callout.toUpperCase()}
+              </div>
+            ) : null}
             {renderBlockNodes(block.blocks, ctx, key)}
           </blockquote>
         );
@@ -325,7 +337,9 @@ function renderBlockNodes(
           return (
             <li
               key={itemKey}
-              data-task-item={item.checked !== undefined ? "true" : undefined}
+              data-quill-task-item={
+                item.checked !== undefined ? "true" : undefined
+              }
               data-checked={
                 item.checked !== undefined ? String(item.checked) : undefined
               }
@@ -350,7 +364,10 @@ function renderBlockNodes(
           );
         }
         return (
-          <ul key={key} data-task-list={block.taskList ? "true" : undefined}>
+          <ul
+            key={key}
+            data-quill-task-list={block.taskList ? "true" : undefined}
+          >
             {items}
           </ul>
         );
@@ -415,6 +432,13 @@ function renderBlockNodes(
             data-quill-media="image"
             data-layout={block.layout}
             data-wrap-width={block.wrapWidth}
+            style={
+              block.wrapWidth !== undefined
+                ? ({
+                    "--quill-media-wrap-width": block.wrapWidth,
+                  } as CSSProperties)
+                : undefined
+            }
           >
             {/* oxlint-disable-next-line next/no-img-element */}
             <img
@@ -446,6 +470,13 @@ function renderBlockNodes(
             data-quill-media="video"
             data-layout={block.layout}
             data-wrap-width={block.wrapWidth}
+            style={
+              block.wrapWidth !== undefined
+                ? ({
+                    "--quill-media-wrap-width": block.wrapWidth,
+                  } as CSSProperties)
+                : undefined
+            }
           >
             <video
               src={block.src}
@@ -523,11 +554,11 @@ function renderBlockNodes(
         );
       case "pdf_embed":
         return (
-          <div key={key} data-quill-pdf="true">
+          <figure key={key} data-quill-pdf-embed="true">
             <a href={block.src} rel="noopener noreferrer" target="_blank">
               {block.title}
             </a>
-          </div>
+          </figure>
         );
       case "mdx_component": {
         const allowed =
@@ -554,7 +585,7 @@ function renderBlockNodes(
           );
           return createElement(
             Comp,
-            { key, ...safeProps },
+            { ...safeProps, key },
             block.children.length > 0
               ? renderBlockNodes(block.children, ctx, key)
               : undefined,

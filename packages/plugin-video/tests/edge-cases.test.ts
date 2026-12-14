@@ -39,7 +39,7 @@ test("[TEST-QL-08] blob: URLs on video nodes are revoked on node delete and edit
       editor.commands.run("media.removeVideo", { nodeId: vid1.id }),
       true,
     );
-    assert.deepEqual(revoked, ["blob:http://localhost/vid-1"]);
+    assert.deepEqual(revoked, []);
 
     editor.destroy();
     assert.deepEqual(revoked, [

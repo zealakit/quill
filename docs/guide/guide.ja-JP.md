@@ -2,7 +2,7 @@
 
 [English](https://github.com/zealakit/quill/blob/main/docs/guide/guide.en-US.md) | [Tiếng Việt](https://github.com/zealakit/quill/blob/main/docs/guide/guide.vi-VN.md) | [中文](https://github.com/zealakit/quill/blob/main/docs/guide/guide.zh-CN.md) | [Русский](https://github.com/zealakit/quill/blob/main/docs/guide/guide.ru-RU.md) | [Español](https://github.com/zealakit/quill/blob/main/docs/guide/guide.es-ES.md) | [日本語](https://github.com/zealakit/quill/blob/main/docs/guide/guide.ja-JP.md) | [ລາວ](https://github.com/zealakit/quill/blob/main/docs/guide/guide.lo-LA.md) | [Français](https://github.com/zealakit/quill/blob/main/docs/guide/guide.fr-FR.md) | [Deutsch](https://github.com/zealakit/quill/blob/main/docs/guide/guide.de-DE.md)
 
-`@zealakit/quill` は**ヘッドレスでオプトイン方式のリッチテキストエディター**です。CSS やバンドル済みプリセットは一切同梱されておらず、利用者は 24 個の独立した `@zealakit/quill-plugin-*` パッケージから必要なプラグインだけを明示的に選択して組み合わせます。
+`@zealakit/quill` は**ヘッドレスでオプトイン方式のリッチテキストエディター**です。CSS やバンドル済みプリセットは一切同梱されておらず、利用者は 26 個の独立した `@zealakit/quill-plugin-*` パッケージから必要なプラグインだけを明示的に選択して組み合わせます。
 
 ---
 
@@ -13,7 +13,7 @@
 - **テキストとインライン書式**: `@zealakit/quill-plugin-paragraph`、`@zealakit/quill-plugin-heading`、`@zealakit/quill-plugin-basic-styles`、`@zealakit/quill-plugin-font`、`@zealakit/quill-plugin-remove-format`、`@zealakit/quill-plugin-link`、`@zealakit/quill-plugin-autolink`
 - **ブロックと構造**: `@zealakit/quill-plugin-block-quote`、`@zealakit/quill-plugin-code-block`、`@zealakit/quill-plugin-horizontal-line`、`@zealakit/quill-plugin-alignment`、`@zealakit/quill-plugin-indent`、`@zealakit/quill-plugin-list`
 - **メディア、埋め込み、データ**: `@zealakit/quill-plugin-image`、`@zealakit/quill-plugin-video`、`@zealakit/quill-plugin-audio`、`@zealakit/quill-plugin-pdf`、`@zealakit/quill-plugin-datagrid`、`@zealakit/quill-plugin-merge-field`
-- **編集ユーティリティと生産性**: `@zealakit/quill-plugin-history`、`@zealakit/quill-plugin-clipboard`、`@zealakit/quill-plugin-placeholder`、`@zealakit/quill-plugin-task-list`、`@zealakit/quill-plugin-slash-menu`、`@zealakit/quill-plugin-word-count`
+- **編集ユーティリティと生産性**: `@zealakit/quill-plugin-history`、`@zealakit/quill-plugin-clipboard`、`@zealakit/quill-plugin-placeholder`、`@zealakit/quill-plugin-task-list`、`@zealakit/quill-plugin-slash-menu`、`@zealakit/quill-plugin-composer`、`@zealakit/quill-plugin-mdx`
 
 ```ts
 import { createEditor } from "@zealakit/quill";

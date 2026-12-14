@@ -92,7 +92,9 @@ export function normalizeCodeLanguage(language: string): string {
   if (PLAIN_TEXT_LANGUAGES.has(lower)) {
     return "";
   }
-  return LANGUAGE_ALIASES[lower] ?? lower;
+  return Object.hasOwn(LANGUAGE_ALIASES, lower)
+    ? (LANGUAGE_ALIASES[lower] ?? lower)
+    : lower;
 }
 
 export function isPlainTextLanguage(language: string): boolean {
@@ -123,12 +125,15 @@ export function formatCodeBlockLanguageLabel(language: string): string {
   return language.trim() || "Plain text";
 }
 
+const loadedThemes = new Set<string>([SHIKI_THEME]);
+const pendingThemes = new Map<string, Promise<boolean>>();
+
 async function getCodeBlockHighlighter(): Promise<HighlighterCore | null> {
   if (cachedHighlighter !== null) {
     return cachedHighlighter;
   }
   if (highlighterPromise === null) {
-    highlighterPromise = Promise.all([
+    const task = Promise.all([
       import("shiki/core"),
       import("shiki/engine/javascript"),
       import("shiki/themes/github-dark.mjs"),
@@ -144,13 +149,54 @@ async function getCodeBlockHighlighter(): Promise<HighlighterCore | null> {
             langs: [],
             engine: createJavaScriptRegexEngine(),
           });
-          cachedHighlighter = instance;
+          if (highlighterPromise === task) {
+            cachedHighlighter = instance;
+          }
           return instance;
         },
       )
-      .catch(() => null);
+      .catch(() => {
+        if (highlighterPromise === task) {
+          highlighterPromise = null;
+        }
+        return null;
+      });
+    highlighterPromise = task;
   }
   return highlighterPromise;
+}
+
+async function ensureThemeLoaded(
+  highlighter: HighlighterCore,
+  theme: string,
+): Promise<string> {
+  if (loadedThemes.has(theme)) {
+    return theme;
+  }
+  const pending = pendingThemes.get(theme);
+  if (pending !== undefined) {
+    return (await pending) ? theme : SHIKI_THEME;
+  }
+  if (!/^[a-z0-9-]+$/i.test(theme)) {
+    return SHIKI_THEME;
+  }
+  const task = import(`shiki/themes/${theme}.mjs`)
+    .then(async (mod: { readonly default?: unknown }) => {
+      if (mod?.default !== undefined) {
+        await highlighter.loadTheme(
+          mod.default as Parameters<HighlighterCore["loadTheme"]>[0],
+        );
+        loadedThemes.add(theme);
+        return true;
+      }
+      return false;
+    })
+    .catch(() => false)
+    .finally(() => {
+      pendingThemes.delete(theme);
+    });
+  pendingThemes.set(theme, task);
+  return (await task) ? theme : SHIKI_THEME;
 }
 
 async function ensureLanguageLoaded(
@@ -164,7 +210,9 @@ async function ensureLanguageLoaded(
   if (pending !== undefined) {
     return pending;
   }
-  const loader = LANGUAGE_LOADERS[lang];
+  const loader = Object.hasOwn(LANGUAGE_LOADERS, lang)
+    ? LANGUAGE_LOADERS[lang]
+    : undefined;
   if (loader === undefined) {
     return false;
   }
@@ -203,13 +251,14 @@ export async function highlightCodeBlock(
   if (!ok) {
     return null;
   }
+  const resolvedTheme = await ensureThemeLoaded(highlighter, theme);
   try {
     return highlighter.codeToTokens(code, {
       lang: normalized,
-      theme,
+      theme: resolvedTheme,
     }).tokens;
   } catch {
-    if (theme !== SHIKI_THEME) {
+    if (resolvedTheme !== SHIKI_THEME) {
       try {
         return highlighter.codeToTokens(code, {
           lang: normalized,
@@ -230,9 +279,28 @@ export function disposeCodeBlockHighlighter(): void {
   const instance = cachedHighlighter as
     | (HighlighterCore & { readonly dispose?: () => void })
     | null;
+  const pending = highlighterPromise;
   cachedHighlighter = null;
   highlighterPromise = null;
   loadedLanguages.clear();
   pendingLanguages.clear();
-  instance?.dispose?.();
+  loadedThemes.clear();
+  loadedThemes.add(SHIKI_THEME);
+  pendingThemes.clear();
+  if (instance !== null) {
+    instance.dispose?.();
+  } else if (pending !== null) {
+    void pending
+      .then((resolved) => {
+        if (resolved !== null) {
+          if (cachedHighlighter === resolved) {
+            cachedHighlighter = null;
+          }
+          (
+            resolved as HighlighterCore & { readonly dispose?: () => void }
+          ).dispose?.();
+        }
+      })
+      .catch(() => undefined);
+  }
 }

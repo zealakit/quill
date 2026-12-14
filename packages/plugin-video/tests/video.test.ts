@@ -392,3 +392,60 @@ test("uploadVideoToStore routes to connected store, falls back when disconnected
     /S3 upload rejected/,
   );
 });
+
+test("[VIDEO-CONTEXT-MENU-CANRUN] media.setVideoLayout.canRun resolves args.nodeId when selection is text", () => {
+  const editor = createEditor({
+    plugins: [paragraph(), mediaVideo()],
+    content: "<p>Intro</p>",
+  });
+  assert.equal(
+    editor.commands.run("media.insertVideo", {
+      src: "https://example.com/clip.mp4",
+    }),
+    true,
+  );
+  const vid = editor.getState().doc.content.find((n) => n.type === "video");
+  const para = editor
+    .getState()
+    .doc.content.find((n) => n.type === "paragraph");
+  assert.ok(vid?.id !== undefined && para?.id !== undefined);
+
+  // Selection is text inside paragraph (not node selection on video).
+  editor.dispatch({
+    steps: [],
+    selection: {
+      kind: "text",
+      anchor: { blockId: para.id, offset: 0 },
+      focus: { blockId: para.id, offset: 0 },
+    },
+  });
+
+  assert.equal(editor.commands.can("media.setVideoLayout"), false);
+  assert.equal(
+    editor.commands.can("media.setVideoLayout", {
+      nodeId: para.id,
+      layout: "wrap",
+    }),
+    false,
+  );
+  assert.equal(
+    editor.commands.can("media.setVideoLayout", {
+      nodeId: vid.id,
+      layout: "wrap",
+      align: "right",
+    }),
+    true,
+  );
+  assert.equal(
+    editor.commands.run("media.setVideoLayout", {
+      nodeId: vid.id,
+      layout: "wrap",
+      align: "right",
+    }),
+    true,
+  );
+  const updated = editor.getState().doc.content.find((n) => n.id === vid.id);
+  assert.equal(updated?.attrs["layout"], "wrap");
+  assert.equal(updated?.attrs["align"], "right");
+  editor.destroy();
+});

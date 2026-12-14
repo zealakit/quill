@@ -191,7 +191,11 @@
         "packages/vue/**",
         "examples/vue/**",
         "packages/svelte/**",
-        "examples/svelte/**"
+        "examples/svelte/**",
+        "packages/quill-viewer/**",
+        "packages/quill-viewer-vue/**",
+        "packages/quill-viewer-svelte/**",
+        "examples/viewer/**"
       ],
       "rules": {
         "react/rules-of-hooks": "off",

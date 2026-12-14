@@ -280,7 +280,12 @@ export const mergeField: QuillPluginFactory<MergeFieldConfig> =
           const chipEl =
             replaceNodeId !== undefined
               ? viewCtx.root.querySelector<HTMLElement>(
-                  `[data-quill-id="${replaceNodeId}"]`,
+                  `[data-quill-id="${
+                    typeof CSS !== "undefined" &&
+                    typeof CSS.escape === "function"
+                      ? CSS.escape(replaceNodeId)
+                      : replaceNodeId.replace(/(["\\])/g, "\\$1")
+                  }"]`,
                 )
               : null;
           const toolbarBtn = doc.querySelector<HTMLElement>(

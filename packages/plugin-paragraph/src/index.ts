@@ -7,6 +7,7 @@ import {
   definePlugin,
   getBlockText,
   isTextBlock,
+  nodeSize,
   pointToPos,
   uniqueBlockId,
   withContent,
@@ -345,6 +346,44 @@ export const paragraph = definePlugin(() => {
           if (lastStep?.kind === "replaceDoc") {
             nextDoc = lastStep.doc;
           } else {
+            const currentLast = state.doc.content[state.doc.content.length - 1];
+            if (
+              currentLast !== undefined &&
+              isTextBlock(currentLast, context.schema)
+            ) {
+              const docContentEnd = nodeSize(state.doc) - 2;
+              const lastBlockStart = docContentEnd - nodeSize(currentLast);
+              const touchesLastBlockStructure = transaction.steps.some(
+                (step) => {
+                  if (
+                    step.kind === "addMark" ||
+                    step.kind === "removeMark" ||
+                    step.kind === "setNodeAttrs"
+                  ) {
+                    return false;
+                  }
+                  if (step.kind === "replace") {
+                    if (step.to <= lastBlockStart) return false;
+                    if (
+                      step.from > lastBlockStart &&
+                      step.to < docContentEnd &&
+                      step.slice.every(
+                        (n) =>
+                          n.type === "text" ||
+                          context.schema.nodes[n.type]?.group === "inline",
+                      )
+                    ) {
+                      return false;
+                    }
+                    return true;
+                  }
+                  return true;
+                },
+              );
+              if (!touchesLastBlockStructure) {
+                return null;
+              }
+            }
             for (const step of transaction.steps) {
               const res = applyStep(nextDoc, step, {
                 schema: context.schema,

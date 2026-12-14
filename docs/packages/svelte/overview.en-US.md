@@ -15,7 +15,7 @@ Headless, accessible rich text editor Base Components and Svelte 5 rune helpers 
 pnpm add @zealakit/quill @zealakit/quill-svelte @zealakit/quill-plugin-paragraph @zealakit/quill-plugin-basic-styles @zealakit/ui-engine svelte
 ```
 
-Peer ranges: `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.3` (exact), `svelte` `^5.20.0`.
+Peer ranges: `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.4` (exact), `svelte` `^5.20.0`.
 
 ## Usage
 

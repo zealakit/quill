@@ -74,11 +74,15 @@ export function createEditorStore(options: StoreOptions): EditorStore {
   };
 
   const notify = (previous: EditorState): void => {
+    const currentState = state;
     if (listeners.size > 0) {
       listenerSnapshot ??= Array.from(listeners);
       for (const listener of listenerSnapshot) {
+        if (!listeners.has(listener) || state !== currentState) {
+          continue;
+        }
         try {
-          listener(state, previous);
+          listener(currentState, previous);
         } catch (error) {
           report(error);
         }
@@ -87,8 +91,11 @@ export function createEditorStore(options: StoreOptions): EditorStore {
     if (selectors.size > 0) {
       selectorSnapshot ??= Array.from(selectors);
       for (const subscription of selectorSnapshot) {
+        if (!selectors.has(subscription) || state !== currentState) {
+          continue;
+        }
         try {
-          const value = subscription.selector(state);
+          const value = subscription.selector(currentState);
           if (!subscription.equals(subscription.last, value)) {
             subscription.last = value;
             subscription.listener(value);

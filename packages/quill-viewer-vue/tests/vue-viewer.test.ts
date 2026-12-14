@@ -50,3 +50,16 @@ test("Vue QuillViewer mounts in happy-dom and highlights code with Shiki", async
   assert.equal(block.attributes("data-highlighted-syntax"), "shiki");
   wrapper.unmount();
 });
+
+test("Vue QuillViewer wraps renderMissingVariable in data-quill-merge-field span", async () => {
+  const app = createSSRApp(QuillViewer, {
+    content: "Hello {{ missing.var }}",
+    renderMissingVariable: ({ label }: { label: string }) =>
+      h("em", null, `[Missing: ${label}]`),
+  });
+  const html = await renderToString(app);
+  assert.match(
+    html,
+    /<span data-quill-merge-field="missing\.var" data-resolved="false"><em>\[Missing: missing\.var\]<\/em><\/span>/,
+  );
+});

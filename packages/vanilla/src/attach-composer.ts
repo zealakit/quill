@@ -20,11 +20,16 @@ export function attachQuillComposer(
   wrapper.classList.add("quill-composer");
   wrapper.setAttribute("data-quill-composer", "true");
 
-  const minRows = options.minRows ?? 1;
+  const composerStorage = editor.getPluginStorage("composer") as
+    | { readonly minRows?: number; readonly maxHeight?: number | string }
+    | undefined;
+  const minRows = options.minRows ?? composerStorage?.minRows ?? 1;
+  const rawMaxHeight =
+    options.maxHeight ?? composerStorage?.maxHeight ?? "240px";
   const maxHeight =
-    typeof options.maxHeight === "number"
-      ? `${String(options.maxHeight)}px`
-      : (options.maxHeight ?? "240px");
+    typeof rawMaxHeight === "number"
+      ? `${String(rawMaxHeight)}px`
+      : rawMaxHeight;
   wrapper.style.setProperty("--quill-composer-min-rows", String(minRows));
   wrapper.style.setProperty("--quill-composer-max-height", maxHeight);
 

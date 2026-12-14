@@ -93,6 +93,7 @@ function checkStringLength(state: ValidatorState, value: string): void {
 }
 
 const MAX_ATTR_VALUE_DEPTH = 16;
+const MAX_ATTR_ARRAY_LENGTH = 4096;
 
 function sanitizeAttrValue(
   state: ValidatorState,
@@ -107,11 +108,18 @@ function sanitizeAttrValue(
     return value;
   }
   if (Array.isArray(value)) {
+    if (value.length > MAX_ATTR_ARRAY_LENGTH) {
+      throw limitError("maxAttrs", value.length, MAX_ATTR_ARRAY_LENGTH);
+    }
     return value.map((item) => sanitizeAttrValue(state, item, depth + 1));
   }
   if (isRecord(value)) {
+    const keys = Object.keys(value);
+    if (keys.length > state.limits.maxAttrs) {
+      throw limitError("maxAttrs", keys.length, state.limits.maxAttrs);
+    }
     const clean = Object.create(null) as Record<string, unknown>;
-    for (const key of Object.keys(value)) {
+    for (const key of keys) {
       if (PROTOTYPE_KEYS.has(key)) {
         continue;
       }
@@ -196,7 +204,6 @@ function validateMarks(
     }
     const markSpec = state.schema.marks[type];
     if (markSpec === undefined) {
-      marks.push({ type, attrs: rawAttrs });
       continue;
     }
     const normalized = Object.create(null) as Record<string, unknown>;
@@ -214,6 +221,7 @@ function validateMarks(
           dropMark = true;
           break;
         }
+        normalized[key] = attrSpec.default;
         continue;
       }
       normalized[key] = value;
@@ -317,10 +325,6 @@ export function validateDocumentJSON(
     ...DEFAULT_JSON_LIMITS,
     ...options.limits,
   };
-  const bytes = serializedBytes(input);
-  if (bytes > limits.maxBytes) {
-    throw limitError("maxBytes", bytes, limits.maxBytes);
-  }
 
   if (!isRecord(input)) {
     throw shapeError("A document must be an object");
@@ -336,5 +340,10 @@ export function validateDocumentJSON(
   const state: ValidatorState = { limits, schema: options.schema, nodes: 0 };
   checkStringLength(state, schema);
   const doc = validateNode(state, own(input, "doc"), 1);
-  return { version: 1, schema, doc };
+  const result: DocumentJSON = { version: 1, schema, doc };
+  const bytes = serializedBytes(result);
+  if (bytes > limits.maxBytes) {
+    throw limitError("maxBytes", bytes, limits.maxBytes);
+  }
+  return result;
 }

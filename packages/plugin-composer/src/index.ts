@@ -2,22 +2,20 @@ import {
   applyTransaction,
   createNode,
   createNodeIdGenerator,
+  createPluginRegistry,
   createTransaction,
   definePlugin,
+  downcastDoc,
   serializeJSON,
   type CommandContext,
   type DocumentJSON,
   type EditorState,
+  type PluginRegistry,
+  type PluginViewHandle,
+  type QuillNode,
+  type Schema,
   type Transaction,
 } from "@zealakit/quill";
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
 import {
   createAttachmentManager,
   type ComposerAttachment,
@@ -46,6 +44,7 @@ export type ComposerBlockedReason =
 
 export type ComposerPluginConfig = {
   readonly onSubmit: (payload: ComposerSubmitPayload) => void | Promise<void>;
+  readonly onSubmitError?: (error: unknown) => void;
   readonly submitKey?: "enter" | "mod-enter";
   readonly allowEmpty?: boolean;
   readonly maxLength?: number;
@@ -85,6 +84,77 @@ export type ComposerPluginStorage = {
 const VERSION = "1.0.0-beta.2";
 const DEFAULT_MAX_ATTACHMENTS = 10;
 const DEFAULT_MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+const fallbackRegistries = new WeakMap<Schema, PluginRegistry>();
+function getFallbackRegistry(schema: Schema): PluginRegistry {
+  const cached = fallbackRegistries.get(schema);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const nodes: Record<string, (typeof schema.nodes)[string]> = {};
+  for (const [name, spec] of Object.entries(schema.nodes)) {
+    if (name !== "doc" && name !== "text") {
+      nodes[name] = spec;
+    }
+  }
+  if (Object.keys(nodes).length === 0) {
+    nodes["paragraph"] = { group: "block", content: "inline*", marks: "_" };
+  }
+  const marks: Record<string, (typeof schema.marks)[string]> = {};
+  for (const [name, spec] of Object.entries(schema.marks)) {
+    marks[name] = spec;
+  }
+  const reg = createPluginRegistry([
+    {
+      definition: {
+        name: "composer-fallback",
+        schema: { nodes, marks },
+      },
+      config: {},
+    },
+  ]);
+  fallbackRegistries.set(schema, reg);
+  return reg;
+}
+
+function countRemovedCodePointsInRange(
+  node: QuillNode,
+  from: number,
+  to: number,
+  offset = 0,
+): { readonly count: number; readonly nextOffset: number } {
+  if (to <= from || offset >= to) {
+    return { count: 0, nextOffset: offset };
+  }
+  if (node.type === "text") {
+    const text = node.text ?? "";
+    const end = offset + text.length;
+    if (end <= from) {
+      return { count: 0, nextOffset: end };
+    }
+    const startIdx = Math.max(0, from - offset);
+    const endIdx = Math.min(text.length, to - offset);
+    const count =
+      endIdx > startIdx ? countCodePoints(text.slice(startIdx, endIdx)) : 0;
+    return { count, nextOffset: end };
+  }
+  if (node.type === "hard_break") {
+    const end = offset + 1;
+    const count = offset >= from && offset < to ? 1 : 0;
+    return { count, nextOffset: end };
+  }
+  if (node.content.length === 0) {
+    return { count: 0, nextOffset: offset + 1 };
+  }
+  let cursor = offset + 1;
+  let total = 0;
+  for (const child of node.content) {
+    if (cursor >= to) break;
+    const res = countRemovedCodePointsInRange(child, from, to, cursor);
+    total += res.count;
+    cursor = res.nextOffset;
+  }
+  return { count: total, nextOffset: cursor + 1 };
+}
 
 export const composer = definePlugin<ComposerPluginConfig>(
   (config) => {
@@ -145,18 +215,61 @@ export const composer = definePlugin<ComposerPluginConfig>(
       maxHeight: config.maxHeight ?? "240px",
     };
 
+    let mountedView: PluginViewHandle | null = null;
+    let mountedRoot: HTMLElement | null = null;
+    let docVersion = 0;
+
     return {
       name: "composer",
       version: VERSION,
-      storage,
       keymap: [
         { key: submitShortcut, command: "composer.submit", priority: 100 },
       ],
       setup(context) {
-        return context.onTransaction({
+        Object.assign(context.storage, storage);
+        const unsubscribe = context.onTransaction({
           filter(transaction: Transaction, state: EditorState) {
             if (config.maxLength === undefined) {
               return true;
+            }
+            if (transaction.steps.length === 1) {
+              const singleStep = transaction.steps[0]!;
+              if (singleStep.kind === "replaceDoc") {
+                const replacedLen = countCodePoints(
+                  extractPlainText(singleStep.doc),
+                );
+                if (replacedLen > config.maxLength) {
+                  config.onBlocked?.("max-length");
+                  return false;
+                }
+                return true;
+              }
+              if (singleStep.kind === "replace") {
+                let added = 0;
+                for (const node of singleStep.slice) {
+                  added += countCodePoints(extractPlainText(node));
+                }
+                if (added === 0) {
+                  return true;
+                }
+                const removed =
+                  singleStep.to > singleStep.from
+                    ? countRemovedCodePointsInRange(
+                        state.doc,
+                        singleStep.from,
+                        singleStep.to,
+                      ).count
+                    : 0;
+                const currentLength = countCodePoints(
+                  extractPlainText(state.doc),
+                );
+                const nextLength = Math.max(0, currentLength + added - removed);
+                if (nextLength > config.maxLength) {
+                  config.onBlocked?.("max-length");
+                  return false;
+                }
+                return true;
+              }
             }
             let added = 0;
             let replacedDocLength: number | null = null;
@@ -189,10 +302,7 @@ export const composer = definePlugin<ComposerPluginConfig>(
                 ? countCodePoints(extractPlainText(applied.state.doc))
                 : countCodePoints(extractPlainText(state.doc)) + added;
             } catch {
-              const currentLength = countCodePoints(
-                extractPlainText(state.doc),
-              );
-              nextLength = currentLength + added;
+              nextLength = countCodePoints(extractPlainText(state.doc)) + added;
             }
             if (nextLength > config.maxLength) {
               config.onBlocked?.("max-length");
@@ -200,12 +310,35 @@ export const composer = definePlugin<ComposerPluginConfig>(
             }
             return true;
           },
+          append(transaction: Transaction) {
+            if (transaction.steps.length > 0) {
+              docVersion += 1;
+            }
+            return null;
+          },
         });
+        return () => {
+          unsubscribe();
+          attachments.clear();
+          listeners.clear();
+        };
+      },
+      mount(viewContext) {
+        mountedView = viewContext.view;
+        mountedRoot = viewContext.root;
+        return () => {
+          mountedView = null;
+          mountedRoot = null;
+        };
       },
       commands: {
         "composer.submit": {
           canRun: (state) => !state.readOnly,
           run(context: CommandContext) {
+            if (mountedRoot?.dataset["composing"] === "true") {
+              config.onBlocked?.("composing");
+              return false;
+            }
             const state = context.state;
             const currentAttachments = attachments.list();
             if (
@@ -224,19 +357,23 @@ export const composer = definePlugin<ComposerPluginConfig>(
               config.onBlocked?.("max-length");
               return false;
             }
+            const html =
+              mountedView !== null
+                ? mountedView.getHTML(state.doc)
+                : downcastDoc(state.doc, getFallbackRegistry(context.schema));
             const payload: ComposerSubmitPayload = {
               text,
-              html: `<p>${escapeHtml(text)}</p>`,
+              html,
               json: serializeJSON(state.doc, context.schema.fingerprint),
               attachments: currentAttachments,
             };
+            const submittedVersion = docVersion;
             const clearDraft = (): void => {
               if (config.clearOnSubmit === false) return;
+              if (docVersion !== submittedVersion) return;
               const emptyDoc = createNode("doc", {
                 id: nextId(),
-                content: [
-                  createNode("paragraph", { id: nextId(), content: [] }),
-                ],
+                content: [context.schema.defaultBlock(nextId)],
               });
               context.dispatch(
                 createTransaction()
@@ -256,7 +393,13 @@ export const composer = definePlugin<ComposerPluginConfig>(
                 .then(() => {
                   clearDraft();
                 })
-                .catch(() => undefined);
+                .catch((error: unknown) => {
+                  if (config.onSubmitError !== undefined) {
+                    config.onSubmitError(error);
+                  } else {
+                    console.error(error);
+                  }
+                });
             } else {
               clearDraft();
             }
@@ -268,7 +411,7 @@ export const composer = definePlugin<ComposerPluginConfig>(
           run(context: CommandContext) {
             const emptyDoc = createNode("doc", {
               id: nextId(),
-              content: [createNode("paragraph", { id: nextId(), content: [] })],
+              content: [context.schema.defaultBlock(nextId)],
             });
             attachments.clear();
             return context.dispatch(
@@ -302,10 +445,6 @@ export const composer = definePlugin<ComposerPluginConfig>(
             return attachments.remove(id);
           },
         },
-      },
-      destroy() {
-        attachments.clear();
-        listeners.clear();
       },
     };
   },

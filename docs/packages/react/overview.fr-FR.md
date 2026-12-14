@@ -19,7 +19,7 @@ Fait partie de [Zealakit Quill](https://github.com/zealakit/quill/blob/main/READ
 pnpm add @zealakit/quill @zealakit/quill-react react react-dom @zealakit/ui-engine
 ```
 
-Dépendances peer : `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.3`, `react` `^18.0.0 || ^19.0.0` et `react-dom` `^18.0.0 || ^19.0.0`. La version exacte du moteur est requise car l'adaptateur importe le verrou d'interaction interne du moteur (`X23`).
+Dépendances peer : `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.4`, `react` `^18.0.0 || ^19.0.0` et `react-dom` `^18.0.0 || ^19.0.0`. La version exacte du moteur est requise car l'adaptateur importe le verrou d'interaction interne du moteur (`X23`).
 
 ## Quick start
 

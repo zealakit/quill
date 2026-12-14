@@ -701,6 +701,34 @@ export function applyStep(
       case "addMark":
       case "removeMark": {
         const add = step.kind === "addMark";
+        if (add) {
+          const markSpec = schema.marks[step.mark.type];
+          if (markSpec === undefined) {
+            return {
+              ok: false,
+              error: new QuillError(
+                QUILL_ERROR.schemaViolation,
+                `Unknown mark "${step.mark.type}"`,
+              ),
+            };
+          }
+          for (const [key, attrSpec] of Object.entries(markSpec.attrs ?? {})) {
+            const val = step.mark.attrs?.[key];
+            if (
+              val !== undefined &&
+              attrSpec.validate !== undefined &&
+              !attrSpec.validate(val)
+            ) {
+              return {
+                ok: false,
+                error: new QuillError(
+                  QUILL_ERROR.schemaViolation,
+                  `Invalid mark attribute "${key}" for "${step.mark.type}"`,
+                ),
+              };
+            }
+          }
+        }
         return {
           ok: true,
           doc: applyMark(doc, step.from, step.to, step.mark, schema, add),
@@ -718,9 +746,42 @@ export function applyStep(
             ),
           };
         }
+        const nodeSpec = schema.nodes[located.block.type];
+        let nextAttrs: Readonly<Record<string, unknown>> = step.attrs;
+        if (nodeSpec?.validateAttrs !== undefined) {
+          const validated = nodeSpec.validateAttrs(step.attrs);
+          if (validated === null) {
+            return {
+              ok: false,
+              error: new QuillError(
+                QUILL_ERROR.schemaViolation,
+                `Invalid attributes for "${located.block.type}"`,
+              ),
+            };
+          }
+          nextAttrs = validated;
+        }
+        if (nodeSpec?.attrs !== undefined) {
+          for (const [key, attrSpec] of Object.entries(nodeSpec.attrs)) {
+            const val = nextAttrs[key];
+            if (
+              val !== undefined &&
+              attrSpec.validate !== undefined &&
+              !attrSpec.validate(val)
+            ) {
+              return {
+                ok: false,
+                error: new QuillError(
+                  QUILL_ERROR.schemaViolation,
+                  `Invalid node attribute "${key}" for "${located.block.type}"`,
+                ),
+              };
+            }
+          }
+        }
         return {
           ok: true,
-          doc: replaceLocated(located, withAttrs(located.block, step.attrs)),
+          doc: replaceLocated(located, withAttrs(located.block, nextAttrs)),
           map: { fromOffset: 0, toOffset: 0, insertedLength: 0 },
         };
       }
@@ -735,9 +796,51 @@ export function applyStep(
             ),
           };
         }
+        const nodeSpec = schema.nodes[step.type];
+        if (nodeSpec === undefined) {
+          return {
+            ok: false,
+            error: new QuillError(
+              QUILL_ERROR.schemaViolation,
+              `Unknown node type "${step.type}"`,
+            ),
+          };
+        }
+        let nextAttrs: Readonly<Record<string, unknown>> = step.attrs;
+        if (nodeSpec.validateAttrs !== undefined) {
+          const validated = nodeSpec.validateAttrs(step.attrs);
+          if (validated === null) {
+            return {
+              ok: false,
+              error: new QuillError(
+                QUILL_ERROR.schemaViolation,
+                `Invalid attributes for "${step.type}"`,
+              ),
+            };
+          }
+          nextAttrs = validated;
+        }
+        if (nodeSpec.attrs !== undefined) {
+          for (const [key, attrSpec] of Object.entries(nodeSpec.attrs)) {
+            const val = nextAttrs[key];
+            if (
+              val !== undefined &&
+              attrSpec.validate !== undefined &&
+              !attrSpec.validate(val)
+            ) {
+              return {
+                ok: false,
+                error: new QuillError(
+                  QUILL_ERROR.schemaViolation,
+                  `Invalid node attribute "${key}" for "${step.type}"`,
+                ),
+              };
+            }
+          }
+        }
         const updated = createNode(step.type, {
           id: step.nodeId,
-          attrs: step.attrs,
+          attrs: nextAttrs,
           content: located.block.content,
         });
         return {

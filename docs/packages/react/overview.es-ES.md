@@ -19,7 +19,7 @@ Parte de [Zealakit Quill](https://github.com/zealakit/quill/blob/main/README.md)
 pnpm add @zealakit/quill @zealakit/quill-react react react-dom @zealakit/ui-engine
 ```
 
-Peer dependencies: `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.3`, `react` `^18.0.0 || ^19.0.0` y `react-dom` `^18.0.0 || ^19.0.0`. Se requiere la versión exacta del motor porque el adaptador importa el bloqueo de interacción interno del motor (`X23`).
+Peer dependencies: `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.4`, `react` `^18.0.0 || ^19.0.0` y `react-dom` `^18.0.0 || ^19.0.0`. Se requiere la versión exacta del motor porque el adaptador importa el bloqueo de interacción interno del motor (`X23`).
 
 ## Quick start
 

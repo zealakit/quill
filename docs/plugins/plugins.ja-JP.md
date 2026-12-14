@@ -60,7 +60,7 @@ editor.commands.run("alignment.unset");
 pnpm add @zealakit/quill @zealakit/quill-plugin-audio @zealakit/ui-engine
 ```
 
-`@zealakit/ui-engine` `^1.0.0-beta.3` およびオーディオワーカー終了処理（`disposeAudioPluginWorkers()`）用のオプション peer `@zealakit/media-audio` `^1.0.0-beta.3` を必要とします。
+`@zealakit/ui-engine` `^1.0.0-beta.4` およびオーディオワーカー終了処理（`disposeAudioPluginWorkers()`）用のオプション peer `@zealakit/media-audio` `^1.0.0-beta.5` を必要とします。
 
 ## @zealakit/quill-plugin-autolink
 
@@ -283,7 +283,7 @@ const editor = createEditor({
 pnpm add @zealakit/quill @zealakit/quill-plugin-datagrid @zealakit/datagrid @zealakit/ui-engine
 ```
 
-`@zealakit/datagrid` `^1.0.0-beta.3` と `@zealakit/ui-engine` `^1.0.0-beta.3` を peer 依存とします。Quill の `EmbedRegion` 内に HTML シンクを持たない `role="grid"` サーフェスを描画し、グリッド状態・サイズ変更・クリップボード数式ガードを `@zealakit/datagrid` に委譲します。
+`@zealakit/datagrid` `^1.0.0-beta.5` と `@zealakit/ui-engine` `^1.0.0-beta.4` を peer 依存とします。Quill の `EmbedRegion` 内に HTML シンクを持たない `role="grid"` サーフェスを描画し、グリッド状態・サイズ変更・クリップボード数式ガードを `@zealakit/datagrid` に委譲します。
 
 ## @zealakit/quill-plugin-font
 
@@ -430,7 +430,7 @@ pnpm add @zealakit/quill @zealakit/quill-plugin-image @zealakit/ui-engine
 | `@zealakit/quill-plugin-image/upload` | `imageUpload()`（`UploadAdapter`、進捗、リトライ、中断）。 |
 | `@zealakit/quill-plugin-image/pipeline` | Wasm による EXIF/GPS 削除・リサイズ/トランスコード・ThumbHash 用の `wrapUploadAdapter()` と `disposeImagePluginWorkers()`。 |
 
-`@zealakit/ui-engine` `^1.0.0-beta.3` およびオプション peer `@zealakit/media-image` `^1.0.0-beta.3`（`@zealakit/quill-plugin-image/pipeline` 使用時のみ必要）を必要とします。
+`@zealakit/ui-engine` `^1.0.0-beta.4` およびオプション peer `@zealakit/media-image` `^1.0.0-beta.5`（`@zealakit/quill-plugin-image/pipeline` 使用時のみ必要）を必要とします。
 
 ## @zealakit/quill-plugin-indent
 
@@ -601,7 +601,7 @@ const editor = createEditor({
 });
 ```
 
-`@zealakit/ui-engine` `^1.0.0-beta.3` を peer 依存とします。`MERGE_FIELD_PLUGIN_NAME`、`MERGE_FIELD_NODE`、`mergeField`、スキーマヘルパー、およびフィールドピッカーをエクスポートします。
+`@zealakit/ui-engine` `^1.0.0-beta.4` を peer 依存とします。`MERGE_FIELD_PLUGIN_NAME`、`MERGE_FIELD_NODE`、`mergeField`、スキーマヘルパー、およびフィールドピッカーをエクスポートします。
 
 ## @zealakit/quill-plugin-paragraph
 
@@ -639,7 +639,7 @@ editor.commands.run("hardBreak.insert");
 pnpm add @zealakit/quill @zealakit/quill-plugin-pdf @zealakit/pdf @zealakit/ui-engine
 ```
 
-`@zealakit/pdf` `^1.0.0-beta.3` と `@zealakit/ui-engine` `^1.0.0-beta.3` を peer 依存とします。外部 UI ライブラリを一切使わずに `@zealakit/pdf` 経由の HTML/Markdown 変換と `<canvas>` ページラスタライズを統合し、`disposePdfPluginWorkers()` をエクスポートします。
+`@zealakit/pdf` `^1.0.0-beta.4` と `@zealakit/ui-engine` `^1.0.0-beta.4` を peer 依存とします。外部 UI ライブラリを一切使わずに `@zealakit/pdf` 経由の HTML/Markdown 変換と `<canvas>` ページラスタライズを統合し、`disposePdfPluginWorkers()` をエクスポートします。
 
 ## @zealakit/quill-plugin-placeholder
 
@@ -722,7 +722,7 @@ const editor = createEditor({
 });
 ```
 
-`@zealakit/ui-engine` `^1.0.0-beta.3` を peer 依存とします。`SLASH_MENU_PLUGIN_NAME`、`buildSlashMenuDefinition`、`slashMenu` をエクスポートします。
+`@zealakit/ui-engine` `^1.0.0-beta.4` を peer 依存とします。`SLASH_MENU_PLUGIN_NAME`、`buildSlashMenuDefinition`、`slashMenu` をエクスポートします。
 
 ## @zealakit/quill-plugin-task-list
 
@@ -752,7 +752,7 @@ const editor = createEditor({
 pnpm add @zealakit/quill @zealakit/quill-plugin-video @zealakit/ui-engine
 ```
 
-`@zealakit/ui-engine` `^1.0.0-beta.3` およびビデオワーカー終了処理（`disposeVideoPluginWorkers()`）用のオプション peer `@zealakit/media-video` `^1.0.0-beta.3` を必要とします。Quill の `EmbedRegion` 内に `@zealakit/ui-engine/drag` リサイズハンドル（`NS8`）付きの `<video controls>` を描画します。
+`@zealakit/ui-engine` `^1.0.0-beta.4` およびビデオワーカー終了処理（`disposeVideoPluginWorkers()`）用のオプション peer `@zealakit/media-video` `^1.0.0-beta.5` を必要とします。Quill の `EmbedRegion` 内に `@zealakit/ui-engine/drag` リサイズハンドル（`NS8`）付きの `<video controls>` を描画します。
 
 ## License
 

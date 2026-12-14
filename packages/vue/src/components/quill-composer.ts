@@ -8,27 +8,33 @@ export const QuillComposer = defineComponent({
   props: {
     placeholder: { type: String, default: undefined },
     scrollMargin: { type: Number, default: undefined },
-    minRows: { type: Number, default: 1 },
+    minRows: { type: Number, default: undefined },
     maxHeight: {
       type: [Number, String] as PropType<number | string>,
-      default: "240px",
+      default: undefined,
     },
     wrapperClass: { type: String, default: undefined },
   },
   setup(props, { slots }) {
-    useQuillContext("QuillComposer");
+    const { editor } = useQuillContext("QuillComposer");
     return () => {
+      const composerStorage = editor.getPluginStorage("composer") as
+        | { readonly minRows?: number; readonly maxHeight?: number | string }
+        | undefined;
+      const minRows = props.minRows ?? composerStorage?.minRows ?? 1;
+      const rawMaxHeight =
+        props.maxHeight ?? composerStorage?.maxHeight ?? "240px";
       const resolvedMaxHeight =
-        typeof props.maxHeight === "number"
-          ? `${String(props.maxHeight)}px`
-          : props.maxHeight;
+        typeof rawMaxHeight === "number"
+          ? `${String(rawMaxHeight)}px`
+          : rawMaxHeight;
       return h(
         "div",
         {
           "data-quill-composer": "true",
           class: mergeClassNames("quill-composer", props.wrapperClass),
           style: {
-            "--quill-composer-min-rows": String(props.minRows),
+            "--quill-composer-min-rows": String(minRows),
             "--quill-composer-max-height": resolvedMaxHeight,
           },
         },

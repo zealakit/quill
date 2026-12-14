@@ -814,13 +814,19 @@ export function mountView(root: HTMLElement, editor: MountEditor): EditorMount {
         rule.pattern.flags.replace(/[gy]/g, ""),
       );
       const match = pattern.exec(before);
-      if (match === null || match.index !== 0 || match[0] !== before) {
+      if (
+        match === null ||
+        match.index + match[0].length !== before.length ||
+        (!rule.preserveText && match.index !== 0)
+      ) {
         continue;
       }
       const runBatch = editor.batch ?? (<T>(fn: () => T): T => fn());
       runBatch(() => {
         if (editor.commands.run(rule.command, rule.args?.(match))) {
-          deleteInputRuleMatch(blockId, caret, before);
+          if (!rule.preserveText) {
+            deleteInputRuleMatch(blockId, caret, before);
+          }
         }
       });
       return;

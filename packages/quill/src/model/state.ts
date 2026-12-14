@@ -106,7 +106,7 @@ export function applyTransaction(
     doc = result.doc;
   }
 
-  if (!validateDocument(doc, context.schema)) {
+  if (mutating && !validateDocument(doc, context.schema)) {
     return {
       ok: false,
       error: new QuillError(

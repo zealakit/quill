@@ -171,23 +171,38 @@ export const ViewerCodeBlock = defineComponent({
                 "span",
                 {
                   key: `shiki-line-${String(lineNum)}`,
-                  "data-code-line": String(lineNum),
+                  "data-quill-code-line": String(lineNum),
                   "data-highlighted": isHl ? "true" : undefined,
                 },
                 [
-                  ...lineTokens.map((tok, tokIdx) =>
-                    h(
+                  ...lineTokens.map((tok, tokIdx) => {
+                    const fs = tok.fontStyle;
+                    const hasStyle =
+                      tok.color !== undefined || (fs !== undefined && fs !== 0);
+                    return h(
                       "span",
                       {
                         key: `tok-${String(lineNum)}-${String(tokIdx)}`,
-                        style:
-                          tok.color !== undefined
-                            ? { color: tok.color }
-                            : undefined,
+                        style: hasStyle
+                          ? {
+                              ...(tok.color !== undefined
+                                ? { color: tok.color }
+                                : {}),
+                              ...(fs !== undefined && (fs & 1) !== 0
+                                ? { fontStyle: "italic" }
+                                : {}),
+                              ...(fs !== undefined && (fs & 2) !== 0
+                                ? { fontWeight: "700" }
+                                : {}),
+                              ...(fs !== undefined && (fs & 4) !== 0
+                                ? { textDecoration: "underline" }
+                                : {}),
+                            }
+                          : undefined,
                       },
                       tok.content,
-                    ),
-                  ),
+                    );
+                  }),
                   lineIdx < currentTokens.length - 1 ? "\n" : null,
                 ],
               );
@@ -199,7 +214,7 @@ export const ViewerCodeBlock = defineComponent({
                 "span",
                 {
                   key: `plain-line-${String(lineNum)}`,
-                  "data-code-line": String(lineNum),
+                  "data-quill-code-line": String(lineNum),
                   "data-highlighted": isHl ? "true" : undefined,
                 },
                 [lineText, lineIdx < lines.length - 1 ? "\n" : null],

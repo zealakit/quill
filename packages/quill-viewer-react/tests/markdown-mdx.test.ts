@@ -41,8 +41,10 @@ test("renders CommonMark, GFM tables, task lists, callouts, and deduplicated hea
   assert.match(html, /<h1 id="getting-started"/);
   assert.match(html, /<h2 id="getting-started-1"/);
   assert.match(html, /href="#getting-started"/);
-  assert.match(html, /data-callout="warning"/);
-  assert.match(html, /data-task-list="true"/);
+  assert.match(html, /data-quill-callout="warning"/);
+  assert.match(html, /data-quill-callout-title="true">WARNING<\/div>/);
+  assert.match(html, /data-quill-task-list="true"/);
+  assert.match(html, /data-quill-task-item="true"/);
   assert.match(html, /<input type="checkbox"[^>]*checked=""/);
   assert.match(html, /text-align:center/);
   assert.match(html, /text-align:right/);
@@ -139,6 +141,12 @@ test("sanitizes XSS HTML, javascript: links, and unsafe data: URIs", () => {
   assert.equal(sanitizeViewerUrl("https://zealakit.dev/a.png").safe, true);
   assert.equal(
     sanitizeViewerUrl("data:image/png;base64,iVBORw0KGgo=").safe,
+    false,
+  );
+  assert.equal(
+    sanitizeViewerUrl("data:image/png;base64,iVBORw0KGgo=", {
+      allowDataImageUrls: true,
+    }).safe,
     true,
   );
 

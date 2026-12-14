@@ -1,6 +1,5 @@
 import { parseViewerContent } from "./parse.js";
 import { isValidMdxComponentName, sanitizeViewerProps } from "./sanitize.js";
-import { highlightCodeTokens, isPlainTextLanguage } from "./shiki.js";
 import type {
   VanillaViewerController,
   VanillaViewerOptions,
@@ -11,10 +10,15 @@ import type {
   ViewerTextMark,
 } from "./types.js";
 
+const PLAIN_LANGUAGES = new Set(["", "text", "plaintext", "txt"]);
+
+type VariableUpdater = (vars: VanillaViewerOptions["variables"]) => void;
+
 type DomRenderContext = {
   readonly doc: Document;
   readonly options: VanillaViewerOptions;
   readonly cleanups: (() => void)[];
+  readonly variableUpdaters: VariableUpdater[];
 };
 
 function appendChildValue(
@@ -187,15 +191,18 @@ export function createViewerCodeBlockElement(
 
   renderCodeLines(null);
 
-  if (enableShiki && !isPlainTextLanguage(language)) {
+  if (enableShiki && !PLAIN_LANGUAGES.has(language.trim().toLowerCase())) {
     let cancelled = false;
     cleanups?.push(() => {
       cancelled = true;
     });
-    void highlightCodeTokens(code, language, {
-      theme: shikiTheme,
-      ...(highlighter !== undefined ? { highlighter } : {}),
-    })
+    void import("./shiki.js")
+      .then(({ highlightCodeTokens }) =>
+        highlightCodeTokens(code, language, {
+          theme: shikiTheme,
+          ...(highlighter !== undefined ? { highlighter } : {}),
+        }),
+      )
       .then((res) => {
         if (!cancelled && res !== null) {
           renderCodeLines(res);
@@ -309,44 +316,47 @@ function renderInlineNodesDom(
         break;
       }
       case "merge_field": {
-        const vars = options.variables;
-        const hasVal =
-          vars !== undefined &&
-          Object.prototype.hasOwnProperty.call(vars, node.key) &&
-          vars[node.key] !== undefined &&
-          vars[node.key] !== null;
+        const slot = doc.createElement("span");
+        const applyVar = (vars: VanillaViewerOptions["variables"]): void => {
+          const hasVal =
+            vars !== undefined &&
+            Object.prototype.hasOwnProperty.call(vars, node.key) &&
+            vars[node.key] !== undefined &&
+            vars[node.key] !== null;
 
-        if (hasVal && vars !== undefined) {
-          const resolved = doc.createElement("span");
-          resolved.setAttribute("data-quill-merge-field", node.key);
-          resolved.setAttribute("data-resolved", "true");
-          resolved.textContent = String(vars[node.key]);
-          out.push(resolved);
-          break;
-        }
-        if (options.renderMissingVariable !== undefined) {
-          const rendered = options.renderMissingVariable(
-            {
-              key: node.key,
-              label: node.label,
-              ...(node.previewValue !== undefined
-                ? { previewValue: node.previewValue }
-                : {}),
-            },
-            doc,
-          );
-          if (typeof rendered === "string") {
-            out.push(doc.createTextNode(rendered));
-          } else {
-            out.push(rendered);
+          if (hasVal && vars !== undefined) {
+            slot.setAttribute("data-quill-merge-field", node.key);
+            slot.setAttribute("data-resolved", "true");
+            slot.textContent = String(vars[node.key]);
+            return;
           }
-          break;
-        }
-        const fallback = doc.createElement("span");
-        fallback.setAttribute("data-quill-merge-field", node.key);
-        fallback.setAttribute("data-resolved", "false");
-        fallback.textContent = node.previewValue ?? `{{${node.label}}}`;
-        out.push(fallback);
+          if (options.renderMissingVariable !== undefined) {
+            slot.setAttribute("data-resolved", "false");
+            slot.setAttribute("data-quill-merge-field", node.key);
+            const rendered = options.renderMissingVariable(
+              {
+                key: node.key,
+                label: node.label,
+                ...(node.previewValue !== undefined
+                  ? { previewValue: node.previewValue }
+                  : {}),
+              },
+              doc,
+            );
+            if (typeof rendered === "string") {
+              slot.textContent = rendered;
+            } else {
+              slot.replaceChildren(rendered);
+            }
+            return;
+          }
+          slot.setAttribute("data-quill-merge-field", node.key);
+          slot.setAttribute("data-resolved", "false");
+          slot.textContent = node.previewValue ?? `{{${node.label}}}`;
+        };
+        applyVar(options.variables);
+        ctx.variableUpdaters.push(applyVar);
+        out.push(slot);
         break;
       }
       case "mdx_inline_component": {
@@ -382,7 +392,7 @@ function renderInlineNodesDom(
           break;
         }
         const span = doc.createElement("span");
-        span.setAttribute("data-quill-mdx-fallback", node.componentName);
+        span.setAttribute("data-mdx-unknown", node.componentName);
         for (const child of childNodes) {
           span.appendChild(child);
         }
@@ -718,10 +728,7 @@ function renderBlockNodesDom(
           break;
         }
         const fallbackDiv = doc.createElement("div");
-        fallbackDiv.setAttribute(
-          "data-quill-mdx-fallback",
-          block.componentName,
-        );
+        fallbackDiv.setAttribute("data-mdx-unknown", block.componentName);
         for (const child of childNodes) {
           fallbackDiv.appendChild(child);
         }
@@ -738,6 +745,7 @@ function renderBlockNodesDom(
 export function renderQuillViewerToDom(options: VanillaViewerOptions): {
   readonly element: HTMLElement;
   readonly destroy: () => void;
+  readonly updateVariables?: (vars: VanillaViewerOptions["variables"]) => void;
 } {
   const doc = options.document ?? globalThis.document;
   const ast = parseViewerContent(options.content, {
@@ -755,13 +763,14 @@ export function renderQuillViewerToDom(options: VanillaViewerOptions): {
 
   const root = doc.createElement("div");
   root.setAttribute("data-quill-viewer", "true");
-  root.setAttribute("data-format", ast.format);
+  root.setAttribute("data-quill-format", ast.format);
   if (options.className !== undefined && options.className !== "") {
     root.className = options.className;
   }
 
   const cleanups: (() => void)[] = [];
-  const ctx: DomRenderContext = { doc, options, cleanups };
+  const variableUpdaters: VariableUpdater[] = [];
+  const ctx: DomRenderContext = { doc, options, cleanups, variableUpdaters };
   for (const child of renderBlockNodesDom(ast.blocks, ctx)) {
     root.appendChild(child);
   }
@@ -773,6 +782,11 @@ export function renderQuillViewerToDom(options: VanillaViewerOptions): {
         cleanup();
       }
       cleanups.length = 0;
+    },
+    updateVariables: (vars: VanillaViewerOptions["variables"]) => {
+      for (const updater of variableUpdaters) {
+        updater(vars);
+      }
     },
   };
 }
@@ -787,16 +801,22 @@ export function createQuillViewer(
   return {
     element: host,
     update: (next: Partial<VanillaViewerOptions>) => {
+      const nextKeys = Object.keys(next);
+      if (nextKeys.length > 0 && nextKeys.every((k) => k === "variables")) {
+        currentOptions = { ...currentOptions, ...next };
+        current.updateVariables?.(currentOptions.variables);
+        return;
+      }
       current.destroy();
       currentOptions = { ...currentOptions, ...next };
       const nextRendered = renderQuillViewerToDom(currentOptions);
       host.setAttribute(
-        "data-format",
-        nextRendered.element.getAttribute("data-format") ?? "markdown",
+        "data-quill-format",
+        nextRendered.element.getAttribute("data-quill-format") ?? "markdown",
       );
       host.className = nextRendered.element.className;
       host.replaceChildren(...Array.from(nextRendered.element.childNodes));
-      current = { element: host, destroy: nextRendered.destroy };
+      current = nextRendered;
     },
     destroy: () => {
       current.destroy();

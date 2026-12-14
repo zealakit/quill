@@ -1,5 +1,5 @@
 import type { PdfDocumentHandle, PdfInput } from "@zealakit/pdf";
-import type { RenderedPageRgba } from "@zealakit/pdf/render";
+import type { RenderPageResult } from "@zealakit/pdf/render";
 import type { Cleanup, EmbedContext } from "@zealakit/quill";
 import { announce } from "@zealakit/ui-engine";
 import type { PdfEmbedAttrs } from "./embed.js";
@@ -21,7 +21,7 @@ export type PdfEmbedRuntime = {
       readonly priority?: "immediate";
       readonly signal?: AbortSignal;
     },
-  ) => Promise<RenderedPageRgba>;
+  ) => Promise<RenderPageResult>;
 };
 
 const DEFAULT_MAX_PDF_BYTES = 50 * 1024 * 1024;
@@ -133,24 +133,26 @@ export function mountPdfView(
         signal,
       });
       if (signal.aborted || destroyed) return;
-      canvas.width = rendered.widthPx;
-      canvas.height = rendered.heightPx;
-      const ctx2d = canvas.getContext("2d");
-      if (ctx2d !== null && typeof ImageData !== "undefined") {
-        ctx2d.putImageData(
-          new ImageData(
-            new Uint8ClampedArray(rendered.rgba),
-            rendered.widthPx,
-            rendered.heightPx,
-          ),
-          0,
-          0,
-        );
+      if (rendered.format === "raw-rgba") {
+        canvas.width = rendered.widthPx;
+        canvas.height = rendered.heightPx;
+        const ctx2d = canvas.getContext("2d");
+        if (ctx2d !== null && typeof ImageData !== "undefined") {
+          ctx2d.putImageData(
+            new ImageData(
+              new Uint8ClampedArray(rendered.rgba),
+              rendered.widthPx,
+              rendered.heightPx,
+            ),
+            0,
+            0,
+          );
+        }
       }
       statusEl.hidden = true;
       statusEl.textContent = "";
       delete statusEl.dataset.state;
-      announce(`Page ${String(attrs.page)}`, { politeness: "polite" });
+      announce(`Page ${String(clampedPage)}`, { politeness: "polite" });
     } catch (error) {
       if (!signal.aborted && !destroyed) {
         statusEl.hidden = false;

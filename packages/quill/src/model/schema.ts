@@ -637,6 +637,9 @@ export function createSchema(spec: SchemaSpec): Schema {
           continue;
         }
         if (attrSpec.validate !== undefined && !attrSpec.validate(value)) {
+          if (attrSpec.default !== undefined) {
+            result[key] = attrSpec.default;
+          }
           continue;
         }
         result[key] = value;

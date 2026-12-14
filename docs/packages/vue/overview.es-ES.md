@@ -15,7 +15,7 @@ Base Components y composables de editor de texto enriquecido headless y accesibl
 pnpm add @zealakit/quill @zealakit/quill-vue @zealakit/quill-plugin-paragraph @zealakit/quill-plugin-basic-styles @zealakit/ui-engine vue
 ```
 
-Rangos de peer dependencies: `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.3` (exacta), `vue` `^3.5.0`.
+Rangos de peer dependencies: `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.4` (exacta), `vue` `^3.5.0`.
 
 ## Usage
 

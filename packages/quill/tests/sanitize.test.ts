@@ -607,7 +607,7 @@ test("[NS10] validateDocumentJSON drops unknown attributes when a schema is give
     },
     { schema },
   );
-  assert.deepEqual({ ...rejectedValue.doc.attrs }, {});
+  assert.deepEqual({ ...rejectedValue.doc.attrs }, { level: 1 });
 
   const defaulted = validateDocumentJSON(
     {

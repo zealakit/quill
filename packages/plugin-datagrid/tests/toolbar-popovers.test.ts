@@ -50,8 +50,8 @@ function createSimpleStoreFactory(): GridStoreFactory {
         widths.set(colId, width);
         return { status: "ok" };
       },
-      copySelection: () => ({ status: "noop" }),
-      planPaste: () => ({ status: "noop" }) as never,
+      copySelection: () => ({ status: "no-selection" as const }),
+      planPaste: () => ({ status: "no-data" as const }),
       applyPaste: async () => ({ status: "ok" }),
       dispose: () => {
         listeners.clear();

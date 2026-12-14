@@ -201,10 +201,15 @@ export const indent = definePlugin<IndentConfig>((config) => {
     };
   }
 
+  const allowedTypes = types.length > 0 ? types : DEFAULT_TYPES;
+
   function step(context: CommandContext, delta: number): boolean {
     const block = selectedBlock(context.state);
     const id = block?.id;
     if (block === null || id === undefined) {
+      return false;
+    }
+    if (!allowedTypes.includes(block.type)) {
       return false;
     }
     if (context.schema.nodes[block.type]?.group !== "block") {
@@ -224,7 +229,10 @@ export const indent = definePlugin<IndentConfig>((config) => {
 
   const valueOf = (state: EditorState): number | null => {
     const block = selectedBlock(state);
-    return block === null ? null : currentIndent(block, maxIndent);
+    if (block === null || !allowedTypes.includes(block.type)) {
+      return null;
+    }
+    return currentIndent(block, maxIndent);
   };
 
   return {
@@ -247,6 +255,7 @@ export const indent = definePlugin<IndentConfig>((config) => {
           return step(context, 1);
         },
         canRun(state) {
+          if (state.readOnly) return false;
           const value = valueOf(state);
           return value !== null && value < maxIndent;
         },
@@ -259,6 +268,7 @@ export const indent = definePlugin<IndentConfig>((config) => {
           return step(context, -1);
         },
         canRun(state) {
+          if (state.readOnly) return false;
           const value = valueOf(state);
           return value !== null && value > 0;
         },

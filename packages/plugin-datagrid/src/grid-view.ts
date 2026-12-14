@@ -1,4 +1,7 @@
-import type { ClipboardParseResult } from "@zealakit/datagrid";
+import type {
+  ClipboardParseResult,
+  EditingSessionId,
+} from "@zealakit/datagrid";
 import type { EmbedContext } from "@zealakit/quill";
 import type { Cleanup } from "@zealakit/quill";
 import {
@@ -211,6 +214,7 @@ export function mountDatagridView(
   let destroyed = false;
   let activeEditorKey: string | null = null;
   let activeInput: HTMLInputElement | null = null;
+  let pendingEditEnd: Promise<unknown> | null = null;
   let initializedFromContainer = false;
   let activeDragCleanup: (() => void) | null = null;
   let selectedColumnId: string | null = null;
@@ -245,6 +249,68 @@ export function mountDatagridView(
     },
   });
 
+  const commitActiveEdit = (sessionId: EditingSessionId): Promise<unknown> => {
+    const task = Promise.resolve(bridge.store.commitEdit(sessionId)).finally(
+      () => {
+        if (pendingEditEnd === task) {
+          pendingEditEnd = null;
+        }
+      },
+    );
+    pendingEditEnd = task;
+    return task;
+  };
+
+  const isActiveEditingSession = (
+    editing: ReturnType<typeof bridge.store.getState>["editing"],
+  ): editing is NonNullable<
+    ReturnType<typeof bridge.store.getState>["editing"]
+  > =>
+    editing !== null &&
+    editing !== undefined &&
+    (editing.status === "editing" ||
+      editing.status === "validating" ||
+      editing.status === "committing");
+
+  const withEditEnded = (action: () => void): void => {
+    const currentEdit = bridge.store.getState().editing;
+    if (!isActiveEditingSession(currentEdit)) {
+      if (!destroyed) {
+        action();
+      }
+      return;
+    }
+    const waitPromise =
+      currentEdit.status === "editing"
+        ? commitActiveEdit(currentEdit.id)
+        : pendingEditEnd;
+    if (waitPromise !== null) {
+      void waitPromise.finally(() => {
+        if (destroyed) {
+          return;
+        }
+        const remaining = bridge.store.getState().editing;
+        if (isActiveEditingSession(remaining)) {
+          if (remaining.status === "editing") {
+            bridge.store.cancelEdit(remaining.id);
+          } else {
+            return;
+          }
+        }
+        if (!destroyed) {
+          action();
+        }
+      });
+      return;
+    }
+    if (currentEdit.status === "editing") {
+      bridge.store.cancelEdit(currentEdit.id);
+      if (!destroyed) {
+        action();
+      }
+    }
+  };
+
   const controller: DatagridContextController = {
     bridge,
     gridRoot,
@@ -255,10 +321,20 @@ export function mountDatagridView(
     selectCell: (rowId, columnId) => {
       selectedColumnId = null;
       selectedRowId = null;
-      bridge.store.selectCell({ rowId, columnId });
-      if (!destroyed) {
-        render();
+      const currentEdit = bridge.store.getState().editing;
+      if (
+        isActiveEditingSession(currentEdit) &&
+        currentEdit.cell.rowId === rowId &&
+        currentEdit.cell.columnId === columnId
+      ) {
+        return;
       }
+      withEditEnded(() => {
+        bridge.store.selectCell({ rowId, columnId });
+        if (!destroyed) {
+          render();
+        }
+      });
     },
     selectColumn: (columnId) => {
       selectedColumnId = columnId;
@@ -349,9 +425,9 @@ export function mountDatagridView(
     const activeEdit =
       editingState !== null &&
       editingState !== undefined &&
-      (editingState.status === "editing" || editingState.status === "invalid")
+      editingState.status === "editing"
         ? {
-            sessionId: editingState.id ?? editingState.sessionId ?? "",
+            sessionId: editingState.id,
             cell: editingState.cell,
             draftValue: editingState.draftValue,
           }
@@ -574,7 +650,7 @@ export function mountDatagridView(
             bridge.store.updateDraft(activeEdit.sessionId, input.value);
           });
           input.addEventListener("blur", () => {
-            void bridge.store.commitEdit(activeEdit.sessionId);
+            void commitActiveEdit(activeEdit.sessionId);
           });
           mountedInput = input;
           td.append(input);
@@ -588,13 +664,23 @@ export function mountDatagridView(
         td.addEventListener("click", () => {
           selectedColumnId = null;
           selectedRowId = null;
-          bridge.store.selectCell({ rowId: row.id, columnId: col.id });
-          if (!bridge.getReadOnly()) {
-            gridRoot.focus();
-            if (col.editable !== false) {
-              bridge.store.beginEdit({ rowId: row.id, columnId: col.id });
-            }
+          const currentEdit = bridge.store.getState().editing;
+          if (
+            isActiveEditingSession(currentEdit) &&
+            currentEdit.cell.rowId === row.id &&
+            currentEdit.cell.columnId === col.id
+          ) {
+            return;
           }
+          withEditEnded(() => {
+            bridge.store.selectCell({ rowId: row.id, columnId: col.id });
+            if (!bridge.getReadOnly()) {
+              gridRoot.focus();
+              if (col.editable !== false) {
+                bridge.store.beginEdit({ rowId: row.id, columnId: col.id });
+              }
+            }
+          });
         });
         tr.append(td);
       }
@@ -621,9 +707,9 @@ export function mountDatagridView(
     const editing =
       rawEditing !== null &&
       rawEditing !== undefined &&
-      (rawEditing.status === "editing" || rawEditing.status === "invalid")
+      rawEditing.status === "editing"
         ? {
-            sessionId: rawEditing.id ?? rawEditing.sessionId ?? "",
+            sessionId: rawEditing.id,
             cell: rawEditing.cell,
             draftValue: rawEditing.draftValue,
           }
@@ -638,7 +724,7 @@ export function mountDatagridView(
     if (event.key === "Enter" && editing !== null) {
       event.preventDefault();
       event.stopPropagation();
-      void bridge.store.commitEdit(editing.sessionId);
+      void commitActiveEdit(editing.sessionId);
       gridRoot.focus();
       return;
     }
@@ -720,7 +806,7 @@ export function mountDatagridView(
 
   const onCopy = (event: ClipboardEvent): void => {
     const res = bridge.store.copySelection();
-    if (res.text !== undefined && event.clipboardData !== null) {
+    if (res.status === "copied" && event.clipboardData !== null) {
       event.preventDefault();
       event.clipboardData.setData("text/plain", res.text);
     }
@@ -738,7 +824,7 @@ export function mountDatagridView(
     const plan = bridge.store.planPaste(parsed.data);
     if (plan.status === "ready") {
       event.preventDefault();
-      void bridge.store.applyPaste(plan);
+      void bridge.store.applyPaste(plan.plan);
     }
   };
 
@@ -750,9 +836,9 @@ export function mountDatagridView(
     if (
       rawEditing !== null &&
       rawEditing !== undefined &&
-      (rawEditing.status === "editing" || rawEditing.status === "invalid")
+      rawEditing.status === "editing"
     ) {
-      bridge.store.cancelEdit(rawEditing.id ?? rawEditing.sessionId ?? "");
+      bridge.store.cancelEdit(rawEditing.id);
     }
     if (typeof bridge.store.clearSelection === "function") {
       bridge.store.clearSelection();
@@ -770,16 +856,14 @@ export function mountDatagridView(
     const activeEdit =
       rawEditing !== null &&
       rawEditing !== undefined &&
-      (rawEditing.status === "editing" || rawEditing.status === "invalid")
-        ? { sessionId: rawEditing.id ?? rawEditing.sessionId ?? "" }
+      rawEditing.status === "editing"
+        ? { sessionId: rawEditing.id }
         : null;
 
     if (activeEdit !== null) {
       selectedColumnId = null;
       selectedRowId = null;
-      void Promise.resolve(
-        bridge.store.commitEdit(activeEdit.sessionId),
-      ).finally(() => {
+      void commitActiveEdit(activeEdit.sessionId).finally(() => {
         if (!destroyed) {
           clearSelectionNow();
         }

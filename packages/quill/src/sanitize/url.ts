@@ -24,7 +24,8 @@ const SAFE_SCHEMES: ReadonlySet<string> = new Set([
 ]);
 
 /** `data:` URLs are accepted only for raster images, and only when enabled. */
-const DATA_IMAGE = /^data:image\/(?:png|jpeg|gif|webp)[;,]/;
+const DATA_IMAGE =
+  /^data:image\/(?:png|jpeg|jpg|gif|webp|avif);base64,[A-Za-z0-9+/=]+$/i;
 
 const SCHEME = /^([a-z][a-z0-9+.-]*):/i;
 
@@ -236,11 +237,16 @@ export function sanitizeSrcset(
       break;
     }
     let urlEnd = cursor;
+    const isDataUrl =
+      trimmed.slice(cursor, cursor + 5).toLowerCase() === "data:";
+    let skippedDataComma = false;
     while (urlEnd < len && !/\s/.test(trimmed[urlEnd] ?? "")) {
-      if (
-        trimmed[urlEnd] === "," &&
-        !/^data:/i.test(trimmed.slice(cursor, urlEnd))
-      ) {
+      if (trimmed[urlEnd] === ",") {
+        if (isDataUrl && !skippedDataComma) {
+          skippedDataComma = true;
+          urlEnd += 1;
+          continue;
+        }
         break;
       }
       urlEnd += 1;

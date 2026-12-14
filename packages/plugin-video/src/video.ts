@@ -303,6 +303,16 @@ export function createLocalVideoSource(file: File): LocalMediaSource | null {
   };
 }
 
+const VIDEO_LAYOUT_VALUES = {
+  inline: Object.freeze({ layout: "inline" as const, align: null }),
+  wrapLeft: Object.freeze({ layout: "wrap" as const, align: "left" as const }),
+  wrapRight: Object.freeze({
+    layout: "wrap" as const,
+    align: "right" as const,
+  }),
+  break: Object.freeze({ layout: "break" as const, align: null }),
+};
+
 /** Registers the `video` embed block and `media.insertVideo` command. */
 export const mediaVideo: QuillPluginFactory<MediaPluginConfig> =
   definePlugin<MediaPluginConfig>((config = {}) => {
@@ -344,6 +354,12 @@ export const mediaVideo: QuillPluginFactory<MediaPluginConfig> =
               id: uniqueBlockId(ctx.state.doc, "vid"),
               attrs: validated,
             });
+            if (
+              typeof validated["src"] === "string" &&
+              validated["src"].startsWith("blob:")
+            ) {
+              trackedBlobUrls.add(validated["src"]);
+            }
             const placed = placeBlockAtSelection(ctx.state, ctx.schema, node);
             const tx = createTransaction()
               .replaceDoc(placed.doc)
@@ -355,11 +371,21 @@ export const mediaVideo: QuillPluginFactory<MediaPluginConfig> =
           },
         },
         "media.setVideoLayout": {
-          canRun: (state) => {
-            if (state.readOnly || state.selection.kind !== "node") {
+          canRun: (state, args) => {
+            if (state.readOnly) {
               return false;
             }
-            const node = findNodeById(state.doc, state.selection.nodeId);
+            const rawNodeId = isRecord(args) ? own(args, "nodeId") : undefined;
+            const nodeId =
+              typeof rawNodeId === "string" && rawNodeId !== ""
+                ? rawNodeId
+                : state.selection.kind === "node"
+                  ? state.selection.nodeId
+                  : null;
+            if (nodeId === null) {
+              return false;
+            }
+            const node = findNodeById(state.doc, nodeId);
             return node !== null && node.type === "video";
           },
           run: (ctx, args) => {
@@ -418,11 +444,13 @@ export const mediaVideo: QuillPluginFactory<MediaPluginConfig> =
               return null;
             }
             const layout = parseLayout(node.attrs["layout"]) ?? "break";
-            const align =
-              layout === "wrap"
-                ? (parseWrapAlign(node.attrs["align"]) ?? "left")
-                : null;
-            return { layout, align };
+            if (layout === "inline") return VIDEO_LAYOUT_VALUES.inline;
+            if (layout === "wrap") {
+              return (parseWrapAlign(node.attrs["align"]) ?? "left") === "right"
+                ? VIDEO_LAYOUT_VALUES.wrapRight
+                : VIDEO_LAYOUT_VALUES.wrapLeft;
+            }
+            return VIDEO_LAYOUT_VALUES.break;
           },
         },
         "media.removeVideo": {
@@ -449,8 +477,7 @@ export const mediaVideo: QuillPluginFactory<MediaPluginConfig> =
             if (remaining.length === ctx.state.doc.content.length) return false;
             const src = targetNode?.attrs["src"];
             if (typeof src === "string" && src.startsWith("blob:")) {
-              trackedBlobUrls.delete(src);
-              URL.revokeObjectURL(src);
+              trackedBlobUrls.add(src);
             }
             const fallbackId = uniqueBlockId(ctx.state.doc, "p");
             const nextContent =
@@ -581,26 +608,18 @@ export const mediaVideo: QuillPluginFactory<MediaPluginConfig> =
         };
         const syncBlobs = (doc: QuillNode): void => {
           const currentUrls = collectBlobUrls(doc);
-          for (const tracked of Array.from(trackedBlobUrls)) {
-            if (!currentUrls.has(tracked)) {
-              trackedBlobUrls.delete(tracked);
-              URL.revokeObjectURL(tracked);
-            }
-          }
           for (const url of currentUrls) {
             trackedBlobUrls.add(url);
           }
         };
         syncBlobs(viewCtx.getState().doc);
-        const unsub = viewCtx.subscribe((next) => {
-          syncBlobs(next.doc);
+        const unsub = viewCtx.subscribe((next, prev) => {
+          if (next.doc !== prev.doc) {
+            syncBlobs(next.doc);
+          }
         });
         return () => {
           unsub();
-          for (const url of trackedBlobUrls) {
-            URL.revokeObjectURL(url);
-          }
-          trackedBlobUrls.clear();
         };
       },
     };

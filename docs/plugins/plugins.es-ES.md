@@ -60,7 +60,7 @@ Bloques incrustados de audio con lienzo de forma de onda opcional para `@zealaki
 pnpm add @zealakit/quill @zealakit/quill-plugin-audio @zealakit/ui-engine
 ```
 
-Requiere `@zealakit/ui-engine` `^1.0.0-beta.3` y opcionalmente `@zealakit/media-audio` `^1.0.0-beta.3` para el cierre de workers de audio (`disposeAudioPluginWorkers()`).
+Requiere `@zealakit/ui-engine` `^1.0.0-beta.4` y opcionalmente `@zealakit/media-audio` `^1.0.0-beta.5` para el cierre de workers de audio (`disposeAudioPluginWorkers()`).
 
 ## @zealakit/quill-plugin-autolink
 
@@ -283,7 +283,7 @@ Cuadrículas de datos estructurados incrustadas para `@zealakit/quill` respaldad
 pnpm add @zealakit/quill @zealakit/quill-plugin-datagrid @zealakit/datagrid @zealakit/ui-engine
 ```
 
-Requiere `@zealakit/datagrid` `^1.0.0-beta.3` y `@zealakit/ui-engine` `^1.0.0-beta.3`. Renderiza una superficie `role="grid"` sin sumideros HTML dentro de un `EmbedRegion` de Quill y delega el estado, tamaño y protección de fórmulas del portapapeles a `@zealakit/datagrid`.
+Requiere `@zealakit/datagrid` `^1.0.0-beta.5` y `@zealakit/ui-engine` `^1.0.0-beta.4`. Renderiza una superficie `role="grid"` sin sumideros HTML dentro de un `EmbedRegion` de Quill y delega el estado, tamaño y protección de fórmulas del portapapeles a `@zealakit/datagrid`.
 
 ## @zealakit/quill-plugin-font
 
@@ -430,7 +430,7 @@ pnpm add @zealakit/quill @zealakit/quill-plugin-image @zealakit/ui-engine
 | `@zealakit/quill-plugin-image/upload` | `imageUpload()` (`UploadAdapter`, progreso, reintento, cancelación). |
 | `@zealakit/quill-plugin-image/pipeline` | `wrapUploadAdapter()` y `disposeImagePluginWorkers()` para eliminar EXIF/GPS, redimensionar/transcodificar y generar ThumbHash con Wasm. |
 
-Requiere `@zealakit/ui-engine` `^1.0.0-beta.3` y opcionalmente `@zealakit/media-image` `^1.0.0-beta.3` (necesario solo para `@zealakit/quill-plugin-image/pipeline`).
+Requiere `@zealakit/ui-engine` `^1.0.0-beta.4` y opcionalmente `@zealakit/media-image` `^1.0.0-beta.5` (necesario solo para `@zealakit/quill-plugin-image/pipeline`).
 
 ## @zealakit/quill-plugin-indent
 
@@ -601,7 +601,7 @@ const editor = createEditor({
 });
 ```
 
-Requiere `@zealakit/ui-engine` `^1.0.0-beta.3`. Exporta `MERGE_FIELD_PLUGIN_NAME`, `MERGE_FIELD_NODE`, `mergeField`, utilidades de esquema y el selector de campos.
+Requiere `@zealakit/ui-engine` `^1.0.0-beta.4`. Exporta `MERGE_FIELD_PLUGIN_NAME`, `MERGE_FIELD_NODE`, `mergeField`, utilidades de esquema y el selector de campos.
 
 ## @zealakit/quill-plugin-paragraph
 
@@ -639,7 +639,7 @@ Importación, exportación PDF headless y vistas previas de página en `<canvas>
 pnpm add @zealakit/quill @zealakit/quill-plugin-pdf @zealakit/pdf @zealakit/ui-engine
 ```
 
-Requiere `@zealakit/pdf` `^1.0.0-beta.3` y `@zealakit/ui-engine` `^1.0.0-beta.3`. Integra conversión PDF HTML/Markdown y rasterización de páginas `<canvas>` vía `@zealakit/pdf` sin importar bibliotecas de UI externas, y exporta `disposePdfPluginWorkers()`.
+Requiere `@zealakit/pdf` `^1.0.0-beta.4` y `@zealakit/ui-engine` `^1.0.0-beta.4`. Integra conversión PDF HTML/Markdown y rasterización de páginas `<canvas>` vía `@zealakit/pdf` sin importar bibliotecas de UI externas, y exporta `disposePdfPluginWorkers()`.
 
 ## @zealakit/quill-plugin-placeholder
 
@@ -722,7 +722,7 @@ const editor = createEditor({
 });
 ```
 
-Requiere `@zealakit/ui-engine` `^1.0.0-beta.3`. Exporta `SLASH_MENU_PLUGIN_NAME`, `buildSlashMenuDefinition` y `slashMenu`.
+Requiere `@zealakit/ui-engine` `^1.0.0-beta.4`. Exporta `SLASH_MENU_PLUGIN_NAME`, `buildSlashMenuDefinition` y `slashMenu`.
 
 ## @zealakit/quill-plugin-task-list
 
@@ -752,7 +752,7 @@ Bloques incrustados de vídeo para `@zealakit/quill` respaldados por `@zealakit/
 pnpm add @zealakit/quill @zealakit/quill-plugin-video @zealakit/ui-engine
 ```
 
-Requiere `@zealakit/ui-engine` `^1.0.0-beta.3` y opcionalmente `@zealakit/media-video` `^1.0.0-beta.3` para el cierre de workers de vídeo (`disposeVideoPluginWorkers()`). Renderiza `<video controls>` dentro de un `EmbedRegion` de Quill con tiradores de redimensión `@zealakit/ui-engine/drag` (`NS8`).
+Requiere `@zealakit/ui-engine` `^1.0.0-beta.4` y opcionalmente `@zealakit/media-video` `^1.0.0-beta.5` para el cierre de workers de vídeo (`disposeVideoPluginWorkers()`). Renderiza `<video controls>` dentro de un `EmbedRegion` de Quill con tiradores de redimensión `@zealakit/ui-engine/drag` (`NS8`).
 
 ## License
 

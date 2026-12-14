@@ -268,7 +268,7 @@ if (!existsSync(rootReadme)) {
   }
   checkSingleLineSwitcher("README.md", readmeText, rootOverviewFiles);
   if (!readmeText.includes(`${base}/docs/specs/`)) {
-    fail("docs/README.md: missing link to docs/specs/");
+    fail("README.md: missing link to docs/specs/");
   }
 }
 

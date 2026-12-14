@@ -35,6 +35,8 @@ type HistoryStore = {
   readonly history: History;
   /** Records the pending transaction against the state it produced. */
   flush(state: EditorState): void;
+  hasPending(state: EditorState): boolean;
+  clear(): void;
 };
 
 const stores = new WeakMap<Schema, HistoryStore>();
@@ -62,6 +64,7 @@ function changeTransaction(
  */
 export const history = definePlugin<HistoryConfig>((config) => {
   const depth = config.depth ?? DEFAULT_DEPTH;
+  let activeStore: HistoryStore | null = null;
 
   const keymap: KeyBinding[] = [
     { key: "Mod-z", command: HISTORY_COMMAND_UNDO },
@@ -92,11 +95,18 @@ export const history = definePlugin<HistoryConfig>((config) => {
     commands: {
       [HISTORY_COMMAND_UNDO]: {
         run: (context) => runChange(context, "undo"),
-        canRun: (state: EditorState) => !state.readOnly,
+        canRun: (state: EditorState) =>
+          !state.readOnly &&
+          activeStore !== null &&
+          (activeStore.history.canUndo() || activeStore.hasPending(state)),
       },
       [HISTORY_COMMAND_REDO]: {
         run: (context) => runChange(context, "redo"),
-        canRun: (state: EditorState) => !state.readOnly,
+        canRun: (state: EditorState) =>
+          !state.readOnly &&
+          activeStore !== null &&
+          !activeStore.hasPending(state) &&
+          activeStore.history.canRedo(),
       },
       "history.clear": {
         run: (context) => {
@@ -104,7 +114,7 @@ export const history = definePlugin<HistoryConfig>((config) => {
           if (store === undefined) {
             return false;
           }
-          store.history.clear();
+          store.clear();
           return true;
         },
       },
@@ -144,7 +154,17 @@ export const history = definePlugin<HistoryConfig>((config) => {
         instance.record(current.transaction, current.before, state);
       };
 
-      const store: HistoryStore = { history: instance, flush };
+      const store: HistoryStore = {
+        history: instance,
+        flush,
+        hasPending: (state) =>
+          pending !== null && pending.before.doc !== state.doc,
+        clear: () => {
+          pending = null;
+          instance.clear();
+        },
+      };
+      activeStore = store;
       stores.set(context.schema, store);
       context.storage["history"] = instance;
 
@@ -153,6 +173,10 @@ export const history = definePlugin<HistoryConfig>((config) => {
           // Record the *previous* transaction against this state, then hold this
           // one until the next transaction (or a command) exposes its after-doc.
           flush(state);
+          if (transaction.meta?.addToHistory === false) {
+            pending = null;
+            return null;
+          }
           pending = { transaction, before: state };
           return null;
         },
@@ -161,6 +185,9 @@ export const history = definePlugin<HistoryConfig>((config) => {
       return () => {
         pending = null;
         cleanup();
+        if (activeStore === store) {
+          activeStore = null;
+        }
         if (stores.get(context.schema) === store) {
           stores.delete(context.schema);
         }

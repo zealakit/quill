@@ -128,7 +128,7 @@ export function createSanitizePolicy(
   return { allowedTags, allowedAttrs: attrs, allowedStyles, allowDataImage };
 }
 
-function isUnsafeStyleValue(value: string): boolean {
+export function isUnsafeStyleValue(value: string): boolean {
   if (value.includes("\\")) {
     return true;
   }

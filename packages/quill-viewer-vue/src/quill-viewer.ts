@@ -166,13 +166,23 @@ function renderInlineNodes(
           );
         }
         if (ctx.renderMissingVariable !== undefined) {
-          return ctx.renderMissingVariable({
-            key: node.key,
-            label: node.label,
-            ...(node.previewValue !== undefined
-              ? { previewValue: node.previewValue }
-              : {}),
-          });
+          return h(
+            "span",
+            {
+              key: `mf-${String(idx)}`,
+              "data-quill-merge-field": node.key,
+              "data-resolved": "false",
+            },
+            [
+              ctx.renderMissingVariable({
+                key: node.key,
+                label: node.label,
+                ...(node.previewValue !== undefined
+                  ? { previewValue: node.previewValue }
+                  : {}),
+              }),
+            ],
+          );
         }
         return h(
           "span",

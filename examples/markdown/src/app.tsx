@@ -21,10 +21,10 @@ export function App(): ReactElement {
   );
   const [liveSync, setLiveSync] = useState(true);
   const [error, setError] = useState("");
-  const applyingFromMarkdownRef = useRef(false);
+  const lastAppliedVersionRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (applyingFromMarkdownRef.current) {
+    if (lastAppliedVersionRef.current === version) {
       return;
     }
     setMarkdown(docToMarkdown(editor.getState().doc));
@@ -32,17 +32,13 @@ export function App(): ReactElement {
   }, [version]);
 
   const handleApplyMarkdown = (nextMarkdown: string): void => {
-    applyingFromMarkdownRef.current = true;
-    try {
-      const result = applyMarkdownToEditor(editor, nextMarkdown);
-      if (!result.ok) {
-        setError(result.message);
-        return;
-      }
-      setError("");
-    } finally {
-      applyingFromMarkdownRef.current = false;
+    const result = applyMarkdownToEditor(editor, nextMarkdown);
+    if (!result.ok) {
+      setError(result.message);
+      return;
     }
+    lastAppliedVersionRef.current = editor.getState().version;
+    setError("");
   };
 
   const handleRevert = (): void => {

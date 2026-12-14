@@ -15,7 +15,7 @@ Base Components ແລະ composables ສຳລັບຕົວແກ້ໄຂຂ
 pnpm add @zealakit/quill @zealakit/quill-vue @zealakit/quill-plugin-paragraph @zealakit/quill-plugin-basic-styles @zealakit/ui-engine vue
 ```
 
-ຂອບເຂດ peer: `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.3` (ແນ່ນອນ), `vue` `^3.5.0`.
+ຂອບເຂດ peer: `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.4` (ແນ່ນອນ), `vue` `^3.5.0`.
 
 ## Usage
 

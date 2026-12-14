@@ -2,7 +2,7 @@
 
 [English](https://github.com/zealakit/quill/blob/main/docs/guide/guide.en-US.md) | [Tiếng Việt](https://github.com/zealakit/quill/blob/main/docs/guide/guide.vi-VN.md) | [中文](https://github.com/zealakit/quill/blob/main/docs/guide/guide.zh-CN.md) | [Русский](https://github.com/zealakit/quill/blob/main/docs/guide/guide.ru-RU.md) | [Español](https://github.com/zealakit/quill/blob/main/docs/guide/guide.es-ES.md) | [日本語](https://github.com/zealakit/quill/blob/main/docs/guide/guide.ja-JP.md) | [ລາວ](https://github.com/zealakit/quill/blob/main/docs/guide/guide.lo-LA.md) | [Français](https://github.com/zealakit/quill/blob/main/docs/guide/guide.fr-FR.md) | [Deutsch](https://github.com/zealakit/quill/blob/main/docs/guide/guide.de-DE.md)
 
-`@zealakit/quill` ແມ່ນ **ຕົວແກ້ໄຂຂໍ້ຄວາມແບບຮູບແບບຄົບຊຸດທີ່ເປັນ headless ແລະເລືອກເປີດໃຊ້ຕາມຕ້ອງການ (opt-in)**. ມັນບໍ່ມີ CSS ແລະບໍ່ມີພຣີເຊັດມາພ້ອມ—ຜູ້ໃຊ້ຈະເລືອກ ແລະປະກອບສະເພາະປລັກອິນທີ່ຕ້ອງການຈາກ 24 ແພັກເກັດ `@zealakit/quill-plugin-*` ທີ່ເປັນອິດສະຫຼະຕໍ່ກັນ.
+`@zealakit/quill` ແມ່ນ **ຕົວແກ້ໄຂຂໍ້ຄວາມແບບຮູບແບບຄົບຊຸດທີ່ເປັນ headless ແລະເລືອກເປີດໃຊ້ຕາມຕ້ອງການ (opt-in)**. ມັນບໍ່ມີ CSS ແລະບໍ່ມີພຣີເຊັດມາພ້ອມ—ຜູ້ໃຊ້ຈະເລືອກ ແລະປະກອບສະເພາະປລັກອິນທີ່ຕ້ອງການຈາກ 26 ແພັກເກັດ `@zealakit/quill-plugin-*` ທີ່ເປັນອິດສະຫຼະຕໍ່ກັນ.
 
 ---
 
@@ -13,7 +13,7 @@
 - **ຂໍ້ຄວາມ ແລະ ການຈັດຮູບແບບໃນແຖວ**: `@zealakit/quill-plugin-paragraph`, `@zealakit/quill-plugin-heading`, `@zealakit/quill-plugin-basic-styles`, `@zealakit/quill-plugin-font`, `@zealakit/quill-plugin-remove-format`, `@zealakit/quill-plugin-link`, `@zealakit/quill-plugin-autolink`
 - **ບລັອກ ແລະ ໂຄງສ້າງ**: `@zealakit/quill-plugin-block-quote`, `@zealakit/quill-plugin-code-block`, `@zealakit/quill-plugin-horizontal-line`, `@zealakit/quill-plugin-alignment`, `@zealakit/quill-plugin-indent`, `@zealakit/quill-plugin-list`
 - **ສື່, ການຝັງ ແລະ ຂໍ້ມູນ**: `@zealakit/quill-plugin-image`, `@zealakit/quill-plugin-video`, `@zealakit/quill-plugin-audio`, `@zealakit/quill-plugin-pdf`, `@zealakit/quill-plugin-datagrid`, `@zealakit/quill-plugin-merge-field`
-- **ເຄື່ອງມືແກ້ໄຂ ແລະ ປະສິດທິພາບ**: `@zealakit/quill-plugin-history`, `@zealakit/quill-plugin-clipboard`, `@zealakit/quill-plugin-placeholder`, `@zealakit/quill-plugin-task-list`, `@zealakit/quill-plugin-slash-menu`, `@zealakit/quill-plugin-word-count`
+- **ເຄື່ອງມືແກ້ໄຂ ແລະ ປະສິດທິພາບ**: `@zealakit/quill-plugin-history`, `@zealakit/quill-plugin-clipboard`, `@zealakit/quill-plugin-placeholder`, `@zealakit/quill-plugin-task-list`, `@zealakit/quill-plugin-slash-menu`, `@zealakit/quill-plugin-composer`, `@zealakit/quill-plugin-mdx`
 
 ```ts
 import { createEditor } from "@zealakit/quill";

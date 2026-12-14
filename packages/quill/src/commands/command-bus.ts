@@ -1,4 +1,6 @@
+import { createNodeIdGenerator } from "../model/id-gen.js";
 import type { Schema } from "../model/schema.js";
+import { applyTransaction } from "../model/state.js";
 import type { EditorState } from "../model/state.js";
 import type { Transaction } from "../model/transaction.js";
 import type {
@@ -8,11 +10,14 @@ import type {
   CommandStateSnapshot,
 } from "./types.js";
 
+import type { NodeId } from "../model/types.js";
+
 export type CommandBusOptions = {
   readonly getState: () => EditorState;
   readonly getSchema: () => Schema;
   readonly dispatch: (transaction: Transaction) => boolean;
   readonly commands: ReadonlyMap<string, CommandSpec>;
+  readonly nextId?: () => NodeId;
 };
 
 const EMPTY: CommandStateSnapshot = {
@@ -29,25 +34,33 @@ export function stableArgsKey(args: unknown): string {
   if (args === undefined) {
     return "";
   }
+  const seen = new Set<object>();
   const visit = (value: unknown): string => {
     if (value === null) {
       return "null";
     }
-    const type = typeof value;
-    if (type === "symbol" || type === "function") {
-      return type;
+    if (typeof value === "symbol" || typeof value === "function") {
+      return typeof value;
     }
-    if (type !== "object") {
+    if (typeof value !== "object") {
       return JSON.stringify(value) ?? String(value);
     }
-    if (Array.isArray(value)) {
-      return `[${value.map((entry) => visit(entry)).join(",")}]`;
+    if (seen.has(value)) {
+      return "[Circular]";
     }
-    const record = value as Record<string, unknown>;
-    return `{${Object.keys(record)
-      .sort()
-      .map((key) => `${key}:${visit(record[key])}`)
-      .join(",")}}`;
+    seen.add(value);
+    try {
+      if (Array.isArray(value)) {
+        return `[${value.map((entry) => visit(entry)).join(",")}]`;
+      }
+      const record = value as Record<string, unknown>;
+      return `{${Object.keys(record)
+        .sort()
+        .map((key) => `${key}:${visit(record[key])}`)
+        .join(",")}}`;
+    } finally {
+      seen.delete(value);
+    }
   };
   return visit(args);
 }
@@ -163,20 +176,33 @@ export function createCommandBus(options: CommandBusOptions): CommandBus & {
         },
         dispatch() {
           const captured: Transaction[] = [];
+          let workingState = options.getState();
+          const schema = options.getSchema();
+          const nextId = options.nextId ?? createNodeIdGenerator();
           for (const entry of queue) {
             const spec = options.commands.get(entry.name);
             if (spec === undefined) {
               return false;
             }
-            const state = options.getState();
-            if (spec.canRun !== undefined && !spec.canRun(state, entry.args)) {
+            if (
+              spec.canRun !== undefined &&
+              !spec.canRun(workingState, entry.args)
+            ) {
               return false;
             }
             const result = spec.run(
               {
-                state,
-                schema: options.getSchema(),
+                state: workingState,
+                schema,
                 dispatch: (transaction) => {
+                  const applied = applyTransaction(workingState, transaction, {
+                    schema,
+                    nextId,
+                  });
+                  if (!applied.ok) {
+                    return false;
+                  }
+                  workingState = applied.state;
                   captured.push(transaction);
                   return true;
                 },
@@ -201,11 +227,23 @@ export function createCommandBus(options: CommandBusOptions): CommandBus & {
             .map((transaction) => transaction.selection)
             .filter((selection) => selection !== undefined)
             .pop();
+          const lastStoredMarks = captured
+            .map((transaction) => transaction.storedMarks)
+            .filter((marks) => marks !== undefined)
+            .pop();
+          const lastReadOnly = captured
+            .map((transaction) => transaction.readOnly)
+            .filter((readOnly) => readOnly !== undefined)
+            .pop();
           const merged: Transaction = {
             steps,
             ...(lastSelection === undefined
               ? {}
               : { selection: lastSelection }),
+            ...(lastStoredMarks === undefined
+              ? {}
+              : { storedMarks: lastStoredMarks }),
+            ...(lastReadOnly === undefined ? {} : { readOnly: lastReadOnly }),
             meta: { origin: "command" },
           };
           return options.dispatch(merged);

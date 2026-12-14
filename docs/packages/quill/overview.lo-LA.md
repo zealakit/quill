@@ -19,7 +19,7 @@
 pnpm add @zealakit/quill @zealakit/ui-engine
 ```
 
-ແກນຫຼັກໃຊ້ peer dependency `@zealakit/ui-engine` `^1.0.0-beta.3`. ພຶດຕິກຳການແກ້ໄຂຢູ່ໃນແພັກເກດປລັກອິນ; ຕິດຕັ້ງອັນທີ່ທ່ານໃຊ້ ແລະ ສົ່ງ factory ຂອງພວກມັນເຂົ້າໃນ `createEditor`.
+ແກນຫຼັກໃຊ້ peer dependency `@zealakit/ui-engine` `^1.0.0-beta.4`. ພຶດຕິກຳການແກ້ໄຂຢູ່ໃນແພັກເກດປລັກອິນ; ຕິດຕັ້ງອັນທີ່ທ່ານໃຊ້ ແລະ ສົ່ງ factory ຂອງພວກມັນເຂົ້າໃນ `createEditor`.
 
 ## Public API
 

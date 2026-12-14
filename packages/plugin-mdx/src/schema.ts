@@ -31,6 +31,39 @@ function parseJsonObject(raw: unknown): Record<string, unknown> | null {
   }
 }
 
+const MAX_FRONTMATTER_RAW_BYTES = 64 * 1024;
+const MAX_FRONTMATTER_KEYS = 64;
+const MAX_FRONTMATTER_VALUE_BYTES = 4096;
+const MAX_FRONTMATTER_ARRAY_ITEMS = 64;
+const BANNED_FM_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+function sanitizeFrontmatterData(raw: unknown): Record<string, unknown> {
+  const out = Object.create(null) as Record<string, unknown>;
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return out;
+  }
+  let count = 0;
+  for (const [k, v] of Object.entries(raw)) {
+    if (BANNED_FM_KEYS.has(k) || k.length === 0 || k.length > 128) continue;
+    if (count >= MAX_FRONTMATTER_KEYS) break;
+    if (typeof v === "string") {
+      out[k] = v.slice(0, MAX_FRONTMATTER_VALUE_BYTES);
+      count += 1;
+    } else if (Array.isArray(v)) {
+      const items: string[] = [];
+      for (const item of v) {
+        if (items.length >= MAX_FRONTMATTER_ARRAY_ITEMS) break;
+        if (typeof item === "string") {
+          items.push(item.slice(0, MAX_FRONTMATTER_VALUE_BYTES));
+        }
+      }
+      out[k] = items;
+      count += 1;
+    }
+  }
+  return out;
+}
+
 export function createMdxNodes(
   config: MdxPluginConfig,
 ): Readonly<Record<string, NodeSpec>> {
@@ -47,17 +80,16 @@ export function createMdxNodes(
         const attrs = (
           typeof rawInput === "object" && rawInput !== null ? rawInput : {}
         ) as AttrMap;
-        const raw = typeof attrs["raw"] === "string" ? attrs["raw"] : "";
-        const data =
-          typeof attrs["data"] === "object" &&
-          attrs["data"] !== null &&
-          !Array.isArray(attrs["data"])
-            ? attrs["data"]
-            : {};
+        const rawStr = typeof attrs["raw"] === "string" ? attrs["raw"] : "";
+        const raw =
+          rawStr.length > MAX_FRONTMATTER_RAW_BYTES
+            ? rawStr.slice(0, MAX_FRONTMATTER_RAW_BYTES)
+            : rawStr;
+        const data = sanitizeFrontmatterData(attrs["data"]);
         return { raw, data };
       },
     },
-    mdx_block: {
+    mdx_component: {
       group: "block",
       content: "block*",
       isolating: true,
@@ -93,7 +125,7 @@ export function createMdxNodes(
         return { componentName, props, selfClosing, expressionText };
       },
     },
-    mdx_inline: {
+    mdx_inline_component: {
       group: "inline",
       atom: true,
       attrs: {
@@ -149,7 +181,7 @@ export function createMdxUpcastRules(
       when: (node: HtmlElementNode) =>
         typeof node.attrs["data-mdx-component"] === "string" &&
         isValidMdxComponentName(node.attrs["data-mdx-component"], config),
-      node: "mdx_block",
+      node: "mdx_component",
       attrs: (node: HtmlElementNode) => {
         const name = node.attrs["data-mdx-component"] ?? "Component";
         const parsed = parseJsonObject(node.attrs["data-mdx-props"]) ?? {};
@@ -166,7 +198,7 @@ export function createMdxUpcastRules(
       when: (node: HtmlElementNode) =>
         typeof node.attrs["data-mdx-inline"] === "string" &&
         isValidMdxComponentName(node.attrs["data-mdx-inline"], config),
-      node: "mdx_inline",
+      node: "mdx_inline_component",
       attrs: (node: HtmlElementNode) => {
         const name = node.attrs["data-mdx-inline"] ?? "Component";
         const parsed = parseJsonObject(node.attrs["data-mdx-props"]) ?? {};
@@ -191,7 +223,7 @@ export const MDX_DOWNCAST_RULES: Readonly<Record<string, DowncastRule>> = {
     },
     children: [],
   }),
-  mdx_block: (node, children) => ({
+  mdx_component: (node, children) => ({
     kind: "element",
     tag: "div",
     attrs: {
@@ -205,7 +237,7 @@ export const MDX_DOWNCAST_RULES: Readonly<Record<string, DowncastRule>> = {
     },
     children,
   }),
-  mdx_inline: (node) => ({
+  mdx_inline_component: (node) => ({
     kind: "element",
     tag: "span",
     attrs: {

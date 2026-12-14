@@ -3,7 +3,7 @@
 Standalone, framework-agnostic parser, metadata/TOC extractor, and Vanilla DOM renderer for Quill Markdown (`.md`), safe MDX (`.mdx`), and serialized Quill documents (`DocumentJSON`).
 
 - **Zero framework or editor dependencies**: No `react`, `vue`, `svelte`, or `@zealakit/quill` runtime coupling.
-- **Framework adapters**: Use [`@zealakit/quill-viewer-react`](../quill-viewer-react/README.md), [`@zealakit/quill-viewer-vue`](../quill-viewer-vue/README.md), or [`@zealakit/quill-viewer-svelte`](../quill-viewer-svelte/README.md), or mount directly in Vanilla JS/TS and Astro.
+- **Framework adapters**: Use [`@zealakit/quill-viewer-react`](https://github.com/zealakit/quill/blob/main/packages/quill-viewer-react/README.md), [`@zealakit/quill-viewer-vue`](https://github.com/zealakit/quill/blob/main/packages/quill-viewer-vue/README.md), or [`@zealakit/quill-viewer-svelte`](https://github.com/zealakit/quill/blob/main/packages/quill-viewer-svelte/README.md), or mount directly in Vanilla JS/TS and Astro.
 
 ## Installation
 

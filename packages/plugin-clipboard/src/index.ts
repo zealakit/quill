@@ -77,6 +77,7 @@ export type PasteDecision =
 export type PasteDecisionOptions = {
   /** The editor's `schemaFingerprint`; internal JSON pastes only for a match. */
   readonly schemaFingerprint: string;
+  readonly schema?: Schema;
   /** Overrides `DEFAULT_MAX_HTML_BYTES`. */
   readonly maxHtmlBytes?: number;
   /** `Mod-Shift-v`: skip JSON and HTML entirely (`FR-7.2b`). */
@@ -88,10 +89,25 @@ function utf8Length(text: string): number {
   return new TextEncoder().encode(text).length;
 }
 
+function sliceCodePoints(
+  text: string,
+  maxChars: number,
+): {
+  readonly text: string;
+  readonly truncated: boolean;
+} {
+  const codePoints = Array.from(text);
+  if (codePoints.length <= maxChars) {
+    return { text, truncated: false };
+  }
+  return { text: codePoints.slice(0, maxChars).join(""), truncated: true };
+}
+
 /** @returns the validated internal JSON, or `null` when it is unusable. */
 function readInternalJSON(
   json: string,
   schemaFingerprint: string,
+  schema?: Schema,
 ): DocumentJSON | null {
   if (json === "") {
     return null;
@@ -111,7 +127,7 @@ function readInternalJSON(
   }
   try {
     // `[NS10]`: bounded and prototype-safe before the model ever sees it.
-    return validateDocumentJSON(parsed);
+    return validateDocumentJSON(parsed, schema !== undefined ? { schema } : {});
   } catch {
     return null;
   }
@@ -131,7 +147,11 @@ export function decidePaste(
       : { kind: "text", text: payload.text, reason: "plain" };
   }
 
-  const document = readInternalJSON(payload.json, options.schemaFingerprint);
+  const document = readInternalJSON(
+    payload.json,
+    options.schemaFingerprint,
+    options.schema,
+  );
   if (document !== null) {
     return { kind: "json", document };
   }
@@ -497,6 +517,7 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
   const enablePlainPasteKeymap = config.enablePlainPasteKeymap ?? true;
   const nextId = createNodeIdGenerator("cp");
   let plainPasteArmed = false;
+  let plainPasteArmedAt = 0;
 
   const keymap: KeyBinding[] = enablePlainPasteKeymap
     ? [{ key: "Mod-Shift-v", command: CLIPBOARD_COMMAND_PASTE_PLAIN }]
@@ -881,11 +902,13 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
   };
 
   const paste = (context: PluginViewContext, event: ClipboardEvent): void => {
-    const plain = plainPasteArmed;
+    const armed = plainPasteArmed && Date.now() - plainPasteArmedAt < 5000;
     plainPasteArmed = false;
-    if (event.clipboardData === null) {
+    plainPasteArmedAt = 0;
+    if (context.getState().readOnly || event.clipboardData === null) {
       return;
     }
+    const plain = armed;
     const payload = context.view.readClipboard(event.clipboardData);
     if (payload.files.length > 0 && config.onPasteFiles) {
       const handled = config.onPasteFiles(payload.files, {
@@ -898,28 +921,28 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
     }
     let decision = decidePaste(payload, {
       schemaFingerprint: context.schema.fingerprint,
+      schema: context.schema,
       maxHtmlBytes,
       plain: plain || config.plainTextOnly === true,
     });
     if (decision.kind === "none") {
       return;
     }
-    if (
-      config.maxTextChars !== undefined &&
-      decision.kind === "text" &&
-      decision.text.length > config.maxTextChars
-    ) {
-      decision = {
-        ...decision,
-        text: decision.text.slice(0, config.maxTextChars),
-      };
-      config.onError?.(
-        new QuillError(
-          QUILL_ERROR.documentLimit,
-          `Pasted text truncated to ${String(config.maxTextChars)} characters`,
-          { limit: config.maxTextChars },
-        ),
-      );
+    if (config.maxTextChars !== undefined && decision.kind === "text") {
+      const sliced = sliceCodePoints(decision.text, config.maxTextChars);
+      if (sliced.truncated) {
+        decision = {
+          ...decision,
+          text: sliced.text,
+        };
+        config.onError?.(
+          new QuillError(
+            QUILL_ERROR.documentLimit,
+            `Pasted text truncated to ${String(config.maxTextChars)} characters`,
+            { limit: config.maxTextChars },
+          ),
+        );
+      }
     }
     if (decision.kind === "text" && decision.reason === "oversized-html") {
       config.onError?.(
@@ -954,14 +977,15 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
           if (immediate && activeView !== null) {
             if (lastCopiedPayload !== null) {
               const clampedText =
-                config.maxTextChars !== undefined &&
-                lastCopiedPayload.text.length > config.maxTextChars
-                  ? lastCopiedPayload.text.slice(0, config.maxTextChars)
+                config.maxTextChars !== undefined
+                  ? sliceCodePoints(lastCopiedPayload.text, config.maxTextChars)
+                      .text
                   : lastCopiedPayload.text;
               const decision = decidePaste(
                 { ...lastCopiedPayload, text: clampedText },
                 {
                   schemaFingerprint: context.schema.fingerprint,
+                  schema: context.schema,
                   maxHtmlBytes,
                   plain: true,
                 },
@@ -983,9 +1007,8 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
                     return;
                   }
                   const clampedText =
-                    config.maxTextChars !== undefined &&
-                    text.length > config.maxTextChars
-                      ? text.slice(0, config.maxTextChars)
+                    config.maxTextChars !== undefined
+                      ? sliceCodePoints(text, config.maxTextChars).text
                       : text;
                   const decision = decidePaste(
                     {
@@ -997,6 +1020,7 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
                     },
                     {
                       schemaFingerprint: context.schema.fingerprint,
+                      schema: context.schema,
                       maxHtmlBytes,
                       plain: true,
                     },
@@ -1008,6 +1032,7 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
             }
           }
           plainPasteArmed = true;
+          plainPasteArmedAt = Date.now();
           return true;
         },
       },
@@ -1116,14 +1141,15 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
           const forcePlain = config.plainTextOnly === true;
           if (lastCopiedPayload !== null) {
             const clampedText =
-              config.maxTextChars !== undefined &&
-              lastCopiedPayload.text.length > config.maxTextChars
-                ? lastCopiedPayload.text.slice(0, config.maxTextChars)
+              config.maxTextChars !== undefined
+                ? sliceCodePoints(lastCopiedPayload.text, config.maxTextChars)
+                    .text
                 : lastCopiedPayload.text;
             const decision = decidePaste(
               { ...lastCopiedPayload, text: clampedText },
               {
                 schemaFingerprint: context.schema.fingerprint,
+                schema: context.schema,
                 maxHtmlBytes,
                 plain: forcePlain,
               },
@@ -1145,9 +1171,8 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
                   return;
                 }
                 const clampedText =
-                  config.maxTextChars !== undefined &&
-                  text.length > config.maxTextChars
-                    ? text.slice(0, config.maxTextChars)
+                  config.maxTextChars !== undefined
+                    ? sliceCodePoints(text, config.maxTextChars).text
                     : text;
                 const decision = decidePaste(
                   {
@@ -1159,6 +1184,7 @@ export const clipboard = definePlugin<ClipboardConfig>((config) => {
                   },
                   {
                     schemaFingerprint: context.schema.fingerprint,
+                    schema: context.schema,
                     maxHtmlBytes,
                     plain: forcePlain,
                   },

@@ -96,10 +96,32 @@ export function isDomParserAvailable(): boolean {
   return typeof DOMParser === "function";
 }
 
-function mapChildren(parent: Node): HtmlNode[] {
+/** Maximum DOM tree depth copied from `DOMParser` before truncating (`P0.1`). */
+const MAX_HTML_DEPTH = 64;
+/** Maximum DOM node count copied from `DOMParser` before truncating (`P0.1`). */
+const MAX_HTML_NODES = 100_000;
+
+type ParseBudget = {
+  nodes: number;
+};
+
+function mapChildren(
+  parent: Node,
+  depth: number,
+  budget: ParseBudget,
+): HtmlNode[] {
+  if (depth >= MAX_HTML_DEPTH || budget.nodes >= MAX_HTML_NODES) {
+    return [];
+  }
   const nodes: HtmlNode[] = [];
-  for (const child of Array.from(parent.childNodes)) {
-    const mapped = mapNode(child);
+  const childNodes = parent.childNodes;
+  for (let i = 0; i < childNodes.length; i += 1) {
+    if (budget.nodes >= MAX_HTML_NODES) {
+      break;
+    }
+    const child = childNodes[i];
+    if (child === undefined) continue;
+    const mapped = mapNode(child, depth, budget);
     if (mapped !== null) {
       nodes.push(mapped);
     }
@@ -107,7 +129,15 @@ function mapChildren(parent: Node): HtmlNode[] {
   return nodes;
 }
 
-function mapNode(node: Node): HtmlNode | null {
+function mapNode(
+  node: Node,
+  depth: number,
+  budget: ParseBudget,
+): HtmlNode | null {
+  if (budget.nodes >= MAX_HTML_NODES) {
+    return null;
+  }
+  budget.nodes += 1;
   if (node.nodeType === TEXT_NODE) {
     const text = node.nodeValue ?? "";
     if (text === "") {
@@ -122,7 +152,10 @@ function mapNode(node: Node): HtmlNode | null {
   }
   const element = node as Element;
   const attrs: Record<string, string> = {};
-  for (const attribute of Array.from(element.attributes)) {
+  const attributes = element.attributes;
+  for (let i = 0; i < attributes.length; i += 1) {
+    const attribute = attributes[i];
+    if (attribute === undefined) continue;
     const name = attribute.name.toLowerCase();
     if (!PROTOTYPE_KEYS.has(name)) {
       attrs[name] = attribute.value;
@@ -132,7 +165,10 @@ function mapNode(node: Node): HtmlNode | null {
     kind: "element",
     tag: element.tagName.toLowerCase(),
     attrs,
-    children: mapChildren(element),
+    children:
+      depth + 1 >= MAX_HTML_DEPTH
+        ? []
+        : mapChildren(element, depth + 1, budget),
   };
 }
 
@@ -154,7 +190,7 @@ export function parseHtmlToNodes(html: string): HtmlNode[] {
   }
   const parsed = new DOMParser().parseFromString(markup, "text/html");
   const root: Element | null = parsed.body;
-  return root === null ? [] : mapChildren(root);
+  return root === null ? [] : mapChildren(root, 0, { nodes: 0 });
 }
 
 /**

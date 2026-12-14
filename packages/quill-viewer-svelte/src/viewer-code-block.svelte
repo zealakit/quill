@@ -1,10 +1,13 @@
 <script lang="ts">
-  import {
-    highlightCodeTokens,
-    isPlainTextLanguage,
-    type ViewerCodeHighlighter,
-    type ViewerCodeToken,
+  import type {
+    ViewerCodeHighlighter,
+    ViewerCodeToken,
   } from "@zealakit/quill-viewer";
+
+  const PLAIN_TEXT_LANGUAGES = new Set(["", "text", "plaintext", "txt"]);
+  function isPlainLang(lang: string): boolean {
+    return PLAIN_TEXT_LANGUAGES.has(lang.trim().toLowerCase());
+  }
 
   export type ViewerCodeBlockProps = {
     readonly language: string;
@@ -37,7 +40,7 @@
   const activeKey = $derived(`${shikiTheme}:${language}:${code}`);
   const tokens = $derived(
     enableShiki &&
-      !isPlainTextLanguage(language) &&
+      !isPlainLang(language) &&
       tokenState?.key === activeKey
       ? tokenState.tokens
       : null,
@@ -53,15 +56,18 @@
   );
 
   $effect(() => {
-    if (!enableShiki || isPlainTextLanguage(language)) {
+    if (!enableShiki || isPlainLang(language)) {
       return;
     }
     const keySnapshot = activeKey;
     let cancelled = false;
-    void highlightCodeTokens(code, language, {
-      theme: shikiTheme,
-      ...(highlighter !== undefined ? { highlighter } : {}),
-    })
+    void import("@zealakit/quill-viewer")
+      .then(({ highlightCodeTokens }) =>
+        highlightCodeTokens(code, language, {
+          theme: shikiTheme,
+          ...(highlighter !== undefined ? { highlighter } : {}),
+        }),
+      )
       .then((res) => {
         if (!cancelled && res !== null) {
           tokenState = { key: keySnapshot, tokens: res };
@@ -137,13 +143,23 @@
   {/if}
   <pre><code class={language !== "" ? `language-${language}` : undefined}
       >{#if tokens !== null}{#each tokens as lineTokens, lineIdx}{@const lineNum = lineIdx + 1}<span
-            data-code-line={String(lineNum)}
+            data-quill-code-line={String(lineNum)}
             data-highlighted={highlightSet?.has(lineNum) ? "true" : undefined}
-            >{#each lineTokens as tok}<span style:color={tok.color}
+            >{#each lineTokens as tok}<span
+                style:color={tok.color}
+                style:font-style={tok.fontStyle !== undefined && (tok.fontStyle & 1) !== 0
+                  ? "italic"
+                  : undefined}
+                style:font-weight={tok.fontStyle !== undefined && (tok.fontStyle & 2) !== 0
+                  ? "700"
+                  : undefined}
+                style:text-decoration={tok.fontStyle !== undefined && (tok.fontStyle & 4) !== 0
+                  ? "underline"
+                  : undefined}
                 >{tok.content}</span
               >{/each}{#if lineIdx < tokens.length - 1}{"\n"}{/if}</span
           >{/each}{:else}{#each lines as lineText, lineIdx}{@const lineNum = lineIdx + 1}<span
-            data-code-line={String(lineNum)}
+            data-quill-code-line={String(lineNum)}
             data-highlighted={highlightSet?.has(lineNum) ? "true" : undefined}
             >{lineText}{#if lineIdx < lines.length - 1}{"\n"}{/if}</span
           >{/each}{/if}</code
