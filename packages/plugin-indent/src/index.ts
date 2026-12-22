@@ -20,7 +20,7 @@ export type IndentConfig = {
 const DEFAULT_MAX_INDENT = 8;
 const DEFAULT_TYPES: readonly string[] = ["paragraph", "heading"];
 const DEFAULT_PX_PER_INDENT = 24;
-const VERSION = "1.0.0-beta.2";
+const VERSION = "1.0.0-beta.3";
 const UPCAST_PRIORITY = 15;
 
 const DEFAULT_CONFIG: IndentConfig = {

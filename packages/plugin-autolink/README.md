@@ -15,7 +15,7 @@ Turns typed or pasted URLs into safe links for `@zealakit/quill` using the `link
 pnpm add @zealakit/quill @zealakit/quill-plugin-autolink
 ```
 
-Peers `@zealakit/quill` `^1.0.0-beta.2` and `@zealakit/quill-plugin-link` `^1.0.0-beta.2` (`requires: ["link"]`).
+Peers `@zealakit/quill` `^1.0.0-beta.3` and `@zealakit/quill-plugin-link` `^1.0.0-beta.3` (`requires: ["link"]`).
 
 ---
 

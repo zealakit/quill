@@ -3,7 +3,11 @@ import test from "node:test";
 import {
   applyHtmlSource,
   createEditor,
+  createSourceModeBuffer,
   definePlugin,
+  inspectHtmlFidelity,
+  parseHtmlNodes,
+  sanitizeUrl,
   validateHtmlSource,
 } from "../dist/index.js";
 import type { HtmlElementNode, QuillNode } from "../dist/index.js";
@@ -160,5 +164,209 @@ test("validateHtmlSource rejects malformed closing tags with trailing attributes
   assert.equal(result.ok, false);
   if (!result.ok) {
     assert.match(result.message, /invalid closing tag/i);
+  }
+});
+
+test("inspectHtmlFidelity detects stripped tags, event handlers, unsafe URLs, comments, and unknown tags", () => {
+  const editor = createRichTestEditor("<p>Safe baseline</p>");
+  try {
+    const clean = inspectHtmlFidelity(
+      editor,
+      "<h2>Clean</h2><p><strong>Bold</strong></p>",
+    );
+    assert.equal(clean.safe, true);
+    assert.equal(clean.hasLoss, false);
+    assert.equal(clean.issues.length, 0);
+
+    const lossy = inspectHtmlFidelity(
+      editor,
+      '<!-- note --><custom-widget><p onclick="alert(1)">Hi</p></custom-widget><script>alert(2)</script>',
+    );
+    assert.equal(lossy.safe, true);
+    assert.equal(lossy.hasLoss, true);
+    assert.equal(lossy.nonRoundTrippable, true);
+    const codes = lossy.issues.map((i) => i.code);
+    assert.ok(codes.includes("html-comment-dropped"));
+    assert.ok(codes.includes("html-unknown-tag"));
+    assert.ok(codes.includes("html-forbidden-attr"));
+    assert.ok(codes.includes("html-forbidden-tag"));
+
+    const blocked = applyHtmlSource(
+      editor,
+      "<p>Keep</p><script>alert(1)</script>",
+      { allowLossy: false },
+    );
+    assert.equal(blocked.ok, false);
+    if (!blocked.ok) {
+      assert.equal(blocked.blockedByFidelity, true);
+    }
+    assert.equal(editor.getHTML(), "<p>Safe baseline</p>");
+  } finally {
+    editor.destroy();
+  }
+});
+
+test("createSourceModeBuffer preserves dual buffers, dirty flags, locks, and epoch race guards", () => {
+  const editor = createRichTestEditor("<p>Initial</p>");
+  try {
+    const buffer = createSourceModeBuffer({
+      initialDoc: editor.getState().doc,
+      initialVersion: editor.getState().version,
+      initialSource: "<p>Initial</p>",
+      initialFrontmatter: "title: Draft\n# keep comment",
+    });
+
+    // Editing raw source marks sourceDirty without altering canonical doc.
+    buffer.recordSourceChange("<p>Raw draft</p>");
+    assert.equal(buffer.getSnapshot().sourceDirty, true);
+    assert.equal(
+      buffer.getSnapshot().rawFrontmatter,
+      "title: Draft\n# keep comment",
+    );
+
+    // Visual change does NOT overwrite dirty rawSource when entering source mode.
+    const nextDoc = editor.parseHTML("<p>Visual edit</p>");
+    const staleEpoch = buffer.currentEpoch();
+    buffer.recordVisualChange(nextDoc, editor.getState().version + 1);
+    assert.equal(buffer.getSnapshot().canonicalDirty, true);
+    buffer.enterSourceMode(() => "<p>Visual edit</p>");
+    assert.equal(buffer.getSnapshot().rawSource, "<p>Raw draft</p>");
+
+    // Stale async apply is ignored.
+    const staleRes = buffer.applySourceToVisual({
+      expectedEpoch: staleEpoch,
+      inspect: () => ({
+        safe: true,
+        hasLoss: false,
+        nonRoundTrippable: false,
+        issues: [],
+      }),
+      apply: () => ({
+        ok: true,
+        doc: nextDoc,
+        version: editor.getState().version + 2,
+      }),
+    });
+    assert.equal(staleRes.ok, false);
+    if (!staleRes.ok) {
+      assert.equal(staleRes.reason, "stale");
+    }
+
+    // Non-round-trippable loss locks buffer and blocks destructive apply until forced.
+    const lockedRes = buffer.applySourceToVisual({
+      inspect: () => ({
+        safe: true,
+        hasLoss: true,
+        nonRoundTrippable: true,
+        issues: [
+          {
+            code: "opaque",
+            severity: "warning",
+            message: "Unsupported embed present.",
+          },
+        ],
+      }),
+      apply: () => ({
+        ok: true,
+        doc: nextDoc,
+        version: editor.getState().version + 3,
+      }),
+    });
+    assert.equal(lockedRes.ok, false);
+    assert.equal(buffer.getSnapshot().locked, true);
+
+    // Forced apply succeeds and clears lock + dirty flags.
+    const forced = buffer.applySourceToVisual({
+      force: true,
+      inspect: () => ({
+        safe: true,
+        hasLoss: true,
+        nonRoundTrippable: true,
+        issues: [
+          {
+            code: "opaque",
+            severity: "warning",
+            message: "Unsupported embed present.",
+          },
+        ],
+      }),
+      apply: () => ({
+        ok: true,
+        doc: nextDoc,
+        version: editor.getState().version + 3,
+      }),
+    });
+    assert.equal(forced.ok, true);
+    assert.equal(buffer.getSnapshot().locked, false);
+    assert.equal(buffer.getSnapshot().sourceDirty, false);
+    assert.equal(buffer.getSnapshot().canonicalDirty, false);
+
+    // Disposed buffer ignores late mount/unmount updates.
+    buffer.dispose();
+    buffer.recordSourceChange("<p>Late race</p>");
+    assert.equal(buffer.getSnapshot().rawSource, "<p>Raw draft</p>");
+  } finally {
+    editor.destroy();
+  }
+});
+
+test("security regressions: percent-decode abort, data:text/html, raw-text tags, and auto-unlock on source edit", () => {
+  assert.equal(sanitizeUrl(`${"java"}script%3Aalert(1)%`).safe, false);
+  assert.equal(
+    sanitizeUrl("data:text/html,<script>alert(1)</script>").safe,
+    false,
+  );
+
+  const scriptParsed = parseHtmlNodes(
+    '<script>const s="</scripting><img src=https://evil.test/x.png>";</script><p>ok</p>',
+  );
+  assert.equal(scriptParsed.length, 2);
+  assert.equal(
+    scriptParsed[0]?.kind === "element" ? scriptParsed[0].tag : "",
+    "script",
+  );
+  assert.equal(
+    scriptParsed[1]?.kind === "element" ? scriptParsed[1].tag : "",
+    "p",
+  );
+
+  const editor = createRichTestEditor("<p>Base</p>");
+  try {
+    const dataHtmlFidelity = inspectHtmlFidelity(
+      editor,
+      '<a href="data:text/html,<script>alert(1)</script>">x</a>',
+    );
+    assert.ok(
+      dataHtmlFidelity.issues.some((i) => i.code === "html-unsafe-url"),
+    );
+
+    const titleDoc = editor.parseHTML(
+      '<title><img src="https://evil.test/beacon.png"></title><p>Body</p>',
+    );
+    assert.equal(
+      titleDoc.content.some((n) => n.type === "image"),
+      false,
+    );
+
+    // Locked buffer unlocks when user edits source.
+    const buf = createSourceModeBuffer({
+      initialDoc: editor.getState().doc,
+      initialVersion: editor.getState().version,
+      initialSource: "<p>Base</p>",
+    });
+    buf.applySourceToVisual({
+      inspect: () => ({
+        safe: false,
+        hasLoss: true,
+        nonRoundTrippable: true,
+        issues: [{ code: "err", severity: "error", message: "Bad syntax" }],
+      }),
+      apply: () => ({ ok: false, message: "bad" }),
+    });
+    assert.equal(buf.getSnapshot().locked, true);
+    buf.recordSourceChange("<p>Fixed</p>");
+    assert.equal(buf.getSnapshot().locked, false);
+  } finally {
+    editor.destroy();
   }
 });

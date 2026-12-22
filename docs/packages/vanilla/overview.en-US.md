@@ -19,7 +19,7 @@ Part of [Zealakit Quill](https://github.com/zealakit/quill/blob/main/README.md).
 pnpm add @zealakit/quill @zealakit/quill-vanilla @zealakit/ui-engine
 ```
 
-Peers `@zealakit/quill` `^1.0.0-beta.2` and `@zealakit/ui-engine` `1.0.0-beta.4` (exact, because the adapter imports the engine's internal interaction lock, `X23`).
+Peers `@zealakit/quill` `^1.0.0-beta.3` and `@zealakit/ui-engine` `1.0.0-beta.4` (exact, because the adapter imports the engine's internal interaction lock, `X23`).
 
 ## Quick start
 

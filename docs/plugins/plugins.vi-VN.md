@@ -17,7 +17,7 @@ Cài đặt `@zealakit/quill` cùng các gói plugin cụ thể mà trình soạ
 pnpm add @zealakit/quill @zealakit/quill-plugin-paragraph
 ```
 
-Cả 26 plugin đều khai báo peer `@zealakit/quill` `^1.0.0-beta.2`.
+Cả 26 plugin đều khai báo peer `@zealakit/quill` `^1.0.0-beta.3`.
 
 ## @zealakit/quill-plugin-alignment
 
@@ -90,7 +90,7 @@ const editor = createEditor({
 | --- | --- | --- | --- |
 | `autolink.apply` | `—` | Đánh dấu URL kết thúc tại con trỏ; được gọi bởi quy tắc nhập liệu. |
 
-Yêu cầu peer `@zealakit/quill-plugin-link` `^1.0.0-beta.2` (`requires: ["link"]`). Chỉ nhận diện URL `http:`, `https:` và `mailto:` được kiểm tra qua `sanitizeUrl`, giữ dấu câu cuối nằm ngoài `<a href="…">…</a>`.
+Yêu cầu peer `@zealakit/quill-plugin-link` `^1.0.0-beta.3` (`requires: ["link"]`). Chỉ nhận diện URL `http:`, `https:` và `mailto:` được kiểm tra qua `sanitizeUrl`, giữ dấu câu cuối nằm ngoài `<a href="…">…</a>`.
 
 ## @zealakit/quill-plugin-basic-styles
 

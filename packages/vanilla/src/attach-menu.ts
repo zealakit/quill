@@ -1,6 +1,6 @@
 import { createFocusScope, createLayer } from "@zealakit/ui-engine";
 import type { FocusScopeHandle, LayerHandle } from "@zealakit/ui-engine";
-import { acquireInteractionLock } from "@zealakit/ui-engine/internal";
+import { acquireInteractionLock } from "@zealakit/ui-engine/drag";
 import { createRovingFocus } from "@zealakit/ui-engine/keyboard";
 import type { RovingFocusHandle } from "@zealakit/ui-engine/keyboard";
 import { onContextMenu } from "@zealakit/ui-engine/pointer";
@@ -244,6 +244,14 @@ export function attachQuillMenu(
   };
 
   const wireItems = (): void => {
+    for (let i = items.length - 1; i >= 0; i -= 1) {
+      const entry = items[i];
+      if (entry !== undefined && !element.contains(entry.element)) {
+        entry.unwire();
+        wired.delete(entry.element);
+        items.splice(i, 1);
+      }
+    }
     for (const item of element.querySelectorAll<HTMLElement>(
       "[data-command]",
     )) {

@@ -83,7 +83,7 @@ function mergeStyle(base: string, extra: string): string {
       }
       const property = part.slice(0, colon).trim().toLowerCase();
       const value = part.slice(colon + 1).trim();
-      if (property !== "" && value !== "") {
+      if (property !== "" && value !== "" && !isUnsafeStyleValue(value)) {
         declarations.set(property, value);
       }
     }

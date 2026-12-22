@@ -19,7 +19,7 @@
 pnpm add @zealakit/quill @zealakit/quill-react react react-dom @zealakit/ui-engine
 ```
 
-Peer dependencies: `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.4`, `react` `^18.0.0 || ^19.0.0` ແລະ `react-dom` `^18.0.0 || ^19.0.0`. ຕ້ອງການເວີຊັນ engine ທີ່ແນ່ນອນ ເພາະອະແດັບເຕີ import ຕົວລັອກການໂຕ້ຕອບພາຍໃນຂອງ engine (`X23`).
+Peer dependencies: `@zealakit/quill` `^1.0.0-beta.3`, `@zealakit/ui-engine` `1.0.0-beta.4`, `react` `^18.0.0 || ^19.0.0` ແລະ `react-dom` `^18.0.0 || ^19.0.0`. ຕ້ອງການເວີຊັນ engine ທີ່ແນ່ນອນ ເພາະອະແດັບເຕີ import ຕົວລັອກການໂຕ້ຕອບພາຍໃນຂອງ engine (`X23`).
 
 ## Quick start
 

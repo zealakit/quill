@@ -56,7 +56,7 @@ export type CodeBlockConfig = {
   readonly theme?: string;
 };
 
-const VERSION = "1.0.0-beta.2";
+const VERSION = "1.0.0-beta.3";
 const DEFAULT_INDENT_UNIT = "  ";
 const DEFAULT_HIGHLIGHT_DEBOUNCE_MS = 30;
 const DEFAULT_CONFIG: CodeBlockConfig = {
@@ -195,6 +195,19 @@ function uniqueId(doc: QuillNode, base: string): string {
 
 const sharedObserverCallbacks = new WeakMap<Element, () => void>();
 let sharedObserver: IntersectionObserver | null = null;
+let sharedObserverCount = 0;
+
+function releaseObservedElement(el: Element): void {
+  if (!sharedObserverCallbacks.delete(el)) {
+    return;
+  }
+  sharedObserverCount = Math.max(0, sharedObserverCount - 1);
+  sharedObserver?.unobserve(el);
+  if (sharedObserverCount === 0 && sharedObserver !== null) {
+    sharedObserver.disconnect();
+    sharedObserver = null;
+  }
+}
 
 function observeCodeBlockVisibility(
   el: Element,
@@ -210,8 +223,7 @@ function observeCodeBlockVisibility(
         if (entry.isIntersecting) {
           const cb = sharedObserverCallbacks.get(entry.target);
           if (cb !== undefined) {
-            sharedObserverCallbacks.delete(entry.target);
-            sharedObserver?.unobserve(entry.target);
+            releaseObservedElement(entry.target);
             cb();
           }
         }
@@ -219,10 +231,10 @@ function observeCodeBlockVisibility(
     });
   }
   sharedObserverCallbacks.set(el, onVisible);
+  sharedObserverCount += 1;
   sharedObserver.observe(el);
   return () => {
-    sharedObserverCallbacks.delete(el);
-    sharedObserver?.unobserve(el);
+    releaseObservedElement(el);
   };
 }
 

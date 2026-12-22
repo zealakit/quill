@@ -20,7 +20,11 @@ function resolveOverride(
   if (icons === undefined) {
     return undefined;
   }
-  return typeof icons === "function" ? icons(icon, item) : icons[icon];
+  return typeof icons === "function"
+    ? icons(icon, item)
+    : Object.hasOwn(icons, icon)
+      ? icons[icon]
+      : undefined;
 }
 
 /**
@@ -58,7 +62,7 @@ export function QuillToolbarIcon(props: QuillToolbarIconProps): ReactNode {
       "data-quill-toolbar-icon": icon,
       className: mergedClass,
     },
-    paths.map((d, index) => createElement("path", { key: index, d })),
+    paths.map((d) => createElement("path", { key: d, d })),
   );
 }
 

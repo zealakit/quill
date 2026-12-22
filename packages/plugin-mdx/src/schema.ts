@@ -10,7 +10,23 @@ import {
   isValidMdxComponentName,
   sanitizeMdxProps,
   type MdxPluginConfig,
+  type MdxRawBlockKind,
 } from "./sanitizer.js";
+
+const VALID_RAW_KINDS = new Set<MdxRawBlockKind>([
+  "esm",
+  "expression",
+  "jsx",
+  "embed",
+  "frontmatter",
+  "unknown",
+]);
+
+function normalizeRawKind(raw: unknown): MdxRawBlockKind {
+  return typeof raw === "string" && VALID_RAW_KINDS.has(raw as MdxRawBlockKind)
+    ? (raw as MdxRawBlockKind)
+    : "unknown";
+}
 
 function parseJsonObject(raw: unknown): Record<string, unknown> | null {
   if (typeof raw !== "string" || raw.trim() === "") {
@@ -159,6 +175,32 @@ export function createMdxNodes(
         return { componentName, props, selfClosing: true, expressionText };
       },
     },
+    mdx_raw_block: {
+      group: "block",
+      atom: true,
+      isolating: true,
+      attrs: {
+        raw: { default: "" },
+        kind: { default: "unknown" },
+        nodeType: { default: "" },
+      },
+      validateAttrs(rawInput: unknown): AttrMap | null {
+        const attrs = (
+          typeof rawInput === "object" && rawInput !== null ? rawInput : {}
+        ) as AttrMap;
+        const rawStr = typeof attrs["raw"] === "string" ? attrs["raw"] : "";
+        const raw =
+          rawStr.length > MAX_FRONTMATTER_RAW_BYTES
+            ? rawStr.slice(0, MAX_FRONTMATTER_RAW_BYTES)
+            : rawStr;
+        const kind = normalizeRawKind(attrs["kind"]);
+        const nodeType =
+          typeof attrs["nodeType"] === "string"
+            ? attrs["nodeType"].slice(0, 64)
+            : "";
+        return { raw, kind, nodeType };
+      },
+    },
   };
 }
 
@@ -210,6 +252,16 @@ export function createMdxUpcastRules(
         };
       },
     },
+    {
+      tag: "div",
+      when: (node: HtmlElementNode) => node.attrs["data-mdx-raw"] !== undefined,
+      node: "mdx_raw_block",
+      attrs: (node: HtmlElementNode) => ({
+        raw: node.attrs["data-mdx-raw"] ?? "",
+        kind: normalizeRawKind(node.attrs["data-mdx-raw-kind"]),
+        nodeType: node.attrs["data-mdx-raw-node-type"] ?? "",
+      }),
+    },
   ];
 }
 
@@ -246,6 +298,19 @@ export const MDX_DOWNCAST_RULES: Readonly<Record<string, DowncastRule>> = {
       ...(typeof node.attrs["expressionText"] === "string" &&
       node.attrs["expressionText"] !== ""
         ? { "data-mdx-expr": node.attrs["expressionText"] }
+        : {}),
+    },
+    children: [],
+  }),
+  mdx_raw_block: (node) => ({
+    kind: "element",
+    tag: "div",
+    attrs: {
+      "data-mdx-raw": String(node.attrs["raw"] ?? ""),
+      "data-mdx-raw-kind": normalizeRawKind(node.attrs["kind"]),
+      ...(typeof node.attrs["nodeType"] === "string" &&
+      node.attrs["nodeType"] !== ""
+        ? { "data-mdx-raw-node-type": node.attrs["nodeType"] }
         : {}),
     },
     children: [],

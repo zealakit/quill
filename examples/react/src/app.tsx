@@ -14,6 +14,7 @@ import type { HighlighterCore } from "shiki/core";
 import {
   applyHtmlSource,
   assertSafeResourceStoreConfig,
+  inspectHtmlFidelity,
 } from "@zealakit/quill";
 import type {
   ContextualPopupMode,
@@ -1698,8 +1699,21 @@ export function App(): ReactElement {
   const [htmlError, setHtmlError] = useState("");
   const [htmlReadOnly, setHtmlReadOnly] = useState(false);
   const wasReadOnlyRef = useRef(false);
+  const inHtmlModeRef = useRef(false);
 
-  const handleToggleViewMode = (): void => {
+  useEffect(() => {
+    inHtmlModeRef.current = viewMode === "html";
+  }, [viewMode]);
+
+  useEffect(() => {
+    return () => {
+      if (inHtmlModeRef.current) {
+        editor.setReadOnly(wasReadOnlyRef.current);
+      }
+    };
+  }, []);
+
+  const handleToggleViewMode = (forceApply = false): void => {
     if (viewMode === "text") {
       const priorReadOnly = editor.isReadOnly();
       wasReadOnlyRef.current = priorReadOnly;
@@ -1714,7 +1728,25 @@ export function App(): ReactElement {
     }
 
     if (!wasReadOnlyRef.current) {
-      const result = applyHtmlSource(editor, htmlDraft);
+      if (!forceApply) {
+        const fidelity = inspectHtmlFidelity(editor, htmlDraft);
+        if (!fidelity.safe || fidelity.hasLoss) {
+          setHtmlError(
+            `${fidelity.issues[0]?.message ?? "Applying HTML would drop unsupported or unsafe content."} Click "Discard" to revert or toggle again to apply.`,
+          );
+          if (!fidelity.safe) {
+            return;
+          }
+          // Warn first before destructive overwrite; allow explicit override via second click.
+          if (htmlError === "") {
+            return;
+          }
+        }
+      }
+      const result = applyHtmlSource(editor, htmlDraft, {
+        allowLossy: true,
+        forceReadOnly: true,
+      });
       if (!result.ok) {
         setHtmlError(result.message);
         return;

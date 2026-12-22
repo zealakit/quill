@@ -5,7 +5,7 @@
       "gzip": 2345
     },
     "@zealakit/quill-plugin-audio": {
-      "gzip": 6094
+      "gzip": 6105
     },
     "@zealakit/quill-plugin-autolink": {
       "gzip": 1486
@@ -14,19 +14,19 @@
       "gzip": 2978
     },
     "@zealakit/quill-plugin-block-quote": {
-      "gzip": 1220
+      "gzip": 1221
     },
     "@zealakit/quill-plugin-clipboard": {
       "gzip": 7657
     },
     "@zealakit/quill-plugin-code-block": {
-      "gzip": 7311
+      "gzip": 7662
     },
     "@zealakit/quill-plugin-composer": {
-      "gzip": 3890
+      "gzip": 3879
     },
     "@zealakit/quill-plugin-datagrid": {
-      "gzip": 14676
+      "gzip": 14960
     },
     "@zealakit/quill-plugin-font": {
       "gzip": 4966
@@ -35,13 +35,13 @@
       "gzip": 1949
     },
     "@zealakit/quill-plugin-history": {
-      "gzip": 1485
+      "gzip": 1486
     },
     "@zealakit/quill-plugin-horizontal-line": {
       "gzip": 1946
     },
     "@zealakit/quill-plugin-image": {
-      "gzip": 20904
+      "gzip": 20937
     },
     "@zealakit/quill-plugin-indent": {
       "gzip": 2166
@@ -50,19 +50,19 @@
       "gzip": 5688
     },
     "@zealakit/quill-plugin-list": {
-      "gzip": 7662
+      "gzip": 7663
     },
     "@zealakit/quill-plugin-mdx": {
-      "gzip": 7533
+      "gzip": 10297
     },
     "@zealakit/quill-plugin-merge-field": {
       "gzip": 6824
     },
     "@zealakit/quill-plugin-paragraph": {
-      "gzip": 2971
+      "gzip": 2972
     },
     "@zealakit/quill-plugin-pdf": {
-      "gzip": 12561
+      "gzip": 12697
     },
     "@zealakit/quill-plugin-placeholder": {
       "gzip": 838
@@ -74,37 +74,37 @@
       "gzip": 5256
     },
     "@zealakit/quill-plugin-task-list": {
-      "gzip": 5257
+      "gzip": 5260
     },
     "@zealakit/quill-plugin-video": {
-      "gzip": 5866
+      "gzip": 5876
     },
     "@zealakit/quill": {
-      "gzip": 84761
+      "gzip": 88354
     },
     "@zealakit/quill-viewer": {
-      "gzip": 21646
+      "gzip": 22013
     },
     "@zealakit/quill-viewer-react": {
-      "gzip": 4419
+      "gzip": 4469
     },
     "@zealakit/quill-viewer-svelte": {
       "gzip": 328
     },
     "@zealakit/quill-viewer-vue": {
-      "gzip": 4750
+      "gzip": 4771
     },
     "@zealakit/quill-react": {
-      "gzip": 15543
+      "gzip": 15638
     },
     "@zealakit/quill-svelte": {
-      "gzip": 2186
+      "gzip": 2204
     },
     "@zealakit/quill-vanilla": {
-      "gzip": 10735
+      "gzip": 10815
     },
     "@zealakit/quill-vue": {
-      "gzip": 13563
+      "gzip": 13662
     }
   }
 }

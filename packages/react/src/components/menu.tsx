@@ -22,7 +22,7 @@ import type {
 } from "react";
 import { createFocusScope, createLayer } from "@zealakit/ui-engine";
 import { QUILL_ERROR, QuillError } from "@zealakit/quill";
-import { acquireInteractionLock } from "@zealakit/ui-engine/internal";
+import { acquireInteractionLock } from "@zealakit/ui-engine/drag";
 import { createRovingFocus } from "@zealakit/ui-engine/keyboard";
 import type { RovingFocusHandle } from "@zealakit/ui-engine/keyboard";
 import { onContextMenu } from "@zealakit/ui-engine/pointer";
@@ -181,12 +181,14 @@ export function QuillMenu(props: QuillMenuProps) {
     [],
   );
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    if (!isOpen) {
       releaseLock();
-    },
-    [releaseLock],
-  );
+    }
+    return () => {
+      releaseLock();
+    };
+  }, [isOpen, releaseLock]);
 
   useEffect(() => {
     if (!isOpen) {

@@ -17,7 +17,7 @@ Installieren Sie `@zealakit/quill` zusammen mit den benötigten Plugin-Paketen. 
 pnpm add @zealakit/quill @zealakit/quill-plugin-paragraph
 ```
 
-Alle 26 Plugins deklarieren `@zealakit/quill` `^1.0.0-beta.2` als Peer-Abhängigkeit.
+Alle 26 Plugins deklarieren `@zealakit/quill` `^1.0.0-beta.3` als Peer-Abhängigkeit.
 
 ## @zealakit/quill-plugin-alignment
 
@@ -90,7 +90,7 @@ const editor = createEditor({
 | --- | --- | --- | --- |
 | `autolink.apply` | `—` | Markiert die am Cursor endende URL; wird von der Eingaberegel aufgerufen. |
 
-Benötigt `@zealakit/quill-plugin-link` `^1.0.0-beta.2` (`requires: ["link"]`). Nur `http:`, `https:` und `mailto:` werden erkannt und über `sanitizeUrl` geprüft; abschließende Satzzeichen bleiben außerhalb von `<a href="…">…</a>`.
+Benötigt `@zealakit/quill-plugin-link` `^1.0.0-beta.3` (`requires: ["link"]`). Nur `http:`, `https:` und `mailto:` werden erkannt und über `sanitizeUrl` geprüft; abschließende Satzzeichen bleiben außerhalb von `<a href="…">…</a>`.
 
 ## @zealakit/quill-plugin-basic-styles
 

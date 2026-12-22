@@ -6,7 +6,7 @@
 
 Un editor de texto enriquecido headless y accesible para TypeScript, React, Vue 3, Svelte 5 y JavaScript puro. Quill gestiona el modelo de documento, los comandos, los plugins y la superficie de edición; tú controlas cada píxel del estilo.
 
-Estado: **`1.0.0-beta.2` — prelanzamiento beta; las APIs pueden cambiar hasta `1.0.0`.**
+Estado: **`1.0.0-beta.3` — prelanzamiento beta; las APIs pueden cambiar hasta `1.0.0`.**
 
 - `@zealakit/quill` — núcleo agnóstico de framework: documento inmutable, esquema, transacciones, bus de comandos, conversión HTML/JSON, validación de fuente HTML (`validateHtmlSource`, `applyHtmlSource`), sanitizador, historial, `ResourceStoreManager`, `defineEmbed` y la vista que conecta `mount()`.
 - `@zealakit/quill-plugin-*` — 26 paquetes opcionales, uno por comportamiento: estilos de texto, encabezados, listas, enlaces, imágenes, vídeo, audio, importación/exportación PDF, Data Grids, campos de combinación, composer, MDX, portapapeles, marcadores de posición y más.

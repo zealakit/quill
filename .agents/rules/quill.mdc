@@ -14,9 +14,9 @@ alwaysApply: true
   `createActiveDescendant` do not exist. Never import `@zealakit/overlay` or
   `@zealakit/omniselect` (`X36`, `Q-B7`). Overlay DOM is body-mounted with
   `data-quill-ui="true"` and CSSOM-only styles (`NS3`).
-- **`Q-B1`:** `@zealakit/quill` is public and a peer dependency (`^1.0.0-beta.2`) of every
-  plugin and adapter. `@zealakit/ui-engine` is a peer (`^1.0.0-beta.2`, or exact
-  `1.0.0-beta.2` when importing `/internal`).
+- **`Q-B1`:** `@zealakit/quill` is public and a peer dependency (`^1.0.0-beta.3`) of every
+  plugin and adapter. `@zealakit/ui-engine` is a peer (`^1.0.0-beta.3`, or exact
+  `1.0.0-beta.3` when importing `/internal`).
 - **Domain boundaries:** `model/`, `commands/`, `plugins/`, `convert/`, `sanitize/`, and
   `history/` are DOM-free and never import `view/` or `dom/`. Dependency direction is
   `adapter → plugin → @zealakit/quill → @zealakit/ui-engine`; no cycles, no adapter-to-adapter

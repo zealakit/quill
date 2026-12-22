@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { sanitizeSrcset, sanitizeUrl } from "@zealakit/quill";
+  import { isSafeCssColor, sanitizeSrcset, sanitizeUrl } from "@zealakit/quill";
   import type { Mark, QuillNode } from "@zealakit/quill";
   import Self from "./quill-static-node.svelte";
 
@@ -89,9 +89,11 @@
     {:else if mark?.type === "link"}
       <a href={safeLinkHref(mark.attrs["href"])}>{@render renderMarks(text, marks, idx + 1)}</a>
     {:else if mark?.type === "color"}
-      <span style:color={stringAttr(mark.attrs["value"])}>{@render renderMarks(text, marks, idx + 1)}</span>
+      {@const colorVal = stringAttr(mark.attrs["value"])}
+      <span style:color={isSafeCssColor(colorVal) ? colorVal : undefined}>{@render renderMarks(text, marks, idx + 1)}</span>
     {:else if mark?.type === "background"}
-      <span style:background-color={stringAttr(mark.attrs["value"])}>{@render renderMarks(text, marks, idx + 1)}</span>
+      {@const bgVal = stringAttr(mark.attrs["value"])}
+      <span style:background-color={isSafeCssColor(bgVal) ? bgVal : undefined}>{@render renderMarks(text, marks, idx + 1)}</span>
     {:else}
       <span data-mark={mark?.type}>{@render renderMarks(text, marks, idx + 1)}</span>
     {/if}

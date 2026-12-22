@@ -58,7 +58,7 @@ export const CLIPBOARD_COMMAND_COPY = "clipboard.copy";
 export const CLIPBOARD_COMMAND_CUT = "clipboard.cut";
 export const CLIPBOARD_COMMAND_PASTE = "clipboard.paste";
 
-const VERSION = "1.0.0-beta.2";
+const VERSION = "1.0.0-beta.3";
 
 /** Why a paste fell back to plain text. */
 export type TextPasteReason = "plain" | "no-usable-html" | "oversized-html";

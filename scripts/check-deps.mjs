@@ -101,6 +101,15 @@ for (const { dir, manifest, name } of packages) {
         `${label}: devDependencies["${QUILL}"] must be "workspace:^" during workspace dev`,
       );
     }
+    for (const [peerName, peerRange] of Object.entries(
+      manifest.peerDependencies ?? {},
+    )) {
+      if (isPlugin(peerName) && peerRange !== QUILL_RANGE) {
+        failures.push(
+          `${label}: peerDependencies["${peerName}"] must be "${QUILL_RANGE}" (found "${peerRange}")`,
+        );
+      }
+    }
   }
   if (isViewerAdapter(label)) {
     if (manifest.peerDependencies?.[VIEWER] !== VIEWER_RANGE) {

@@ -34,8 +34,25 @@ const VOID_TAGS: ReadonlySet<string> = new Set([
   "wbr",
 ]);
 
-/** Elements whose content is text until the matching close tag, never markup. */
-const RAW_TEXT_TAGS: ReadonlySet<string> = new Set(["script", "style"]);
+/**
+ * Elements whose content is text until the matching close tag, never markup.
+ *
+ * `"noscript"` is intentionally excluded to match HTML5 scripting-disabled
+ * (`DOMParser`) semantics: `<noscript><p title="</noscript><img ...>">` keeps
+ * the attribute intact inside `<noscript>`, and `FORBIDDEN_TAGS` drops the
+ * entire `<noscript>` subtree so it is never serialized back into a
+ * scripting-enabled context.
+ */
+const RAW_TEXT_TAGS: ReadonlySet<string> = new Set([
+  "script",
+  "style",
+  "title",
+  "textarea",
+  "xmp",
+  "iframe",
+  "noembed",
+  "noframes",
+]);
 
 /** Starting any of these implicitly closes an open `p`, like a browser does. */
 const CLOSES_PARAGRAPH: ReadonlySet<string> = new Set([
@@ -325,7 +342,6 @@ export function parseHtmlNodes(
   const stack: OpenElement[] = [];
   let index = 0;
   let nodeCount = 0;
-  let lowerHtml: string | null = null;
 
   while (index < html.length && nodeCount < maxNodes) {
     const character = html.charAt(index);
@@ -385,8 +401,10 @@ export function parseHtmlNodes(
     }
 
     if (RAW_TEXT_TAGS.has(tag)) {
-      lowerHtml ??= html.toLowerCase();
-      const closeIndex = lowerHtml.indexOf(`</${tag}`, index);
+      const closeRe = new RegExp(`</${tag}(?=[\\s/>])`, "ig");
+      closeRe.lastIndex = index;
+      const closeMatch = closeRe.exec(html);
+      const closeIndex = closeMatch === null ? -1 : closeMatch.index;
       const stop = closeIndex === -1 ? html.length : closeIndex;
       const raw = html.slice(index, stop);
       const children = raw === "" ? [] : [textNode(raw)];
@@ -395,7 +413,10 @@ export function parseHtmlNodes(
       if (closeIndex === -1) {
         index = html.length;
       } else {
-        const end = html.indexOf(">", closeIndex);
+        const end = html.indexOf(
+          ">",
+          closeIndex + (closeMatch?.[0].length ?? 0),
+        );
         index = end === -1 ? html.length : end + 1;
       }
       continue;

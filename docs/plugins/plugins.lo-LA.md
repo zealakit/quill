@@ -17,7 +17,7 @@
 pnpm add @zealakit/quill @zealakit/quill-plugin-paragraph
 ```
 
-ທັງ 26 ປລັກອິນຕ້ອງການ peer `@zealakit/quill` `^1.0.0-beta.2`.
+ທັງ 26 ປລັກອິນຕ້ອງການ peer `@zealakit/quill` `^1.0.0-beta.3`.
 
 ## @zealakit/quill-plugin-alignment
 
@@ -90,7 +90,7 @@ const editor = createEditor({
 | --- | --- | --- | --- |
 | `autolink.apply` | `—` | ໝາຍ URL ທີ່ສິ້ນສຸດຢູ່ຕຳແໜ່ງເຄີເຊີ; ເອີ້ນໃຊ້ໂດຍກົດການປ້ອນຂໍ້ມູນ. |
 
-ຕ້ອງການ peer `@zealakit/quill-plugin-link` `^1.0.0-beta.2` (`requires: ["link"]`). ຮັບຮູ້ສະເພາະ `http:`, `https:` ແລະ `mailto:` ທີ່ກວດສອບຜ່ານ `sanitizeUrl`, ໂດຍປ່ອຍເຄື່ອງໝາຍວັກຕອນທ້າຍໄວ້ນອກ `<a href="…">…</a>`.
+ຕ້ອງການ peer `@zealakit/quill-plugin-link` `^1.0.0-beta.3` (`requires: ["link"]`). ຮັບຮູ້ສະເພາະ `http:`, `https:` ແລະ `mailto:` ທີ່ກວດສອບຜ່ານ `sanitizeUrl`, ໂດຍປ່ອຍເຄື່ອງໝາຍວັກຕອນທ້າຍໄວ້ນອກ `<a href="…">…</a>`.
 
 ## @zealakit/quill-plugin-basic-styles
 

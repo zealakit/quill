@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import type { ReactNode } from "react";
-import { sanitizeSrcset, sanitizeUrl } from "@zealakit/quill";
+import { isSafeCssColor, sanitizeSrcset, sanitizeUrl } from "@zealakit/quill";
 import type { Mark, QuillNode } from "@zealakit/quill";
 
 /**
@@ -74,9 +74,13 @@ function renderImage(node: QuillNode, key: string): ReactNode {
   };
   for (const name of ["width", "height"] as const) {
     const value = node.attrs[name];
-    if (typeof value === "number" && Number.isFinite(value)) {
-      attributes[name] = value;
-    } else if (typeof value === "string" && value !== "") {
+    if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+      attributes[name] = Math.floor(value);
+    } else if (
+      typeof value === "string" &&
+      /^\d+$/.test(value) &&
+      Number(value) > 0
+    ) {
       attributes[name] = value;
     }
   }
@@ -112,6 +116,9 @@ function renderMark(mark: Mark, content: ReactNode, key: string): ReactNode {
   }
   if (mark.type === "color" || mark.type === "background") {
     const value = stringAttr(mark.attrs["value"]);
+    if (!isSafeCssColor(value)) {
+      return createElement("span", { key }, content);
+    }
     const style =
       mark.type === "color" ? { color: value } : { backgroundColor: value };
     return createElement("span", { key, style }, content);

@@ -1,6 +1,6 @@
 {
   "name": "@zealakit/quill-onenote-example",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,7 +10,7 @@
     "test": "tsc -p tests/tsconfig.json --noEmit && node -e \"import('esbuild').then(e => e.build({ entryPoints: ['tests/workspace.test.ts'], bundle: true, platform: 'node', format: 'esm', packages: 'external', outfile: 'dist/workspace.test.mjs' }))\" && node --test dist/workspace.test.mjs"
   },
   "dependencies": {
-    "@zealakit/datagrid": "^1.0.0-beta.5",
+    "@zealakit/datagrid": "^1.0.0",
     "@zealakit/quill": "workspace:^",
     "@zealakit/quill-plugin-alignment": "workspace:^",
     "@zealakit/quill-plugin-autolink": "workspace:^",
@@ -32,7 +32,7 @@
     "@zealakit/quill-plugin-slash-menu": "workspace:^",
     "@zealakit/quill-plugin-task-list": "workspace:^",
     "@zealakit/quill-react": "workspace:^",
-    "@zealakit/ui-engine": "^1.0.0-beta.4"
+    "@zealakit/ui-engine": "^1.0.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.0",

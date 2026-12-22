@@ -68,8 +68,8 @@ pnpm check              # all of the above, in order
 ## Hard boundaries
 
 - **`Q-B1`:** `@zealakit/quill` is **public** (`"private": false`) and a `peerDependency`
-  (`"^1.0.0-beta.2"`) of every plugin and adapter. `@zealakit/ui-engine` is a peer:
-  `"^1.0.0-beta.2"`, or the exact `"1.0.0-beta.2"` in a package that imports
+  (`"^1.0.0-beta.3"`) of every plugin and adapter. `@zealakit/ui-engine` is a peer:
+  `"^1.0.0-beta.3"`, or the exact `"1.0.0-beta.3"` in a package that imports
   `@zealakit/ui-engine/internal` (`X23`).
 - **`Q-B7`:** popovers, dialogs, menus, the selection bubble, image resize and table column
   resize build directly on `@zealakit/ui-engine`

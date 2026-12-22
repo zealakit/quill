@@ -46,7 +46,7 @@ import {
 /** The plugin name. */
 export const IMAGE_UPLOAD_PLUGIN_NAME = "image-upload";
 
-const VERSION = "1.0.0-beta.2";
+const VERSION = "1.0.0-beta.3";
 
 /** `Spec §16`: the normalized result an adapter resolves with. */
 export type UploadResult = {
@@ -756,11 +756,14 @@ function focusSelection(focusId: string | null): Selection | undefined {
 /** Reads a `File` as a base64 data URL without touching the DOM (`btoa`). */
 async function fileToDataUrl(file: File): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer());
-  let binary = "";
-  for (let index = 0; index < bytes.length; index += 1) {
-    binary += String.fromCharCode(bytes[index] ?? 0);
+  const chunks: string[] = [];
+  const CHUNK_SIZE = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += CHUNK_SIZE) {
+    chunks.push(
+      String.fromCharCode(...bytes.subarray(offset, offset + CHUNK_SIZE)),
+    );
   }
-  return `data:${file.type};base64,${btoa(binary)}`;
+  return `data:${file.type};base64,${btoa(chunks.join(""))}`;
 }
 
 /**

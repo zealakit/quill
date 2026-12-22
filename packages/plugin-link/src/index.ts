@@ -582,7 +582,7 @@ export const link = definePlugin(() => {
   let closeActivePopover: (() => void) | null = null;
   return {
     name: LINK_PLUGIN_NAME,
-    version: "1.0.0-beta.2",
+    version: "1.0.0-beta.3",
     schema: {
       marks: {
         [LINK_MARK]: linkMarkSpec,

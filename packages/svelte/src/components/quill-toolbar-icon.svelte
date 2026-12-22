@@ -29,7 +29,9 @@
       ? undefined
       : typeof icons === "function"
         ? icons(icon, item)
-        : icons[icon],
+        : Object.hasOwn(icons, icon)
+          ? icons[icon]
+          : undefined,
   );
   const iconPaths = $derived(
     iconOverride !== undefined ? null : getToolbarIconPaths(icon),

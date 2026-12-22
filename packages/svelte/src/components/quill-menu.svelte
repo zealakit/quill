@@ -2,7 +2,7 @@
   import type { Snippet } from "svelte";
   import { onDestroy } from "svelte";
   import { createFocusScope, createLayer } from "@zealakit/ui-engine";
-  import { acquireInteractionLock } from "@zealakit/ui-engine/internal";
+  import { acquireInteractionLock } from "@zealakit/ui-engine/drag";
   import { createRovingFocus } from "@zealakit/ui-engine/keyboard";
   import { onContextMenu } from "@zealakit/ui-engine/pointer";
   import { autoUpdate, computePosition } from "@zealakit/ui-engine/position";
@@ -114,6 +114,7 @@
     const panel = panelEl;
     const virt = virtual;
     if (!openNow || panel === null) {
+      releaseLock();
       return;
     }
     if (panel.parentElement !== document.body) {

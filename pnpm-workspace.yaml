@@ -8,14 +8,14 @@ allowBuilds:
   esbuild: true
 
 minimumReleaseAgeExclude:
-  - "oxfmt@0.81.0"
-  - "oxlint@1.96.0"
-  - "@zealakit/ui-engine@1.0.0-beta.2 || 1.0.0-beta.4"
-  - "@zealakit/datagrid@1.0.0-beta.3 || 1.0.0-beta.5"
-  - "@zealakit/pdf@1.0.0-beta.2 || 1.0.0-beta.4"
-  - "@zealakit/media-audio@1.0.0-beta.3 || 1.0.0-beta.5"
+  - oxfmt@0.81.0 || 0.84.0
+  - oxlint@1.96.0 || 1.99.0
+  - "@zealakit/ui-engine@1.0.0-beta.2 || 1.0.0-beta.4 || 1.0.0"
+  - "@zealakit/datagrid@1.0.0-beta.3 || 1.0.0-beta.5 || 1.0.0"
+  - "@zealakit/pdf@1.0.0-beta.2 || 1.0.0-beta.4 || 1.0.0"
+  - "@zealakit/media-audio@1.0.0-beta.3 || 1.0.0-beta.5 || 1.0.0"
   - "@zealakit/media-image@1.0.0-beta.3 || 1.0.0-beta.5"
-  - "@zealakit/media-video@1.0.0-beta.3 || 1.0.0-beta.5"
+  - "@zealakit/media-video@1.0.0-beta.3 || 1.0.0-beta.5 || 1.0.0"
   - '@shikijs/core@4.6.1'
   - '@shikijs/engine-javascript@4.6.1'
   - '@shikijs/engine-oniguruma@4.6.1'
@@ -24,3 +24,43 @@ minimumReleaseAgeExclude:
   - '@shikijs/themes@4.6.1'
   - '@shikijs/types@4.6.1'
   - shiki@4.6.1
+  - "@oxfmt/binding-android-arm-eabi@0.84.0"
+  - "@oxfmt/binding-android-arm64@0.84.0"
+  - "@oxfmt/binding-darwin-arm64@0.84.0"
+  - "@oxfmt/binding-darwin-x64@0.84.0"
+  - "@oxfmt/binding-freebsd-x64@0.84.0"
+  - "@oxfmt/binding-linux-arm-gnueabihf@0.84.0"
+  - "@oxfmt/binding-linux-arm-musleabihf@0.84.0"
+  - "@oxfmt/binding-linux-arm64-gnu@0.84.0"
+  - "@oxfmt/binding-linux-arm64-musl@0.84.0"
+  - "@oxfmt/binding-linux-ppc64-gnu@0.84.0"
+  - "@oxfmt/binding-linux-riscv64-gnu@0.84.0"
+  - "@oxfmt/binding-linux-riscv64-musl@0.84.0"
+  - "@oxfmt/binding-linux-s390x-gnu@0.84.0"
+  - "@oxfmt/binding-linux-x64-gnu@0.84.0"
+  - "@oxfmt/binding-linux-x64-musl@0.84.0"
+  - "@oxfmt/binding-openharmony-arm64@0.84.0"
+  - "@oxfmt/binding-win32-arm64-msvc@0.84.0"
+  - "@oxfmt/binding-win32-ia32-msvc@0.84.0"
+  - "@oxfmt/binding-win32-x64-msvc@0.84.0"
+  - "@oxlint/binding-android-arm-eabi@1.99.0"
+  - "@oxlint/binding-android-arm64@1.99.0"
+  - "@oxlint/binding-darwin-arm64@1.99.0"
+  - "@oxlint/binding-darwin-x64@1.99.0"
+  - "@oxlint/binding-freebsd-x64@1.99.0"
+  - "@oxlint/binding-linux-arm-gnueabihf@1.99.0"
+  - "@oxlint/binding-linux-arm-musleabihf@1.99.0"
+  - "@oxlint/binding-linux-arm64-gnu@1.99.0"
+  - "@oxlint/binding-linux-arm64-musl@1.99.0"
+  - "@oxlint/binding-linux-ppc64-gnu@1.99.0"
+  - "@oxlint/binding-linux-riscv64-gnu@1.99.0"
+  - "@oxlint/binding-linux-riscv64-musl@1.99.0"
+  - "@oxlint/binding-linux-s390x-gnu@1.99.0"
+  - "@oxlint/binding-linux-x64-gnu@1.99.0"
+  - "@oxlint/binding-linux-x64-musl@1.99.0"
+  - "@oxlint/binding-openharmony-arm64@1.99.0"
+  - "@oxlint/binding-win32-arm64-msvc@1.99.0"
+  - "@oxlint/binding-win32-ia32-msvc@1.99.0"
+  - "@oxlint/binding-win32-x64-msvc@1.99.0"
+  - svelte-check@4.8.2
+  - svelte2tsx@0.7.68

@@ -203,3 +203,20 @@ test("shiki guards prototype keys (constructor, toString) with Object.hasOwn", a
     hl.dispose?.();
   }
 });
+
+test("security & ReDoS regressions: percent-decode abort, looksLikeMdx, and unmatched brackets", () => {
+  assert.equal(sanitizeViewerUrl(`${"java"}script%3Aalert(1)%`).safe, false);
+  assert.equal(sanitizeViewerUrl(`${"java"}script%3Aalert(1)%ZZ`).safe, false);
+
+  const t0 = performance.now();
+  const ast = parseViewerContent("<A ".repeat(20_000));
+  assert.equal(ast.format, "markdown");
+  assert.ok(performance.now() - t0 < 100, "looksLikeMdx took too long");
+
+  const t1 = performance.now();
+  parseMarkdown(`${"[".repeat(20_000)}]`);
+  assert.ok(
+    performance.now() - t1 < 100,
+    "20k unmatched '[' + ']' took too long",
+  );
+});

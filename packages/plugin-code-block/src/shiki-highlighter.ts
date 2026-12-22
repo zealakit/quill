@@ -5,6 +5,20 @@ import type {
 } from "shiki/core";
 
 const SHIKI_THEME = "github-dark";
+const MAX_CODE_CHARS = 100_000;
+const MAX_CODE_LINES = 5_000;
+let highlighterGeneration = 0;
+
+const THEME_LOADERS: Readonly<
+  Record<string, () => Promise<{ readonly default?: unknown }>>
+> = {
+  "github-dark": () => import("shiki/themes/github-dark.mjs"),
+  "github-light": () => import("shiki/themes/github-light.mjs"),
+  "one-dark-pro": () => import("shiki/themes/one-dark-pro.mjs"),
+  nord: () => import("shiki/themes/nord.mjs"),
+  "vitesse-dark": () => import("shiki/themes/vitesse-dark.mjs"),
+  "vitesse-light": () => import("shiki/themes/vitesse-light.mjs"),
+};
 
 export type CodeBlockLanguageOption = {
   readonly value: string;
@@ -177,23 +191,34 @@ async function ensureThemeLoaded(
   if (pending !== undefined) {
     return (await pending) ? theme : SHIKI_THEME;
   }
-  if (!/^[a-z0-9-]+$/i.test(theme)) {
+  const loader = Object.hasOwn(THEME_LOADERS, theme)
+    ? THEME_LOADERS[theme]
+    : undefined;
+  if (loader === undefined) {
     return SHIKI_THEME;
   }
-  const task = import(`shiki/themes/${theme}.mjs`)
-    .then(async (mod: { readonly default?: unknown }) => {
+  const gen = highlighterGeneration;
+  const task = loader()
+    .then(async (mod) => {
+      if (gen !== highlighterGeneration) {
+        return false;
+      }
       if (mod?.default !== undefined) {
         await highlighter.loadTheme(
           mod.default as Parameters<HighlighterCore["loadTheme"]>[0],
         );
-        loadedThemes.add(theme);
-        return true;
+        if (gen === highlighterGeneration) {
+          loadedThemes.add(theme);
+        }
+        return gen === highlighterGeneration;
       }
       return false;
     })
     .catch(() => false)
     .finally(() => {
-      pendingThemes.delete(theme);
+      if (gen === highlighterGeneration) {
+        pendingThemes.delete(theme);
+      }
     });
   pendingThemes.set(theme, task);
   return (await task) ? theme : SHIKI_THEME;
@@ -216,15 +241,23 @@ async function ensureLanguageLoaded(
   if (loader === undefined) {
     return false;
   }
+  const gen = highlighterGeneration;
   const task = loader()
     .then(async (mod) => {
+      if (gen !== highlighterGeneration) {
+        return false;
+      }
       await highlighter.loadLanguage(mod.default);
-      loadedLanguages.add(lang);
-      return true;
+      if (gen === highlighterGeneration) {
+        loadedLanguages.add(lang);
+      }
+      return gen === highlighterGeneration;
     })
     .catch(() => false)
     .finally(() => {
-      pendingLanguages.delete(lang);
+      if (gen === highlighterGeneration) {
+        pendingLanguages.delete(lang);
+      }
     });
   pendingLanguages.set(lang, task);
   return task;
@@ -240,7 +273,12 @@ export async function highlightCodeBlock(
   theme: string = SHIKI_THEME,
 ): Promise<readonly (readonly ThemedToken[])[] | null> {
   const normalized = normalizeCodeLanguage(language);
-  if (normalized === "" || code === "") {
+  if (
+    normalized === "" ||
+    code === "" ||
+    code.length > MAX_CODE_CHARS ||
+    code.split("\n").length > MAX_CODE_LINES
+  ) {
     return null;
   }
   const highlighter = await getCodeBlockHighlighter();
@@ -276,6 +314,7 @@ export async function highlightCodeBlock(
  * Disposes the shared Shiki highlighter instance and clears cached language state.
  */
 export function disposeCodeBlockHighlighter(): void {
+  highlighterGeneration += 1;
   const instance = cachedHighlighter as
     | (HighlighterCore & { readonly dispose?: () => void })
     | null;

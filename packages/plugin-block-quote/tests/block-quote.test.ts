@@ -149,5 +149,5 @@ test("blockquote declares its schema contract and sanitize contribution", () => 
   assert.equal(node.content, "block+");
   assert.equal(node.defining, true);
   assert.deepEqual(definition.sanitize?.tags, ["blockquote"]);
-  assert.equal(definition.version, "1.0.0-beta.2");
+  assert.equal(definition.version, "1.0.0-beta.3");
 });

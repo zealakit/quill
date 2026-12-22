@@ -10,7 +10,17 @@ export type MdxPluginConfig = {
   readonly maxBytes?: number;
   readonly allowFrontmatter?: boolean;
   readonly lazyLoadParser?: boolean;
+  /** Preserve unsupported/disallowed JSX, ESM, expressions, and embeds as opaque `mdx_raw_block` nodes. Defaults to `true`. */
+  readonly preserveRawBlocks?: boolean;
 };
+
+export type MdxRawBlockKind =
+  | "esm"
+  | "expression"
+  | "jsx"
+  | "embed"
+  | "frontmatter"
+  | "unknown";
 
 export type MdxFrontmatterAttrs = {
   readonly raw: string;
@@ -152,9 +162,9 @@ export function parseMdxFrontmatter(input: string): {
     );
   }
 
-  const record: Record<string, string | readonly string[]> = Object.create(
+  const record: Record<string, string | string[]> = Object.create(
     null,
-  ) as Record<string, string | readonly string[]>;
+  ) as Record<string, string | string[]>;
   let activeArrayKey: string | null = null;
   let keyCount = 0;
 
@@ -165,9 +175,9 @@ export function parseMdxFrontmatter(input: string): {
     }
     if (trimmed.startsWith("- ") && activeArrayKey !== null) {
       const prev = record[activeArrayKey];
-      const next = Array.isArray(prev) ? [...prev] : [];
-      next.push(unquoteYaml(trimmed.slice(2)));
-      record[activeArrayKey] = Object.freeze(next);
+      if (Array.isArray(prev) && prev.length < 64) {
+        prev.push(unquoteYaml(trimmed.slice(2)));
+      }
       continue;
     }
     activeArrayKey = null;
@@ -192,18 +202,22 @@ export function parseMdxFrontmatter(input: string): {
     }
     const val = trimmed.slice(colonIdx + 1).trim();
     if (val.length === 0) {
-      record[key] = Object.freeze([]);
+      record[key] = [];
       activeArrayKey = key;
     } else if (val.startsWith("[") && val.endsWith("]")) {
-      record[key] = Object.freeze(
-        val
-          .slice(1, -1)
-          .split(",")
-          .map((part) => unquoteYaml(part))
-          .filter((part) => part.length > 0),
-      );
+      record[key] = val
+        .slice(1, -1)
+        .split(",")
+        .map((part) => unquoteYaml(part))
+        .filter((part) => part.length > 0);
     } else {
       record[key] = unquoteYaml(val);
+    }
+  }
+
+  for (const v of Object.values(record)) {
+    if (Array.isArray(v)) {
+      Object.freeze(v);
     }
   }
 

@@ -81,7 +81,7 @@ export type ComposerPluginStorage = {
   readonly maxHeight: number | string;
 };
 
-const VERSION = "1.0.0-beta.2";
+const VERSION = "1.0.0-beta.3";
 const DEFAULT_MAX_ATTACHMENTS = 10;
 const DEFAULT_MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
 const fallbackRegistries = new WeakMap<Schema, PluginRegistry>();
@@ -282,14 +282,14 @@ export const composer = definePlugin<ComposerPluginConfig>(
                 replacedDocLength = countCodePoints(extractPlainText(step.doc));
               }
             }
-            if (replacedDocLength !== null) {
+            if (replacedDocLength !== null && added === 0) {
               if (replacedDocLength > config.maxLength) {
                 config.onBlocked?.("max-length");
                 return false;
               }
               return true;
             }
-            if (added === 0) {
+            if (added === 0 && replacedDocLength === null) {
               return true;
             }
             let nextLength: number;

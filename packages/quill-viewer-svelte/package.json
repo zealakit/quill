@@ -1,6 +1,6 @@
 {
   "name": "@zealakit/quill-viewer-svelte",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "license": "MIT",
   "author": "nqhed - Huy Ed. Nguyen",
   "repository": {
@@ -60,7 +60,7 @@
     "prepack": "pnpm run build"
   },
   "peerDependencies": {
-    "@zealakit/quill-viewer": "^1.0.0-beta.2",
+    "@zealakit/quill-viewer": "^1.0.0-beta.3",
     "shiki": "^4.6.0",
     "svelte": "^5.20.0"
   },
@@ -73,8 +73,8 @@
     "@sveltejs/package": "^3.0.3",
     "@zealakit/quill-viewer": "workspace:^",
     "happy-dom": "^21.0.4",
-    "shiki": "^4.6.1",
-    "svelte": "^5.60.2",
-    "svelte-check": "^4.7.9"
+    "shiki": "^4.7.0",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2"
   }
 }

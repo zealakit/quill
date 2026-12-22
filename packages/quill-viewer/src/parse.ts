@@ -17,11 +17,14 @@ export type ViewerParseOptions = MarkdownParseOptions &
     readonly format?: ViewerInputFormat;
   };
 
+const DEFAULT_MAX_VIEWER_BYTES = 2 * 1024 * 1024;
+
 function looksLikeMdx(source: string): boolean {
   const trimmed = source.trimStart();
   if (/^---\r?\n/.test(trimmed)) return true;
   if (/^(?:import|export)\s+/m.test(source)) return true;
-  return /<[A-Z][A-Za-z0-9._-]*(?:\s+[^>]*)?(?:\/>|>)/.test(source);
+  if (!source.includes(">")) return false;
+  return /<[A-Z][A-Za-z0-9._-]*(?:\s+[^<>]*)?(?:\/>|>)/.test(source);
 }
 
 export function detectContentFormat(
@@ -56,6 +59,11 @@ export function parseViewerContent(
       return parseMdx("", options);
     }
     return parseQuillDocument(content, options);
+  }
+  if (content.length > DEFAULT_MAX_VIEWER_BYTES) {
+    throw new RangeError(
+      `Viewer input exceeds maximum allowed size (${String(DEFAULT_MAX_VIEWER_BYTES)} chars).`,
+    );
   }
 
   let parsedJson: unknown;

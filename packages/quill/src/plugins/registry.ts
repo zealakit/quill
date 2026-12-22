@@ -617,6 +617,9 @@ export function createPluginRegistry(
         .sort((a, b) => b.priority - a.priority || a.order - b.order)
         .map((group) => ({
           id: group.id,
+          ...(group.pluginName !== undefined
+            ? { pluginName: group.pluginName }
+            : {}),
           ...(group.label !== undefined ? { label: group.label } : {}),
           priority: group.priority,
           items: group.items,

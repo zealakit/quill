@@ -1,6 +1,6 @@
 {
   "name": "@zealakit/quill",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "license": "MIT",
   "author": "nqhed - Huy Ed. Nguyen",
   "repository": {
@@ -56,11 +56,11 @@
     "prepack": "pnpm run build"
   },
   "peerDependencies": {
-    "@zealakit/ui-engine": "^1.0.0-beta.4"
+    "@zealakit/ui-engine": "^1.0.0"
   },
   "devDependencies": {
-    "@zealakit/ui-engine": "^1.0.0-beta.4",
-    "fast-check": "^4.11.0",
+    "@zealakit/ui-engine": "^1.0.0",
+    "fast-check": "^5.0.1",
     "happy-dom": "^21.0.4"
   }
 }

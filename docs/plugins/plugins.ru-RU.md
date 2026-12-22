@@ -17,7 +17,7 @@
 pnpm add @zealakit/quill @zealakit/quill-plugin-paragraph
 ```
 
-Все 26 плагинов указывают `@zealakit/quill` `^1.0.0-beta.2` в `peerDependencies`.
+Все 26 плагинов указывают `@zealakit/quill` `^1.0.0-beta.3` в `peerDependencies`.
 
 ## @zealakit/quill-plugin-alignment
 
@@ -90,7 +90,7 @@ const editor = createEditor({
 | --- | --- | --- | --- |
 | `autolink.apply` | `—` | Помечает URL, заканчивающийся у каретки; вызывается правилом ввода. |
 
-Требует `@zealakit/quill-plugin-link` `^1.0.0-beta.2` (`requires: ["link"]`). Распознаются только схемы `http:`, `https:` и `mailto:`, проверяемые через `sanitizeUrl`; завершающая пунктуация остаётся за пределами `<a href="…">…</a>`.
+Требует `@zealakit/quill-plugin-link` `^1.0.0-beta.3` (`requires: ["link"]`). Распознаются только схемы `http:`, `https:` и `mailto:`, проверяемые через `sanitizeUrl`; завершающая пунктуация остаётся за пределами `<a href="…">…</a>`.
 
 ## @zealakit/quill-plugin-basic-styles
 

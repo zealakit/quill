@@ -15,7 +15,7 @@ Headless, barrierefreie Rich-Text-Editor-Base-Components und Svelte-5-Rune-Helfe
 pnpm add @zealakit/quill @zealakit/quill-svelte @zealakit/quill-plugin-paragraph @zealakit/quill-plugin-basic-styles @zealakit/ui-engine svelte
 ```
 
-Peer-Bereiche: `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.4` (exakt), `svelte` `^5.20.0`.
+Peer-Bereiche: `@zealakit/quill` `^1.0.0-beta.3`, `@zealakit/ui-engine` `1.0.0-beta.4` (exakt), `svelte` `^5.20.0`.
 
 ## Usage
 

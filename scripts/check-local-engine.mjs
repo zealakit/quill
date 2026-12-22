@@ -43,10 +43,7 @@ if (existsSync(lockfilePath)) {
     const trimmed = line.trim();
     if (
       trimmed.startsWith("specifier:") &&
-      LOCAL_PREFIXES.some((prefix) =>
-        trimmed.includes(`specifier: ${prefix}`),
-      ) &&
-      trimmed.includes("ui-engine")
+      LOCAL_PREFIXES.some((prefix) => trimmed.includes(`specifier: ${prefix}`))
     ) {
       failures.push(`pnpm-lock.yaml: ${trimmed}`);
     }

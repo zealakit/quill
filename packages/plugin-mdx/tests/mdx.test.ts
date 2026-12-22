@@ -4,7 +4,9 @@ import { createEditor, createNode, definePlugin } from "@zealakit/quill";
 import { paragraph } from "@zealakit/quill-plugin-paragraph";
 import { basicStyles } from "@zealakit/quill-plugin-basic-styles";
 import {
+  applyMdxSource,
   getEditorMdxContent,
+  inspectMdxFidelity,
   mdx,
   parseMdxToDocument,
   serializeDocumentToMdx,
@@ -210,6 +212,174 @@ describe("@zealakit/quill-plugin-mdx", () => {
     const out = await getEditorMdxContent(editor);
     assert.match(out, /title: Helper/);
     assert.match(out, /<Alert kind="info" \/>/);
+
+    editor.destroy();
+  });
+
+  test("preserves opaque raw blocks, verbatim frontmatter, and rich media/datagrid embeds safely", async () => {
+    const mediaAndGrid = definePlugin(() => ({
+      name: "media-grid-fixture",
+      version: "1.0.0-beta.2",
+      schema: {
+        nodes: {
+          image: {
+            group: "block",
+            atom: true,
+            attrs: {
+              src: { default: "" },
+              alt: { default: "" },
+              layout: { default: null },
+              align: { default: null },
+              width: { default: null },
+            },
+          },
+          datagrid: {
+            group: "block",
+            atom: true,
+            attrs: {
+              gridId: { default: "" },
+              caption: { default: "" },
+              columns: { default: [] },
+              rows: { default: [] },
+            },
+          },
+        },
+      },
+    }));
+
+    const editor = createEditor({
+      plugins: [
+        paragraph(),
+        mediaAndGrid(),
+        mdx({ allowedComponents: ["Callout"] }),
+      ],
+    });
+
+    const source = [
+      "---",
+      "title: Opaque Preservation",
+      "# author comment kept verbatim",
+      "custom_key: keep-me",
+      "---",
+      "",
+      'import { Widget } from "./widget";',
+      "",
+      "{dynamicValue + 1}",
+      "",
+      '<UnknownWidget foo="bar">',
+      "Raw inner content",
+      "</UnknownWidget>",
+      "",
+      "<UnclosedCard>",
+      "Still preserved",
+    ].join("\n");
+
+    const doc = await parseMdxToDocument(source, editor.schema, {
+      allowedComponents: ["Callout"],
+    });
+    assert.equal(doc.content[0]?.type, "mdx_frontmatter");
+    assert.match(
+      String(doc.content[0]?.attrs["raw"]),
+      /# author comment kept verbatim/,
+    );
+    const rawBlocks = doc.content.filter((n) => n.type === "mdx_raw_block");
+    assert.equal(rawBlocks.length, 4);
+
+    const roundTripped = await serializeDocumentToMdx(doc);
+    assert.match(roundTripped, /# author comment kept verbatim/);
+    assert.match(roundTripped, /custom_key: keep-me/);
+    assert.match(roundTripped, /import \{ Widget \} from "\.\/widget";/);
+    assert.match(roundTripped, /\{dynamicValue \+ 1\}/);
+    assert.match(roundTripped, /<UnknownWidget foo="bar">/);
+    assert.match(roundTripped, /<UnclosedCard>/);
+
+    // Pre-apply fidelity check warns & blocks when allowLossy is false.
+    const fidelity = await inspectMdxFidelity(source, editor.schema, {
+      allowedComponents: ["Callout"],
+    });
+    assert.equal(fidelity.safe, true);
+    assert.equal(fidelity.nonRoundTrippable, true);
+    assert.ok(fidelity.issues.length >= 4);
+
+    const blocked = await applyMdxSource(editor, source, {
+      config: { allowedComponents: ["Callout"] },
+      allowLossy: false,
+    });
+    assert.equal(blocked.ok, false);
+    if (!blocked.ok) {
+      assert.equal(blocked.blockedByFidelity, true);
+    }
+
+    // Rich image layout & datagrid embeds survive MDX round-trip losslessly.
+    const richDoc = createNode("doc", {
+      id: "doc-rich",
+      content: [
+        createNode("image", {
+          id: "img-layout",
+          attrs: {
+            src: "https://example.com/hero.png",
+            alt: "Hero",
+            layout: "wrap",
+            align: "right",
+            width: 320,
+          },
+        }),
+        createNode("datagrid", {
+          id: "grid-1",
+          attrs: {
+            gridId: "sales",
+            caption: "Q4 Sales",
+            columns: [{ id: "c1", header: "Region", width: 200 }],
+            rows: [{ id: "r1", cells: { c1: "APAC" } }],
+          },
+        }),
+      ],
+    });
+    const serializedRich = await serializeDocumentToMdx(richDoc);
+    assert.match(serializedRich, /<!-- quill:node /);
+    const reparsedRich = await parseMdxToDocument(
+      serializedRich,
+      editor.schema,
+    );
+    assert.equal(reparsedRich.content[0]?.type, "image");
+    assert.equal(reparsedRich.content[0]?.attrs["layout"], "wrap");
+    assert.equal(reparsedRich.content[0]?.attrs["align"], "right");
+    assert.equal(reparsedRich.content[0]?.attrs["width"], 320);
+    assert.equal(reparsedRich.content[1]?.type, "datagrid");
+    assert.equal(reparsedRich.content[1]?.attrs["gridId"], "sales");
+    assert.equal(reparsedRich.content[1]?.attrs["caption"], "Q4 Sales");
+
+    // XSS URL inside an opaque image comment is rejected and never restored as an image node.
+    const evilOpaque = `<!-- quill:node {"type":"image","attrs":{"src":"${"java"}${"script:"}alert(1)","alt":"x","layout":"wrap"}} -->`;
+    const evilDoc = await parseMdxToDocument(evilOpaque, editor.schema);
+    assert.equal(
+      evilDoc.content.some((n) => n.type === "image"),
+      false,
+    );
+
+    // Deeply nested __proto__ (>20 levels) fails closed in hasBannedKey.
+    const deepProto = `<!-- quill:node {"type":"image","attrs":{"x":${"[".repeat(25)}{"__proto__":{"polluted":true}}${"]".repeat(25)},"src":"https://example.com/a.png"}} -->`;
+    const deepProtoDoc = await parseMdxToDocument(deepProto, editor.schema);
+    assert.equal(
+      deepProtoDoc.content.some((n) => n.type === "image"),
+      false,
+    );
+
+    // Nested doc type is rejected in opaque comments.
+    const docInject = `<!-- quill:node {"type":"doc","attrs":{}} -->`;
+    const docInjectResult = await parseMdxToDocument(docInject, editor.schema);
+    assert.equal(
+      docInjectResult.content.some((n) => n.type === "doc"),
+      false,
+    );
+
+    // data:image URL rejected when schema has no allowDataImage validator.
+    const dataImgOpaque = `<!-- quill:node {"type":"image","attrs":{"src":"data:image/png;base64,iVBORw0KGgo=","alt":"x"}} -->`;
+    const dataImgDoc = await parseMdxToDocument(dataImgOpaque, editor.schema);
+    assert.equal(
+      dataImgDoc.content.some((n) => n.type === "image"),
+      false,
+    );
 
     editor.destroy();
   });

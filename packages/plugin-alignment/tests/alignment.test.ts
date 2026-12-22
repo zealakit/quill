@@ -199,5 +199,5 @@ test("alignment extends the schema and sanitize contribution", () => {
   assert.equal(align?.validate?.("middle"), false);
   assert.deepEqual(definition.sanitize?.styles, ["text-align"]);
   assert.deepEqual(definition.sanitize?.attrs?.["p"], ["style"]);
-  assert.equal(definition.version, "1.0.0-beta.2");
+  assert.equal(definition.version, "1.0.0-beta.3");
 });

@@ -15,7 +15,7 @@ Base Components y utilidades de runas de Svelte 5 para un editor de texto enriqu
 pnpm add @zealakit/quill @zealakit/quill-svelte @zealakit/quill-plugin-paragraph @zealakit/quill-plugin-basic-styles @zealakit/ui-engine svelte
 ```
 
-Rangos de peer dependencies: `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.4` (exacta), `svelte` `^5.20.0`.
+Rangos de peer dependencies: `@zealakit/quill` `^1.0.0-beta.3`, `@zealakit/ui-engine` `1.0.0-beta.4` (exacta), `svelte` `^5.20.0`.
 
 ## Usage
 

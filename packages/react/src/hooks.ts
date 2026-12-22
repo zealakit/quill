@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { createEditor, stableArgsKey } from "@zealakit/quill";
 import type {
   CreateEditorOptions,
@@ -39,19 +33,15 @@ export function useQuillState<T>(
   selector: QuillSelector<T>,
   equals: (a: T, b: T) => boolean = Object.is,
 ): T {
-  const selectorRef = useRef(selector);
-  const equalsRef = useRef(equals);
   const cache = useRef<{
     readonly state: EditorState;
+    readonly selector: QuillSelector<T>;
     readonly value: T;
   } | null>(null);
 
-  // Selectors are read through a ref so a new inline function does not
-  // re-subscribe; keep each component's selector semantically stable.
-  useEffect(() => {
-    selectorRef.current = selector;
-    equalsRef.current = equals;
-  });
+  // Keep `subscribe` keyed solely on `[editor]` so inline selectors never
+  // cause re-subscriptions, while `getSnapshot` captures fresh `selector` and
+  // `equals` without render-phase ref writes.
   const subscribe = useCallback(
     (onStoreChange: () => void) => editor.subscribe(() => onStoreChange()),
     [editor],
@@ -61,21 +51,21 @@ export function useQuillState<T>(
     const state = editor.getState();
     const cached = cache.current;
     if (cached === null) {
-      const value = selectorRef.current(state);
-      cache.current = { state, value };
+      const value = selector(state);
+      cache.current = { state, selector, value };
       return value;
     }
-    if (cached.state === state) {
+    if (cached.state === state && cached.selector === selector) {
       return cached.value;
     }
-    const next = selectorRef.current(state);
-    if (equalsRef.current(cached.value, next)) {
-      cache.current = { state, value: cached.value };
+    const next = selector(state);
+    if (equals(cached.value, next)) {
+      cache.current = { state, selector, value: cached.value };
       return cached.value;
     }
-    cache.current = { state, value: next };
+    cache.current = { state, selector, value: next };
     return next;
-  }, [editor]);
+  }, [editor, selector, equals]);
 
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }

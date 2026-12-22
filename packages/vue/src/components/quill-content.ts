@@ -58,6 +58,9 @@ export const QuillContent = defineComponent({
     const hydrated = shallowRef(false);
     const empty = useQuillState(editor, (state) => isEmptyDocument(state.doc));
     const editableRef = useQuillEditable(editor, hydrated);
+    const setContentRef = (el: unknown): void => {
+      editableRef(resolveElement(el));
+    };
 
     onMounted(() => {
       hydrated.value = true;
@@ -77,9 +80,7 @@ export const QuillContent = defineComponent({
       const elementProps: Record<string, unknown> = {
         ...base,
         ...(mergedClass === undefined ? {} : { class: mergedClass }),
-        ref: (el: unknown) => {
-          editableRef(resolveElement(el));
-        },
+        ref: setContentRef,
         role: "textbox",
         tabindex: 0,
         "aria-multiline": "true",

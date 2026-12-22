@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
+import { createSourceModeBuffer } from "@zealakit/quill";
 import {
   Quill,
   QuillContent,
@@ -9,41 +10,95 @@ import {
   QuillToolbarSeparator,
   useQuillState,
 } from "@zealakit/quill-react";
-import { createMarkdownEditor } from "./create-markdown-editor.js";
-import { applyMarkdownToEditor, docToMarkdown } from "./markdown.js";
+import {
+  createMarkdownEditor,
+  INITIAL_MARKDOWN,
+} from "./create-markdown-editor.js";
+import {
+  applyMarkdownToEditor,
+  docToMarkdown,
+  inspectMarkdownFidelity,
+  splitMarkdownFrontmatter,
+} from "./markdown.js";
 
 const editor = createMarkdownEditor();
 
 export function App(): ReactElement {
   const version = useQuillState(editor, (state) => state.version);
-  const [markdown, setMarkdown] = useState(() =>
-    docToMarkdown(editor.getState().doc),
-  );
-  const [liveSync, setLiveSync] = useState(true);
+  const [buffer] = useState(() => {
+    const initial = splitMarkdownFrontmatter(INITIAL_MARKDOWN);
+    return createSourceModeBuffer({
+      initialDoc: editor.getState().doc,
+      initialVersion: editor.getState().version,
+      initialSource: docToMarkdown(editor.getState().doc, initial.frontmatter),
+      initialFrontmatter: initial.frontmatter,
+      initialMode: "visual",
+    });
+  });
+  const [snap, setSnap] = useState(() => buffer.getSnapshot());
+  const [liveSync, setLiveSync] = useState(false);
   const [error, setError] = useState("");
+  const [pendingForce, setPendingForce] = useState(false);
   const lastAppliedVersionRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const unsubscribe = buffer.subscribe(setSnap);
+    return () => {
+      unsubscribe();
+      buffer.dispose();
+    };
+  }, [buffer]);
 
   useEffect(() => {
     if (lastAppliedVersionRef.current === version) {
       return;
     }
-    setMarkdown(docToMarkdown(editor.getState().doc));
-    setError("");
-  }, [version]);
+    buffer.recordVisualChange(editor.getState().doc, version);
+    // Do not clobber dirty raw source or locked buffers during visual edits.
+    const current = buffer.getSnapshot();
+    if (!current.sourceDirty && !current.locked) {
+      buffer.revertSource((doc) => docToMarkdown(doc, current.rawFrontmatter));
+    }
+  }, [buffer, version]);
 
-  const handleApplyMarkdown = (nextMarkdown: string): void => {
-    const result = applyMarkdownToEditor(editor, nextMarkdown);
+  const handleApplyMarkdown = (force = false): void => {
+    const epoch = buffer.currentEpoch();
+    const result = buffer.applySourceToVisual({
+      inspect: (source) => inspectMarkdownFidelity(editor, source),
+      apply: (source) => {
+        const applied = applyMarkdownToEditor(editor, source, {
+          allowLossy: force,
+        });
+        if (!applied.ok) {
+          return { ok: false, message: applied.message };
+        }
+        lastAppliedVersionRef.current = editor.getState().version;
+        return {
+          ok: true,
+          doc: editor.getState().doc,
+          version: editor.getState().version,
+          ...(liveSync ? {} : { normalizedSource: applied.markdown }),
+        };
+      },
+      force,
+      expectedEpoch: epoch,
+    });
     if (!result.ok) {
       setError(result.message);
+      setPendingForce(
+        result.reason === "fidelity" || result.reason === "locked",
+      );
       return;
     }
-    lastAppliedVersionRef.current = editor.getState().version;
     setError("");
+    setPendingForce(false);
   };
 
   const handleRevert = (): void => {
-    setMarkdown(docToMarkdown(editor.getState().doc));
+    const current = buffer.getSnapshot();
+    buffer.revertSource((doc) => docToMarkdown(doc, current.rawFrontmatter));
     setError("");
+    setPendingForce(false);
   };
 
   return (
@@ -51,7 +106,7 @@ export function App(): ReactElement {
       <header>
         <h1>Zealakit Quill — Opt-In Markdown Editor (Vite + React)</h1>
         <p>
-          Headless two-way Markdown ↔ rich-text editor composing only the 14
+          Headless dual-buffer Markdown ↔ rich-text editor composing only the 14
           Markdown-relevant plugins.
         </p>
       </header>
@@ -149,7 +204,11 @@ export function App(): ReactElement {
 
         <section className="pane">
           <div className="md-header">
-            <strong>Markdown Source</strong>
+            <strong>
+              Markdown Source
+              {snap.sourceDirty ? " (unsaved)" : ""}
+              {snap.locked ? " (locked)" : ""}
+            </strong>
             <div className="md-actions">
               <label>
                 <input
@@ -159,12 +218,14 @@ export function App(): ReactElement {
                 />{" "}
                 Live sync
               </label>
-              <button
-                type="button"
-                onClick={() => handleApplyMarkdown(markdown)}
-              >
+              <button type="button" onClick={() => handleApplyMarkdown()}>
                 Apply
               </button>
+              {pendingForce ? (
+                <button type="button" onClick={() => handleApplyMarkdown(true)}>
+                  Apply anyway
+                </button>
+              ) : null}
               <button type="button" onClick={handleRevert}>
                 Revert
               </button>
@@ -179,12 +240,15 @@ export function App(): ReactElement {
             className="md-textarea"
             aria-label="Markdown source"
             spellCheck={false}
-            value={markdown}
+            value={snap.rawSource}
             onChange={(event) => {
               const next = event.target.value;
-              setMarkdown(next);
+              const split = splitMarkdownFrontmatter(next);
+              buffer.recordSourceChange(next, split.frontmatter);
+              setError("");
+              setPendingForce(false);
               if (liveSync) {
-                handleApplyMarkdown(next);
+                handleApplyMarkdown();
               }
             }}
           />

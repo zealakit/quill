@@ -10,6 +10,7 @@ import {
   type Editor,
   type QuillNode,
   type Schema,
+  type SourceFidelityReport,
 } from "@zealakit/quill";
 import {
   isValidMdxComponentName,
@@ -28,9 +29,29 @@ export type {
   MdxExpressionPolicy,
   MdxFrontmatterAttrs,
   MdxPluginConfig,
+  MdxRawBlockKind,
 } from "./sanitizer.js";
 
-const VERSION = "1.0.0-beta.2";
+export type ApplyMdxSourceOptions = {
+  readonly config?: MdxPluginConfig;
+  readonly allowLossy?: boolean;
+};
+
+export type ApplyMdxSourceResult =
+  | {
+      readonly ok: true;
+      readonly doc: QuillNode;
+      readonly mdx: string;
+      readonly fidelity: SourceFidelityReport;
+    }
+  | {
+      readonly ok: false;
+      readonly message: string;
+      readonly blockedByFidelity?: boolean;
+      readonly fidelity?: SourceFidelityReport;
+    };
+
+const VERSION = "1.0.0-beta.3";
 
 let codecPromise: Promise<typeof MdxCodecNs> | null = null;
 
@@ -80,6 +101,77 @@ export async function getEditorMdxContent(editor: Editor): Promise<string> {
   return serializeDocumentToMdx(editor.getState().doc);
 }
 
+export async function inspectMdxFidelity(
+  mdxSource: string,
+  schema: Schema,
+  config: MdxPluginConfig = {},
+): Promise<SourceFidelityReport> {
+  const codec = await loadMdxCodec();
+  return codec.inspectMdxFidelity(mdxSource, schema, config);
+}
+
+export async function inspectDocumentMdxFidelity(
+  doc: QuillNode,
+): Promise<SourceFidelityReport> {
+  const codec = await loadMdxCodec();
+  return codec.inspectDocumentMdxFidelity(doc);
+}
+
+/**
+ * Parses, runs a pre-apply fidelity check, and applies MDX source to `editor`
+ * without mutating the document when errors or unconfirmed opaque/lossy
+ * constructs are detected.
+ */
+export async function applyMdxSource(
+  editor: Editor,
+  mdxSource: string,
+  options: ApplyMdxSourceOptions = {},
+): Promise<ApplyMdxSourceResult> {
+  const codec = await loadMdxCodec();
+  const config = options.config ?? {};
+  const fidelity = codec.inspectMdxFidelity(mdxSource, editor.schema, config);
+  if (!fidelity.safe || fidelity.doc === null) {
+    return {
+      ok: false,
+      message: fidelity.issues[0]?.message ?? "Failed to parse MDX source.",
+      fidelity,
+    };
+  }
+  if (options.allowLossy === false && fidelity.hasLoss) {
+    return {
+      ok: false,
+      blockedByFidelity: true,
+      fidelity,
+      message:
+        fidelity.issues[0]?.message ??
+        "MDX contains opaque or non-round-trippable constructs.",
+    };
+  }
+  const doc = fidelity.doc;
+  let dispatched = false;
+  editor.batch(() => {
+    dispatched = editor.dispatch(
+      createTransaction()
+        .replaceDoc(doc)
+        .setMeta({ origin: "api", addToHistory: true })
+        .build(),
+    );
+  });
+  if (!dispatched) {
+    return {
+      ok: false,
+      message: "MDX could not be applied to the editor document.",
+      fidelity,
+    };
+  }
+  return {
+    ok: true,
+    doc: editor.getState().doc,
+    mdx: codec.serializeDocumentToMdx(editor.getState().doc),
+    fidelity,
+  };
+}
+
 export const mdx = definePlugin<MdxPluginConfig>((config) => {
   const nextId = createNodeIdGenerator();
 
@@ -97,6 +189,9 @@ export const mdx = definePlugin<MdxPluginConfig>((config) => {
           "data-mdx-props",
           "data-mdx-self-closing",
           "data-mdx-expr",
+          "data-mdx-raw",
+          "data-mdx-raw-kind",
+          "data-mdx-raw-node-type",
         ],
         span: ["data-mdx-inline", "data-mdx-props", "data-mdx-expr"],
       },

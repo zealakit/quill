@@ -17,7 +17,7 @@ Install `@zealakit/quill` alongside the specific plugin packages your editor nee
 pnpm add @zealakit/quill @zealakit/quill-plugin-paragraph
 ```
 
-All 26 plugins peer `@zealakit/quill` `^1.0.0-beta.2`.
+All 26 plugins peer `@zealakit/quill` `^1.0.0-beta.3`.
 
 ## @zealakit/quill-plugin-alignment
 
@@ -90,7 +90,7 @@ const editor = createEditor({
 | --- | --- | --- | --- |
 | `autolink.apply` | `—` | Marks the URL ending at the caret; called by the input rule. |
 
-Peers `@zealakit/quill-plugin-link` `^1.0.0-beta.2` (`requires: ["link"]`). Only `http:`, `https:`, and `mailto:` URLs are recognized and validated with `sanitizeUrl`, leaving trailing punctuation outside `<a href="…">…</a>`.
+Peers `@zealakit/quill-plugin-link` `^1.0.0-beta.3` (`requires: ["link"]`). Only `http:`, `https:`, and `mailto:` URLs are recognized and validated with `sanitizeUrl`, leaving trailing punctuation outside `<a href="…">…</a>`.
 
 ## @zealakit/quill-plugin-basic-styles
 

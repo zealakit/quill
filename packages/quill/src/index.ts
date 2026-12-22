@@ -171,6 +171,7 @@ export {
   createSanitizePolicy,
   FORBIDDEN_ATTR_PREFIX,
   FORBIDDEN_TAGS,
+  isSafeCssColor,
   sanitizeHtmlTree,
 } from "./sanitize/html-sanitizer.js";
 export {
@@ -193,11 +194,28 @@ export {
   escapeHtml,
   serializeJSON,
 } from "./convert/downcast.js";
-export { applyHtmlSource, validateHtmlSource } from "./convert/html-source.js";
+export {
+  applyHtmlSource,
+  inspectHtmlFidelity,
+  validateHtmlSource,
+} from "./convert/html-source.js";
 export type {
+  ApplyHtmlSourceOptions,
   ApplyHtmlSourceResult,
+  HtmlFidelityReport,
   HtmlSourceValidationResult,
 } from "./convert/html-source.js";
+export { createSourceModeBuffer } from "./convert/source-buffer.js";
+export type {
+  SourceFidelityIssue,
+  SourceFidelityReport,
+  SourceFidelitySeverity,
+  SourceMode,
+  SourceModeApplyResult,
+  SourceModeBuffer,
+  SourceModeBufferOptions,
+  SourceModeBufferSnapshot,
+} from "./convert/source-buffer.js";
 export type { MarkDowncastRule } from "./plugins/types.js";
 export { mountView } from "./view/mount-view.js";
 export type { EditorMount, MountEditor } from "./view/mount-view.js";

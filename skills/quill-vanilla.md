@@ -19,7 +19,7 @@ pnpm add @zealakit/quill @zealakit/quill-vanilla \
   @zealakit/ui-engine
 ```
 
-Peer ranges: `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.4` (exact).
+Peer ranges: `@zealakit/quill` `^1.0.0-beta.3`, `@zealakit/ui-engine` `1.0.0-beta.4` (exact).
 
 ## Create the editor
 

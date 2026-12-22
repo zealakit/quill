@@ -11,7 +11,11 @@ function resolveOverride(
   if (icons === undefined) {
     return undefined;
   }
-  return typeof icons === "function" ? icons(icon, item) : icons[icon];
+  return typeof icons === "function"
+    ? icons(icon, item)
+    : Object.hasOwn(icons, icon)
+      ? icons[icon]
+      : undefined;
 }
 
 /**

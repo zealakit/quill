@@ -5,7 +5,7 @@
  * Fails when a published Quill package:
  *  - imports an engine subpath that does not exist (a deep
  *    `dist/` path, or any entry outside the verified set);
- *  - imports `/internal` while its peer is not the exact `1.0.0-beta.1`;
+ *  - imports `/internal` while its peer is not the exact `1.0.0`;
  *  - duplicates engine-owned behaviour: its own page-global state, live region, or
  *    document-level dismissal listener;
  *  - uses an HTML/CSS sink the engine bans.

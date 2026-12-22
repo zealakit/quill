@@ -34,7 +34,27 @@ export const FORBIDDEN_TAGS: ReadonlySet<string> = new Set([
   "math",
   "template",
   "noscript",
+  "title",
+  "xmp",
+  "noembed",
+  "noframes",
+  "plaintext",
 ]);
+
+const SAFE_CSS_COLOR_RE =
+  /^(?:#[0-9a-fA-F]{3,8}|(?:rgb|rgba|hsl|hsla|oklch|oklab|lch|lab)\([0-9a-zA-Z.,%\s/+-]+\)|[a-zA-Z]{1,32})$/;
+
+/** Strict CSS color allowlist preventing style declaration injection in DOM/SSR. */
+export function isSafeCssColor(value: string): boolean {
+  const trimmed = value.trim();
+  if (trimmed === "" || trimmed.length > 64) {
+    return false;
+  }
+  if (/[;{}\\]/.test(trimmed)) {
+    return false;
+  }
+  return SAFE_CSS_COLOR_RE.test(trimmed);
+}
 
 /** Every inline event-handler attribute starts with this prefix. */
 export const FORBIDDEN_ATTR_PREFIX = "on";

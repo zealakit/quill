@@ -1,7 +1,5 @@
 /** `[NS9]` URL scheme validation. Pure, DOM-free and safe to run during SSR. */
 
-import { isSafeUrlScheme } from "@zealakit/ui-engine/clipboard";
-
 export type SanitizeUrlOptions = {
   /** Default `false`: `data:image/*` payloads are refused unless a caller opts in. */
   readonly allowDataImage?: boolean;
@@ -116,15 +114,16 @@ function decodeEntities(value: string): string {
  * and up to 3 bounded percent-decoding passes are applied, then invisible
  * whitespace/control/zero-width characters are stripped.
  */
+function decodePercentTokens(value: string): string {
+  return value.replace(/%([0-9a-fA-F]{2})/g, (_m, hex: string) =>
+    String.fromCharCode(Number.parseInt(hex, 16)),
+  );
+}
+
 function decodeForCheck(value: string): string {
   let current = decodeEntities(value);
   for (let pass = 0; pass < 3; pass += 1) {
-    let next = current;
-    try {
-      next = decodeURIComponent(current);
-    } catch {
-      break;
-    }
+    const next = decodePercentTokens(current);
     if (next === current) {
       break;
     }
@@ -182,20 +181,12 @@ export function sanitizeUrl(
     // when the caller opted in.
     if (
       options.allowDataImage === true &&
-      DATA_IMAGE.test(checked.toLowerCase())
+      DATA_IMAGE.test(checked.toLowerCase()) &&
+      DATA_IMAGE.test(cleaned.trim().toLowerCase())
     ) {
       return { safe: true, url: cleaned };
     }
     return { safe: false, reason: `URL scheme "${scheme}:" is not allowed` };
-  }
-  if (
-    isSafeUrlScheme(checked, {
-      allowedSchemes: [...SAFE_SCHEMES],
-      allowRelative: true,
-      allowHash: true,
-    })
-  ) {
-    return { safe: true, url: cleaned };
   }
   return { safe: false, reason: `URL scheme "${scheme}:" is not allowed` };
 }

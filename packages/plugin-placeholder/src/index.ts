@@ -17,7 +17,7 @@ export const EMPTY_ATTRIBUTE = "data-empty";
 
 export const DEFAULT_PLACEHOLDER = "Start writing…";
 
-const VERSION = "1.0.0-beta.2";
+const VERSION = "1.0.0-beta.3";
 
 /** @returns `true` when the block has no visible text (or only empty runs). */
 function isLineEmpty(block: QuillNode): boolean {

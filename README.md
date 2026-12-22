@@ -6,7 +6,7 @@
 
 A headless, accessible rich text editor for TypeScript, React, Vue 3, Svelte 5, and vanilla JavaScript. Quill owns the document model, commands, plugins, and editing surface; you own every pixel of the styling.
 
-Status: **`1.0.0-beta.2` — beta pre-release; APIs may change until `1.0.0`.**
+Status: **`1.0.0-beta.3` — beta pre-release; APIs may change until `1.0.0`.**
 
 > **Note**
 > Quill is a headless rich text editor core with one package per plugin and React, Vue, Svelte, and Vanilla adapters. It ships no styles and renders no styled markup, so you keep full control of the visuals. Collaborative editing and comments are not implemented.

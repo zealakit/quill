@@ -1,5 +1,5 @@
 import { QUILL_ERROR, QuillError } from "./errors.js";
-import { getBlockText, nodeSize } from "./node.js";
+import { getBlockText } from "./node.js";
 import type { Schema } from "./schema.js";
 import type { Mark, Point, QuillNode } from "./types.js";
 
@@ -137,7 +137,7 @@ export function collectBlockPositions(
   schema: Schema,
 ): readonly BlockPosition[] {
   const positions: BlockPosition[] = [];
-  const walk = (node: QuillNode, start: number): void => {
+  const walk = (node: QuillNode, start: number): number => {
     if (isTextBlock(node, schema)) {
       const length = blockContentText(node).length;
       positions.push({
@@ -145,16 +145,19 @@ export function collectBlockPositions(
         start: start + 1,
         end: start + 1 + length,
       });
-      return;
+      return node.content.length === 0 ? 1 : length + 2;
     }
-    let cursor = start;
-    if (node.type !== "text" && node.content.length > 0) {
-      cursor += 1;
+    if (node.type === "text") {
+      return (node.text ?? "").length;
     }
+    if (node.content.length === 0) {
+      return 1;
+    }
+    let cursor = start + 1;
     for (const child of node.content) {
-      walk(child, cursor);
-      cursor += nodeSize(child);
+      cursor += walk(child, cursor);
     }
+    return cursor - start + 1;
   };
   walk(doc, 0);
   return positions;

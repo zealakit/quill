@@ -15,7 +15,7 @@ Video embed blocks with drag resize handles for `@zealakit/quill`, backed by `@z
 pnpm add @zealakit/quill @zealakit/quill-plugin-video
 ```
 
-Peers `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `^1.0.0-beta.4`, and optional `@zealakit/media-video` `^1.0.0-beta.5`.
+Peers `@zealakit/quill` `^1.0.0-beta.3`, `@zealakit/ui-engine` `^1.0.0`, and optional `@zealakit/media-video` `^1.0.0`.
 
 ---
 

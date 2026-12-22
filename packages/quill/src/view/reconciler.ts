@@ -3,6 +3,7 @@ import type { Schema } from "../model/schema.js";
 import type { Mark, QuillNode } from "../model/types.js";
 import {
   FORBIDDEN_TAGS,
+  isSafeCssColor,
   isUnsafeStyleValue,
 } from "../sanitize/html-sanitizer.js";
 import { sanitizeSrcset, sanitizeUrl } from "../sanitize/url.js";
@@ -134,8 +135,12 @@ function applyImageAttrs(element: HTMLElement, node: QuillNode): void {
   for (const name of ["width", "height"] as const) {
     const value = node.attrs[name];
     if (typeof value === "number" && Number.isFinite(value) && value > 0) {
-      element.setAttribute(name, String(value));
-    } else if (typeof value === "string" && value !== "") {
+      element.setAttribute(name, String(Math.floor(value)));
+    } else if (
+      typeof value === "string" &&
+      /^\d+$/.test(value) &&
+      Number(value) > 0
+    ) {
       element.setAttribute(name, value);
     } else {
       element.removeAttribute(name);
@@ -336,7 +341,7 @@ function markElement(
     const span = doc.createElement("span");
     const property = mark.type === "color" ? "color" : "background-color";
     const value = typeof mark.attrs.value === "string" ? mark.attrs.value : "";
-    if (value !== "") {
+    if (isSafeCssColor(value)) {
       span.style.setProperty(property, value);
     }
     span.append(...children);

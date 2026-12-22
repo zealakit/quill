@@ -216,6 +216,9 @@ export function createShikiHighlighter(options?: {
 
 let sharedHighlighter: ViewerCodeHighlighter | null = null;
 
+const MAX_SHIKI_CODE_CHARS = 100_000;
+const MAX_SHIKI_CODE_LINES = 5_000;
+
 export async function highlightCodeTokens(
   code: string,
   language: string,
@@ -227,7 +230,19 @@ export async function highlightCodeTokens(
   if (isPlainTextLanguage(language)) {
     return null;
   }
+  if (
+    code.length > MAX_SHIKI_CODE_CHARS ||
+    code.split("\n").length > MAX_SHIKI_CODE_LINES
+  ) {
+    return null;
+  }
   const hl =
     options?.highlighter ?? (sharedHighlighter ??= createShikiHighlighter());
   return hl.highlight(code, language, options?.theme);
+}
+
+export function disposeSharedViewerHighlighter(): void {
+  const current = sharedHighlighter;
+  sharedHighlighter = null;
+  current?.dispose?.();
 }

@@ -13,7 +13,7 @@ import {
 import type { InjectionKey, PropType } from "vue";
 import { createFocusScope, createLayer } from "@zealakit/ui-engine";
 import { QUILL_ERROR, QuillError } from "@zealakit/quill";
-import { acquireInteractionLock } from "@zealakit/ui-engine/internal";
+import { acquireInteractionLock } from "@zealakit/ui-engine/drag";
 import { createRovingFocus } from "@zealakit/ui-engine/keyboard";
 import { onContextMenu } from "@zealakit/ui-engine/pointer";
 import { autoUpdate, computePosition } from "@zealakit/ui-engine/position";
@@ -153,6 +153,7 @@ export const QuillMenu = defineComponent({
       [isOpen, panelRef, () => props.placement, virtual],
       ([openNow, panel, _pl, virt], _prev, onCleanup) => {
         if (!openNow || panel === null) {
+          releaseLock();
           return;
         }
         const triggerElement = triggerRef.value;

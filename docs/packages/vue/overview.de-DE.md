@@ -15,7 +15,7 @@ Headless, barrierefreie Rich-Text-Editor-Base-Components und Composables für Vu
 pnpm add @zealakit/quill @zealakit/quill-vue @zealakit/quill-plugin-paragraph @zealakit/quill-plugin-basic-styles @zealakit/ui-engine vue
 ```
 
-Peer-Bereiche: `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `1.0.0-beta.4` (exakt), `vue` `^3.5.0`.
+Peer-Bereiche: `@zealakit/quill` `^1.0.0-beta.3`, `@zealakit/ui-engine` `1.0.0-beta.4` (exakt), `vue` `^3.5.0`.
 
 ## Usage
 

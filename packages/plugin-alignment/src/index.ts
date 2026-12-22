@@ -25,7 +25,7 @@ export const ALL_ALIGNMENTS: readonly Alignment[] = [
 ];
 
 const DEFAULT_TYPES: readonly string[] = ["paragraph", "heading"];
-const VERSION = "1.0.0-beta.2";
+const VERSION = "1.0.0-beta.3";
 const DEFAULT_CONFIG: AlignmentConfig = {
   types: DEFAULT_TYPES,
   alignments: ALL_ALIGNMENTS,

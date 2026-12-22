@@ -3,5 +3,4 @@
  * A package whose built output imports `/internal` pins the exact beta; a
  * package that imports only the public entry uses the caret range.
  */
-export const expectedEnginePeer = (internal) =>
-  internal ? "1.0.0-beta.4" : "^1.0.0-beta.4";
+export const expectedEnginePeer = (internal) => (internal ? "1.0.0" : "^1.0.0");

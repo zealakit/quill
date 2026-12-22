@@ -1,5 +1,9 @@
 import { parseViewerContent } from "./parse.js";
-import { isValidMdxComponentName, sanitizeViewerProps } from "./sanitize.js";
+import {
+  isValidMdxComponentName,
+  sanitizeCssColor,
+  sanitizeViewerProps,
+} from "./sanitize.js";
 import type {
   VanillaViewerController,
   VanillaViewerOptions,
@@ -36,7 +40,10 @@ function appendChildValue(
 
 function applyShikiTokenStyle(el: HTMLElement, token: ViewerCodeToken): void {
   if (token.color !== undefined) {
-    el.style.color = token.color;
+    const safeColor = sanitizeCssColor(token.color);
+    if (safeColor !== undefined) {
+      el.style.color = safeColor;
+    }
   }
   if (token.fontStyle !== undefined) {
     if ((token.fontStyle & 1) !== 0) el.style.fontStyle = "italic";

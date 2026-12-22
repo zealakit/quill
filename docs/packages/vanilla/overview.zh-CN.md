@@ -19,7 +19,7 @@
 pnpm add @zealakit/quill @zealakit/quill-vanilla @zealakit/ui-engine
 ```
 
-对等依赖：`@zealakit/quill` `^1.0.0-beta.2` 与 `@zealakit/ui-engine` `1.0.0-beta.4`（精确版本，因为适配器导入了引擎的内部交互锁 `X23`）。
+对等依赖：`@zealakit/quill` `^1.0.0-beta.3` 与 `@zealakit/ui-engine` `1.0.0-beta.4`（精确版本，因为适配器导入了引擎的内部交互锁 `X23`）。
 
 ## Quick start
 

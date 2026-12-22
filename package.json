@@ -1,6 +1,6 @@
 {
   "name": "quill",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "private": true,
   "description": "Headless, opt-in plugin rich text editor for building fast, customizable document experiences.",
   "keywords": [
@@ -31,7 +31,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "pnpm build:core && pnpm build:plugins && pnpm build:react && pnpm build:vue && pnpm build:svelte && pnpm build:vanilla && pnpm -r --filter './packages/*' --filter '!@zealakit/quill' --filter '!@zealakit/quill-react' --filter '!@zealakit/quill-vue' --filter '!@zealakit/quill-svelte' --filter '!@zealakit/quill-vanilla' run build",
+    "build": "pnpm build:core && pnpm build:plugins && pnpm build:react && pnpm build:vue && pnpm build:svelte && pnpm build:vanilla && pnpm -r --filter './packages/*' --filter '!@zealakit/quill' --filter '!@zealakit/quill-react' --filter '!@zealakit/quill-vue' --filter '!@zealakit/quill-svelte' --filter '!@zealakit/quill-vanilla' --filter '!./packages/plugin-*' run build",
     "build:core": "pnpm --filter @zealakit/quill run build",
     "build:plugins": "pnpm --filter './packages/plugin-*' run build",
     "build:react": "pnpm --filter @zealakit/quill-react run build",
@@ -83,14 +83,14 @@
     "npm:publish:viewers": "pnpm check:local-engine && node --strip-types scripts/npm-publish.ts viewers"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@zealakit/quill": "workspace:^",
     "@zealakit/quill-react": "workspace:^",
     "@zealakit/quill-svelte": "workspace:^",
     "@zealakit/quill-vanilla": "workspace:^",
     "@zealakit/quill-vue": "workspace:^",
-    "oxfmt": "0.81.0",
-    "oxlint": "1.96.0",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
     "typescript": "^6.0.3"
   }
 }

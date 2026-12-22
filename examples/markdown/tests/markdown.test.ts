@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createSourceModeBuffer } from "@zealakit/quill";
 import { createMarkdownEditor } from "../src/create-markdown-editor.js";
 import {
   applyMarkdownToEditor,
   docToMarkdown,
+  inspectMarkdownFidelity,
   markdownToHtml,
+  splitMarkdownFrontmatter,
 } from "../src/markdown.js";
 
 test("createMarkdownEditor composes only Markdown-relevant opt-in plugins", () => {
@@ -104,4 +107,116 @@ test("markdownToHtml and applyMarkdownToEditor reject unclosed fences and unsafe
   } finally {
     editor.destroy();
   }
+});
+
+test("preserves frontmatter, rich image layouts, datagrid embeds with pipes, and blocks lossy JSX overwrite", () => {
+  const editor = createMarkdownEditor("");
+  try {
+    const source = [
+      "---",
+      "title: Spec Doc",
+      "# comment stays verbatim",
+      "tags: [a, b]",
+      "---",
+      "",
+      "### Section 3",
+      "",
+      '<!-- quill:node {"type":"image","attrs":{"src":"https://example.com/photo.png","alt":"Photo","layout":"wrap","align":"right","width":320,"height":200}} -->',
+      "",
+      '<!-- quill:node {"type":"datagrid","attrs":{"gridId":"g1","caption":"Metrics","columns":[{"id":"c1","header":"Key","width":180},{"id":"c2","header":"Val","width":220}],"rows":[{"id":"r1","cells":{"c1":"a|b","c2":"123"}}]}} -->',
+      "| Key | Val |",
+      "| --- | --- |",
+      "| a\\|b | 123 |",
+    ].join("\n");
+
+    const split = splitMarkdownFrontmatter(source);
+    assert.match(split.frontmatter, /# comment stays verbatim/);
+
+    const applied = applyMarkdownToEditor(editor, source);
+    assert.equal(applied.ok, true);
+    if (applied.ok) {
+      assert.equal(applied.frontmatter, split.frontmatter);
+      assert.match(applied.html, /<h3>Section 3<\/h3>/);
+      assert.match(applied.html, /data-layout="wrap"/);
+      assert.match(applied.html, /data-align="right"/);
+      assert.match(applied.html, /width="320"/);
+      assert.match(applied.html, /data-quill-embed="datagrid"/);
+
+      const roundTripped = docToMarkdown(
+        editor.getState().doc,
+        applied.frontmatter,
+      );
+      assert.match(roundTripped, /# comment stays verbatim/);
+      assert.match(roundTripped, /"layout":"wrap"/);
+      assert.match(roundTripped, /"align":"right"/);
+      assert.match(roundTripped, /"caption":"Metrics"/);
+      assert.match(roundTripped, /a\\\|b/);
+    }
+
+    // Unsupported JSX block triggers pre-apply fidelity warning and blocks when allowLossy is false.
+    const jsxSource = [
+      "---",
+      "title: Has JSX",
+      "---",
+      "",
+      '<CustomChart type="bar">',
+      "data here",
+      "</CustomChart>",
+    ].join("\n");
+    const fidelity = inspectMarkdownFidelity(editor, jsxSource);
+    assert.equal(fidelity.safe, true);
+    assert.equal(fidelity.nonRoundTrippable, true);
+
+    const beforeHtml = editor.getHTML();
+    const blocked = applyMarkdownToEditor(editor, jsxSource, {
+      allowLossy: false,
+    });
+    assert.equal(blocked.ok, false);
+    if (!blocked.ok) {
+      assert.equal(blocked.blockedByFidelity, true);
+    }
+    assert.equal(editor.getHTML(), beforeHtml);
+
+    // Dual-buffer prevents silent overwrite on source edits and keeps frontmatter separate.
+    const buf = createSourceModeBuffer({
+      initialDoc: editor.getState().doc,
+      initialVersion: editor.getState().version,
+      initialSource: docToMarkdown(editor.getState().doc, split.frontmatter),
+      initialFrontmatter: split.frontmatter,
+    });
+    buf.recordSourceChange(jsxSource, "title: Has JSX");
+    const locked = buf.applySourceToVisual({
+      inspect: (src) => inspectMarkdownFidelity(editor, src),
+      apply: (src) => {
+        const res = applyMarkdownToEditor(editor, src, { allowLossy: false });
+        return res.ok
+          ? {
+              ok: true,
+              doc: editor.getState().doc,
+              version: editor.getState().version,
+              normalizedSource: res.markdown,
+            }
+          : { ok: false, message: res.message };
+      },
+    });
+    assert.equal(locked.ok, false);
+    assert.equal(buf.getSnapshot().locked, true);
+    buf.dispose();
+  } finally {
+    editor.destroy();
+  }
+});
+
+test("security regression: prevents placeholder cross-substitution XSS and data: URLs in links", () => {
+  const payload =
+    '`x" onerror="alert(1)` ![%%QUILL_MD_CODE_0%%](https://example.com/a.png)';
+  const res = markdownToHtml(payload);
+  assert.equal(res.ok, true);
+  if (res.ok) {
+    assert.doesNotMatch(res.html, /onerror="alert\(1\)"/);
+    assert.match(res.html, /alt="%%QUILL_MD_CODE_0%%"/);
+  }
+
+  const dataLink = markdownToHtml("[bad](data:image/png;base64,iVBORw0KGgo=)");
+  assert.equal(dataLink.ok, false);
 });

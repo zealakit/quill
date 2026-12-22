@@ -167,14 +167,14 @@ function splitTableRow(line: string): string[] {
 const STICKY_INLINE_CODE_RE = /(`+)([\s\S]*?)\1/y;
 const STICKY_MERGE_FIELD_RE = /\{\{\s*([A-Za-z0-9_.:-]+)\s*\}\}/y;
 const STICKY_IMAGE_RE =
-  /!\[([^\]]*)\]\(([^\s)]+)(?:\s+"([^"]*)")?\)(?:\{([^}]*)\})?/y;
-const STICKY_LINK_RE = /\[([^\]]+)\]\(([^\s)]+)(?:\s+"([^"]*)")?\)/y;
+  /!\[([^[\]]*)\]\(([^\s)]+)(?:\s+"([^"]*)")?\)(?:\{([^}]*)\})?/y;
+const STICKY_LINK_RE = /\[([^[\]]+)\]\(([^\s)]+)(?:\s+"([^"]*)")?\)/y;
 const STICKY_AUTOLINK_RE = /<(https?:\/\/[^>\s]+)>/y;
 const STICKY_BARE_AUTOLINK_RE = /(https?:\/\/[^\s<>()]+[^\s<>().,;:!?"'])/y;
 const STICKY_BOLD_ITALIC_RE = /\*\*\*([^*]+)\*\*\*/y;
 const STICKY_STRIKE_RE = /~~([^~]+)~~/y;
-const STICKY_SCRIPT_TAG_RE = /<script\b[^>]*>[\s\S]*?<\/script>/iy;
-const STICKY_RAW_HTML_TAG_RE = /<\/?[a-z][a-z0-9-]*(?:\s+[^>]*)?>/iy;
+const STICKY_SCRIPT_TAG_RE = /<script\b[^<>]*>[\s\S]*?<\/script>/iy;
+const STICKY_RAW_HTML_TAG_RE = /<\/?[a-z][a-z0-9-]*(?:\s+[^<>]*)?>/iy;
 
 function execAt(
   re: RegExp,
@@ -225,10 +225,35 @@ export function parseInlineMarkdown(
 
   let i = 0;
   const len = input.length;
-  let noCloseBracket = false;
-  let noCloseGt = false;
-  let noCloseScript = false;
+  let lastCloseBracket = -2;
+  let lastCloseGt = -2;
+  let lastCloseScript = -2;
   let lowerInput: string | null = null;
+  const hasCloseBracketAfter = (pos: number): boolean => {
+    if (lastCloseBracket === -1 || pos <= lastCloseBracket) {
+      return lastCloseBracket !== -1;
+    }
+    const found = input.indexOf("](", pos);
+    lastCloseBracket = found;
+    return found !== -1;
+  };
+  const hasCloseGtAfter = (pos: number): boolean => {
+    if (lastCloseGt === -1 || pos <= lastCloseGt) {
+      return lastCloseGt !== -1;
+    }
+    const found = input.indexOf(">", pos);
+    lastCloseGt = found;
+    return found !== -1;
+  };
+  const hasCloseScriptAfter = (pos: number): boolean => {
+    if (lastCloseScript === -1 || pos <= lastCloseScript) {
+      return lastCloseScript !== -1;
+    }
+    lowerInput ??= input.toLowerCase();
+    const found = lowerInput.indexOf("</script>", pos);
+    lastCloseScript = found;
+    return found !== -1;
+  };
   while (i < len) {
     const ch = input[i] ?? "";
 
@@ -284,7 +309,11 @@ export function parseInlineMarkdown(
     }
 
     // Image ![alt](url "title"){layout="wrap"}
-    if (ch === "!" && !noCloseBracket && input.startsWith("![", i)) {
+    if (
+      ch === "!" &&
+      input.startsWith("![", i) &&
+      hasCloseBracketAfter(i + 2)
+    ) {
       const imgMatch = execAt(STICKY_IMAGE_RE, input, i);
       if (imgMatch) {
         const alt = imgMatch[1] ?? "";
@@ -320,13 +349,10 @@ export function parseInlineMarkdown(
         i += imgMatch[0].length;
         continue;
       }
-      if (input.indexOf("]", i + 2) === -1) {
-        noCloseBracket = true;
-      }
     }
 
     // Link [text](url "title")
-    if (ch === "[" && !noCloseBracket) {
+    if (ch === "[" && hasCloseBracketAfter(i + 1)) {
       const linkMatch = execAt(STICKY_LINK_RE, input, i);
       if (linkMatch?.[1] !== undefined && linkMatch[2] !== undefined) {
         const label = linkMatch[1];
@@ -357,15 +383,12 @@ export function parseInlineMarkdown(
         i += linkMatch[0].length;
         continue;
       }
-      if (input.indexOf("]", i + 1) === -1) {
-        noCloseBracket = true;
-      }
     }
 
     // Autolink <https://...>
     if (
       ch === "<" &&
-      !noCloseGt &&
+      hasCloseGtAfter(i + 1) &&
       (input.startsWith("<http://", i) || input.startsWith("<https://", i))
     ) {
       const autoMatch = execAt(STICKY_AUTOLINK_RE, input, i);
@@ -381,9 +404,6 @@ export function parseInlineMarkdown(
         }
         i += autoMatch[0].length;
         continue;
-      }
-      if (input.indexOf(">", i + 1) === -1) {
-        noCloseGt = true;
       }
     }
 
@@ -493,16 +513,15 @@ export function parseInlineMarkdown(
     }
 
     // Strip dangerous inline raw HTML tags (like <script>...</script> or <img onerror=...>)
-    if (ch === "<" && !noCloseGt) {
-      if (!noCloseScript && (input[i + 1] === "s" || input[i + 1] === "S")) {
+    if (ch === "<" && hasCloseGtAfter(i + 1)) {
+      if (
+        (input[i + 1] === "s" || input[i + 1] === "S") &&
+        hasCloseScriptAfter(i + 7)
+      ) {
         const scriptMatch = execAt(STICKY_SCRIPT_TAG_RE, input, i);
         if (scriptMatch) {
           i += scriptMatch[0].length;
           continue;
-        }
-        lowerInput ??= input.toLowerCase();
-        if (lowerInput.indexOf("</script", i + 7) === -1) {
-          noCloseScript = true;
         }
       }
       const tagMatch = execAt(STICKY_RAW_HTML_TAG_RE, input, i);
@@ -510,9 +529,6 @@ export function parseInlineMarkdown(
         // Strip raw HTML tags by default so XSS cannot execute
         i += tagMatch[0].length;
         continue;
-      }
-      if (input.indexOf(">", i + 1) === -1) {
-        noCloseGt = true;
       }
     }
 

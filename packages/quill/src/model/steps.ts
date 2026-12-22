@@ -617,29 +617,51 @@ function applyMark(
   if (to <= from) {
     return doc;
   }
-  let next = doc;
+  const updates = new Map<string, QuillNode>();
   for (const entry of collectBlockPositions(doc, schema)) {
     const blockFrom = Math.max(from, entry.start);
     const blockTo = Math.min(to, entry.end);
     if (blockTo <= blockFrom) {
       continue;
     }
-    const located = locate(next, entry.block.id ?? "");
-    if (located === null) {
+    const id = entry.block.id;
+    if (id === undefined) {
       continue;
     }
     const segments = markSegments(
-      segmentsOf(located.block),
+      segmentsOf(entry.block),
       blockFrom,
       blockTo,
       entry.start,
       mark,
       add,
     );
-    const updated = withContent(located.block, segmentsToContent(segments));
-    next = replaceLocated(located, updated);
+    updates.set(id, withContent(entry.block, segmentsToContent(segments)));
   }
-  return next;
+  if (updates.size === 0) {
+    return doc;
+  }
+  const rebuild = (node: QuillNode): QuillNode => {
+    if (node.id !== undefined) {
+      const replacement = updates.get(node.id);
+      if (replacement !== undefined) {
+        return replacement;
+      }
+    }
+    if (node.content.length === 0) {
+      return node;
+    }
+    let changed = false;
+    const nextContent = node.content.map((child) => {
+      const nextChild = rebuild(child);
+      if (nextChild !== child) {
+        changed = true;
+      }
+      return nextChild;
+    });
+    return changed ? withContent(node, nextContent) : node;
+  };
+  return rebuild(doc);
 }
 
 /** Applies one step. Pure: it never mutates `doc`. */

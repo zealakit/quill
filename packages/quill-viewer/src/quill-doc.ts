@@ -525,16 +525,27 @@ function convertBlockNode(
         typeof attrs["caption"] === "string" && attrs["caption"] !== ""
           ? attrs["caption"]
           : undefined;
-      const rawCols = Array.isArray(attrs["columns"]) ? attrs["columns"] : [];
+      const rawCols = Array.isArray(attrs["columns"])
+        ? attrs["columns"].slice(0, 200)
+        : [];
       const columns: ViewerDatagridColumn[] = rawCols
         .filter((col): col is Readonly<Record<string, unknown>> =>
           isRecord(col),
         )
-        .map((col) => ({
-          id: typeof col["id"] === "string" ? col["id"] : "",
-          header: typeof col["header"] === "string" ? col["header"] : "",
-          ...(typeof col["width"] === "number" ? { width: col["width"] } : {}),
-        }))
+        .map((col) => {
+          const rawWidth = col["width"];
+          const validWidth =
+            typeof rawWidth === "number" &&
+            Number.isFinite(rawWidth) &&
+            rawWidth > 0
+              ? Math.min(2000, Math.max(24, rawWidth))
+              : undefined;
+          return {
+            id: typeof col["id"] === "string" ? col["id"] : "",
+            header: typeof col["header"] === "string" ? col["header"] : "",
+            ...(validWidth !== undefined ? { width: validWidth } : {}),
+          };
+        })
         .filter((col) => col.id !== "");
       const rawRows = Array.isArray(attrs["rows"]) ? attrs["rows"] : [];
       const rows: ViewerDatagridRow[] = [];

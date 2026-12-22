@@ -1,6 +1,6 @@
 {
   "name": "@zealakit/quill-svelte",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "license": "MIT",
   "author": "nqhed - Huy Ed. Nguyen",
   "repository": {
@@ -58,17 +58,17 @@
     "prepack": "pnpm run build"
   },
   "peerDependencies": {
-    "@zealakit/quill": "^1.0.0-beta.2",
-    "@zealakit/ui-engine": "1.0.0-beta.4",
+    "@zealakit/quill": "^1.0.0-beta.3",
+    "@zealakit/ui-engine": "^1.0.0",
     "svelte": "^5.20.0"
   },
   "devDependencies": {
     "@sveltejs/package": "^3.0.3",
     "@zealakit/quill": "workspace:^",
     "@zealakit/quill-conformance": "workspace:^",
-    "@zealakit/ui-engine": "^1.0.0-beta.4",
+    "@zealakit/ui-engine": "^1.0.0",
     "happy-dom": "^21.0.4",
-    "svelte": "^5.60.2",
-    "svelte-check": "^4.7.9"
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2"
   }
 }

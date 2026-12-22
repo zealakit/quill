@@ -1,6 +1,6 @@
 {
   "name": "@zealakit/quill-viewer",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "license": "MIT",
   "author": "nqhed - Huy Ed. Nguyen",
   "repository": {
@@ -68,6 +68,6 @@
   },
   "devDependencies": {
     "happy-dom": "^21.0.4",
-    "shiki": "^4.6.1"
+    "shiki": "^4.7.0"
   }
 }

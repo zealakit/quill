@@ -116,7 +116,7 @@ export function buildListDefinition(
   const enableInputRules = config.enableInputRules ?? true;
   return {
     name: LIST_PLUGIN_NAME,
-    version: "1.0.0-beta.2",
+    version: "1.0.0-beta.3",
     requires: ["paragraph"],
     schema: { nodes: LIST_NODES },
     commands: createListCommands(),

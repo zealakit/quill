@@ -15,7 +15,7 @@ Audio embed blocks with an optional waveform canvas for `@zealakit/quill`, backe
 pnpm add @zealakit/quill @zealakit/quill-plugin-audio
 ```
 
-Peers `@zealakit/quill` `^1.0.0-beta.2`, `@zealakit/ui-engine` `^1.0.0-beta.4`, and optional `@zealakit/media-audio` `^1.0.0-beta.5`.
+Peers `@zealakit/quill` `^1.0.0-beta.3`, `@zealakit/ui-engine` `^1.0.0`, and optional `@zealakit/media-audio` `^1.0.0`.
 
 ---
 

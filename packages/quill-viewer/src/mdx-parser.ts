@@ -73,9 +73,9 @@ export function parseMdxFrontmatter(input: string): {
     };
   }
 
-  const record: Record<string, string | readonly string[]> = Object.create(
+  const record: Record<string, string | string[]> = Object.create(
     null,
-  ) as Record<string, string | readonly string[]>;
+  ) as Record<string, string | string[]>;
   let activeArrayKey: string | null = null;
   let keyCount = 0;
 
@@ -87,9 +87,8 @@ export function parseMdxFrontmatter(input: string): {
     }
     if (trimmed.startsWith("- ") && activeArrayKey !== null) {
       const existing = record[activeArrayKey];
-      const item = unquoteYaml(trimmed.slice(2));
-      if (Array.isArray(existing)) {
-        record[activeArrayKey] = [...existing, item];
+      if (Array.isArray(existing) && existing.length < 64) {
+        existing.push(unquoteYaml(trimmed.slice(2)));
       }
       continue;
     }
@@ -130,9 +129,9 @@ export function parseMdxFrontmatter(input: string): {
     }
   }
 
-  for (const [k, v] of Object.entries(record)) {
+  for (const v of Object.values(record)) {
     if (Array.isArray(v)) {
-      record[k] = Object.freeze(v);
+      Object.freeze(v);
     }
   }
 
@@ -260,10 +259,11 @@ function parseMdxBodyBlocks(
   body: string,
   options: MdxParseOptions,
   depth = 0,
+  budget: { nodes: number } = { nodes: 0 },
 ): ViewerBlockNode[] {
   const maxDepth = options.maxDepth ?? 32;
   if (depth > maxDepth) {
-    return parseMarkdownBlocks(body, options);
+    return parseMarkdownBlocks(body, options, depth, budget);
   }
 
   const lines = body.split("\n");
@@ -275,7 +275,7 @@ function parseMdxBodyBlocks(
     const chunk = markdownBuffer.join("\n");
     markdownBuffer.length = 0;
     if (chunk.trim() !== "") {
-      blocks.push(...parseMarkdownBlocks(chunk, options));
+      blocks.push(...parseMarkdownBlocks(chunk, options, depth, budget));
     }
   };
 

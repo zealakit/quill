@@ -4,11 +4,14 @@ import {
   createNode,
   createNodeIdGenerator,
   createTextNode,
+  sanitizeSrcset,
   sanitizeUrl,
   type Mark,
   type NodeId,
   type QuillNode,
   type Schema,
+  type SourceFidelityIssue,
+  type SourceFidelityReport,
 } from "@zealakit/quill";
 import {
   DEFAULT_MDX_MAX_BYTES,
@@ -17,7 +20,163 @@ import {
   parseMdxFrontmatter,
   sanitizeMdxProps,
   type MdxPluginConfig,
+  type MdxRawBlockKind,
 } from "./sanitizer.js";
+
+const OPAQUE_NODE_PREFIX = "<!-- quill:node ";
+const OPAQUE_NODE_SUFFIX = " -->";
+
+function encodeOpaqueNodeComment(node: QuillNode): string {
+  const payload = {
+    type: node.type,
+    attrs: node.attrs,
+    ...(node.content.length > 0 ? { content: node.content } : {}),
+  };
+  const safeJson = JSON.stringify(payload)
+    .replaceAll("--", "\\u002d\\u002d")
+    .replaceAll(">", "\\u003e")
+    .replaceAll("<", "\\u003c");
+  return `${OPAQUE_NODE_PREFIX}${safeJson}${OPAQUE_NODE_SUFFIX}`;
+}
+
+function makeRawBlock(
+  raw: string,
+  kind: MdxRawBlockKind,
+  nextId: () => NodeId,
+  nodeType = "",
+): QuillNode {
+  return createNode("mdx_raw_block", {
+    id: nextId(),
+    attrs: { raw, kind, nodeType },
+  });
+}
+
+const BANNED_ENVELOPE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+const MAX_OPAQUE_ENVELOPE_BYTES = 64 * 1024;
+
+function hasBannedKey(value: unknown, depth = 0): boolean {
+  if (depth > 20) {
+    return true;
+  }
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  if (Array.isArray(value)) {
+    return value.some((item) => hasBannedKey(item, depth + 1));
+  }
+  for (const [k, v] of Object.entries(value)) {
+    if (BANNED_ENVELOPE_KEYS.has(k) || hasBannedKey(v, depth + 1)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function parseOpaqueNodeComment(
+  line: string,
+  schema: Schema,
+  nextId: () => NodeId,
+): QuillNode | null {
+  if (
+    !line.startsWith(OPAQUE_NODE_PREFIX) ||
+    !line.endsWith(OPAQUE_NODE_SUFFIX)
+  ) {
+    return null;
+  }
+  const jsonText = line.slice(
+    OPAQUE_NODE_PREFIX.length,
+    line.length - OPAQUE_NODE_SUFFIX.length,
+  );
+  if (jsonText.length > MAX_OPAQUE_ENVELOPE_BYTES) {
+    return null;
+  }
+  try {
+    const parsed: unknown = JSON.parse(jsonText);
+    if (
+      typeof parsed !== "object" ||
+      parsed === null ||
+      Array.isArray(parsed) ||
+      hasBannedKey(parsed)
+    ) {
+      return null;
+    }
+    const record = parsed as Record<string, unknown>;
+    const type = typeof record["type"] === "string" ? record["type"] : "";
+    const rawAttrs =
+      typeof record["attrs"] === "object" &&
+      record["attrs"] !== null &&
+      !Array.isArray(record["attrs"])
+        ? (record["attrs"] as Record<string, unknown>)
+        : {};
+    if (type === "" || type === "doc" || type === "text") {
+      return null;
+    }
+    const spec = schema.nodes[type];
+    if (spec !== undefined && spec.group === "block") {
+      if (type === "image") {
+        const src = typeof rawAttrs["src"] === "string" ? rawAttrs["src"] : "";
+        const srcValidator = spec.attrs?.["src"]?.validate;
+        if (srcValidator && !srcValidator(src)) {
+          return null;
+        }
+        const safe = sanitizeUrl(src, {
+          allowDataImage: srcValidator !== undefined,
+          allowProtocolRelative: false,
+        });
+        if (!safe.safe) {
+          return null;
+        }
+        const cleanAttrs: Record<string, unknown> = {
+          src: safe.url,
+          alt: typeof rawAttrs["alt"] === "string" ? rawAttrs["alt"] : "",
+        };
+        if (
+          rawAttrs["layout"] === "inline" ||
+          rawAttrs["layout"] === "wrap" ||
+          rawAttrs["layout"] === "break"
+        ) {
+          cleanAttrs["layout"] = rawAttrs["layout"];
+        }
+        if (rawAttrs["align"] === "left" || rawAttrs["align"] === "right") {
+          cleanAttrs["align"] = rawAttrs["align"];
+        }
+        for (const dim of ["width", "height"] as const) {
+          const v = rawAttrs[dim];
+          if (typeof v === "number" && Number.isFinite(v) && v > 0) {
+            cleanAttrs[dim] = Math.floor(v);
+          }
+        }
+        if (typeof rawAttrs["srcset"] === "string") {
+          const safeSrcset = sanitizeSrcset(rawAttrs["srcset"], {
+            allowDataImage: srcValidator !== undefined,
+          });
+          if (safeSrcset !== null) {
+            cleanAttrs["srcset"] = safeSrcset;
+          }
+        }
+        if (typeof rawAttrs["sizes"] === "string") {
+          cleanAttrs["sizes"] = rawAttrs["sizes"];
+        }
+        const normalized = schema.normalizeAttrs(type, cleanAttrs);
+        return createNode(type, { id: nextId(), attrs: normalized });
+      }
+      const validated = spec.validateAttrs
+        ? spec.validateAttrs(rawAttrs)
+        : schema.normalizeAttrs(type, rawAttrs);
+      if (validated !== null) {
+        return createNode(type, { id: nextId(), attrs: validated });
+      }
+      return null;
+    }
+    if (schema.nodes["mdx_raw_block"] !== undefined) {
+      return makeRawBlock(line, "embed", nextId, type);
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 function parseJsxProps(
   componentName: string,
@@ -62,13 +221,11 @@ function parseInlineNodes(
   config: MdxPluginConfig,
   nextId: () => NodeId,
 ): QuillNode[] {
-  const out: QuillNode[] = [];
-  const tokenRe =
-    /(`([^`]+)`|<([A-Z][A-Za-z0-9._-]*)([^>]*?)\/>|\*\*([^*]+)\*\*|\*([^*]+)\*|~~([^~]+)~~|!\[([^\]]*)\]\(([^)]+)\)|\[([^\]]+)\]\(([^)]+)\))/g;
-  let cursor = 0;
-  let match: RegExpExecArray | null = tokenRe.exec(text);
-
-  const pushText = (value: string, marks: readonly Mark[] = []): void => {
+  const pushText = (
+    out: QuillNode[],
+    value: string,
+    marks: readonly Mark[] = [],
+  ): void => {
     if (value === "") return;
     const validMarks = marks.filter(
       (mark) => schema.marks[mark.type] !== undefined,
@@ -76,12 +233,24 @@ function parseInlineNodes(
     out.push(createTextNode(value, validMarks));
   };
 
+  if (!/[`<*~![]/.test(text)) {
+    const plain: QuillNode[] = [];
+    pushText(plain, text);
+    return plain;
+  }
+
+  const out: QuillNode[] = [];
+  const tokenRe =
+    /(`([^`]+)`|<([A-Z][A-Za-z0-9._-]*)([^<>]*?)\/>|\*\*([^*]+)\*\*|\*([^*]+)\*|~~([^~]+)~~|!\[([^[\]]*)\]\(([^()\s]+)\)|\[([^[\]]+)\]\(([^()\s]+)\))/g;
+  let cursor = 0;
+  let match: RegExpExecArray | null = tokenRe.exec(text);
+
   while (match !== null) {
     if (match.index > cursor) {
-      pushText(text.slice(cursor, match.index));
+      pushText(out, text.slice(cursor, match.index));
     }
     if (match[2] !== undefined) {
-      pushText(match[2], [{ type: "code", attrs: {} }]);
+      pushText(out, match[2], [{ type: "code", attrs: {} }]);
     } else if (match[3] !== undefined) {
       const compName = match[3];
       const rawProps = match[4] ?? "";
@@ -100,14 +269,14 @@ function parseInlineNodes(
           }),
         );
       } else {
-        pushText(match[0]);
+        pushText(out, match[0]);
       }
     } else if (match[5] !== undefined) {
-      pushText(match[5], [{ type: "bold", attrs: {} }]);
+      pushText(out, match[5], [{ type: "bold", attrs: {} }]);
     } else if (match[6] !== undefined) {
-      pushText(match[6], [{ type: "italic", attrs: {} }]);
+      pushText(out, match[6], [{ type: "italic", attrs: {} }]);
     } else if (match[7] !== undefined) {
-      pushText(match[7], [{ type: "strike", attrs: {} }]);
+      pushText(out, match[7], [{ type: "strike", attrs: {} }]);
     } else if (match[8] !== undefined && match[9] !== undefined) {
       const safeSrc = sanitizeUrl(match[9].trim(), {
         allowProtocolRelative: false,
@@ -125,9 +294,11 @@ function parseInlineNodes(
         allowProtocolRelative: false,
       });
       if (safeHref.safe) {
-        pushText(match[10], [{ type: "link", attrs: { href: safeHref.url } }]);
+        pushText(out, match[10], [
+          { type: "link", attrs: { href: safeHref.url } },
+        ]);
       } else {
-        pushText(match[10]);
+        pushText(out, match[10]);
       }
     }
     cursor = match.index + match[0].length;
@@ -135,7 +306,7 @@ function parseInlineNodes(
   }
 
   if (cursor < text.length) {
-    pushText(text.slice(cursor));
+    pushText(out, text.slice(cursor));
   }
   return out;
 }
@@ -171,6 +342,9 @@ function parseBlockLines(
 
   const blocks: QuillNode[] = [];
   const policy = config.expressionPolicy ?? "inert-text";
+  const preserveRaw =
+    (config.preserveRawBlocks ?? true) &&
+    schema.nodes["mdx_raw_block"] !== undefined;
   const singleLineTagRe = /^<([A-Z][A-Za-z0-9._-]*)([^>]*?)>(.*?)<\/\1>$/;
   const openTagRe = /^<([A-Z][A-Za-z0-9._-]*)([^>]*?)(\/?)>$/;
   const taskItemRe = /^[-*]\s+\[([ xX])\]\s+(.*)$/;
@@ -186,6 +360,23 @@ function parseBlockLines(
       continue;
     }
 
+    if (
+      trimmed.startsWith(OPAQUE_NODE_PREFIX) &&
+      trimmed.endsWith(OPAQUE_NODE_SUFFIX)
+    ) {
+      const restored = parseOpaqueNodeComment(trimmed, schema, nextId);
+      if (restored !== null) {
+        blocks.push(restored);
+        i += 1;
+        continue;
+      }
+      if (preserveRaw) {
+        blocks.push(makeRawBlock(rawLine, "embed", nextId));
+        i += 1;
+        continue;
+      }
+    }
+
     if (esmRe.test(trimmed)) {
       if (policy === "reject") {
         throw new QuillError(
@@ -194,7 +385,11 @@ function parseBlockLines(
         );
       }
       if (policy === "inert-text") {
-        blocks.push(makeParagraph(trimmed, schema, config, nextId));
+        blocks.push(
+          preserveRaw
+            ? makeRawBlock(rawLine, "esm", nextId)
+            : makeParagraph(trimmed, schema, config, nextId),
+        );
       }
       i += 1;
       continue;
@@ -208,7 +403,11 @@ function parseBlockLines(
         );
       }
       if (policy === "inert-text") {
-        blocks.push(makeParagraph(trimmed, schema, config, nextId));
+        blocks.push(
+          preserveRaw
+            ? makeRawBlock(rawLine, "expression", nextId)
+            : makeParagraph(trimmed, schema, config, nextId),
+        );
       }
       i += 1;
       continue;
@@ -243,32 +442,38 @@ function parseBlockLines(
       const compName = singleLineMatch[1] ?? "";
       const rawProps = singleLineMatch[2] ?? "";
       const innerText = singleLineMatch[3] ?? "";
-      if (
-        !innerText.includes(`</${compName}>`) &&
-        isValidMdxComponentName(compName, config) &&
-        schema.nodes["mdx_component"] !== undefined
-      ) {
-        const props = parseJsxProps(compName, rawProps, config);
-        const childBlocks =
-          innerText.trim() === ""
-            ? []
-            : parseBlockLines(
-                [innerText],
-                schema,
-                config,
-                nextId,
-                depth + 1,
-                maxDepth,
-              );
-        blocks.push(
-          createNode("mdx_component", {
-            id: nextId(),
-            attrs: { componentName: compName, props, selfClosing: false },
-            content: childBlocks,
-          }),
-        );
-        i += 1;
-        continue;
+      if (!innerText.includes(`</${compName}>`)) {
+        if (
+          isValidMdxComponentName(compName, config) &&
+          schema.nodes["mdx_component"] !== undefined
+        ) {
+          const props = parseJsxProps(compName, rawProps, config);
+          const childBlocks =
+            innerText.trim() === ""
+              ? []
+              : parseBlockLines(
+                  [innerText],
+                  schema,
+                  config,
+                  nextId,
+                  depth + 1,
+                  maxDepth,
+                );
+          blocks.push(
+            createNode("mdx_component", {
+              id: nextId(),
+              attrs: { componentName: compName, props, selfClosing: false },
+              content: childBlocks,
+            }),
+          );
+          i += 1;
+          continue;
+        }
+        if (preserveRaw) {
+          blocks.push(makeRawBlock(rawLine, "jsx", nextId, compName));
+          i += 1;
+          continue;
+        }
       }
     }
 
@@ -277,12 +482,12 @@ function parseBlockLines(
       const compName = openMatch[1] ?? "";
       const rawProps = openMatch[2] ?? "";
       const selfClosing = openMatch[3] === "/";
-      if (
+      const validComponent =
         isValidMdxComponentName(compName, config) &&
-        schema.nodes["mdx_component"] !== undefined
-      ) {
-        const props = parseJsxProps(compName, rawProps, config);
-        if (selfClosing) {
+        schema.nodes["mdx_component"] !== undefined;
+      if (selfClosing) {
+        if (validComponent) {
+          const props = parseJsxProps(compName, rawProps, config);
           blocks.push(
             createNode("mdx_component", {
               id: nextId(),
@@ -290,32 +495,48 @@ function parseBlockLines(
               content: [],
             }),
           );
-          i += 1;
-          continue;
+        } else if (preserveRaw) {
+          blocks.push(makeRawBlock(rawLine, "jsx", nextId, compName));
+        } else {
+          blocks.push(makeParagraph(trimmed, schema, config, nextId));
         }
-        const closeTag = `</${compName}>`;
-        const innerLines: string[] = [];
-        let nesting = 1;
         i += 1;
-        while (i < lines.length) {
-          const cur = (lines[i] ?? "").trim();
-          const nestedOpen = openTagRe.exec(cur);
-          if (
-            nestedOpen !== null &&
-            nestedOpen[1] === compName &&
-            nestedOpen[3] !== "/"
-          ) {
-            nesting += 1;
-          } else if (cur === closeTag) {
-            nesting -= 1;
-            if (nesting === 0) {
-              i += 1;
-              break;
-            }
+        continue;
+      }
+      const closeTag = `</${compName}>`;
+      const rawLines: string[] = [rawLine];
+      const innerLines: string[] = [];
+      let nesting = 1;
+      let closed = false;
+      i += 1;
+      while (i < lines.length) {
+        const curRaw = lines[i] ?? "";
+        const cur = curRaw.trim();
+        rawLines.push(curRaw);
+        const nestedOpen = openTagRe.exec(cur);
+        if (
+          nestedOpen !== null &&
+          nestedOpen[1] === compName &&
+          nestedOpen[3] !== "/"
+        ) {
+          nesting += 1;
+        } else if (cur === closeTag) {
+          nesting -= 1;
+          if (nesting === 0) {
+            closed = true;
+            i += 1;
+            break;
           }
-          innerLines.push(lines[i] ?? "");
-          i += 1;
         }
+        innerLines.push(curRaw);
+        i += 1;
+      }
+      if (!closed && preserveRaw) {
+        blocks.push(makeRawBlock(rawLines.join("\n"), "jsx", nextId, compName));
+        continue;
+      }
+      if (validComponent) {
+        const props = parseJsxProps(compName, rawProps, config);
         const childBlocks = parseBlockLines(
           innerLines,
           schema,
@@ -333,6 +554,12 @@ function parseBlockLines(
         );
         continue;
       }
+      if (preserveRaw) {
+        blocks.push(makeRawBlock(rawLines.join("\n"), "jsx", nextId, compName));
+        continue;
+      }
+      blocks.push(makeParagraph(rawLines.join("\n"), schema, config, nextId));
+      continue;
     }
 
     const headingMatch = /^(#{1,6})\s+(.*)$/.exec(trimmed);
@@ -616,8 +843,25 @@ function serializeBlock(node: QuillNode): string {
     case "image": {
       const src = String(node.attrs["src"] ?? "");
       const alt = String(node.attrs["alt"] ?? "");
+      const hasExtraLayout =
+        (node.attrs["layout"] !== undefined && node.attrs["layout"] !== null) ||
+        (node.attrs["align"] !== undefined && node.attrs["align"] !== null) ||
+        (node.attrs["width"] !== undefined && node.attrs["width"] !== null) ||
+        (node.attrs["height"] !== undefined && node.attrs["height"] !== null) ||
+        (node.attrs["srcset"] !== undefined && node.attrs["srcset"] !== null) ||
+        (node.attrs["sizes"] !== undefined && node.attrs["sizes"] !== null);
+      if (hasExtraLayout) {
+        return encodeOpaqueNodeComment(node);
+      }
       return `![${alt}](${src})`;
     }
+    case "mdx_raw_block":
+      return String(node.attrs["raw"] ?? "");
+    case "datagrid":
+    case "video":
+    case "audio":
+    case "pdf":
+      return encodeOpaqueNodeComment(node);
     case "mdx_component": {
       const name = String(node.attrs["componentName"] ?? "Component");
       const props = serializeProps(
@@ -633,6 +877,9 @@ function serializeBlock(node: QuillNode): string {
       return `<${name}${props}>\n${inner}\n</${name}>`;
     }
     default:
+      if (node.content.length === 0 && Object.keys(node.attrs).length > 0) {
+        return encodeOpaqueNodeComment(node);
+      }
       return node.content.map((child) => serializeBlock(child)).join("\n\n");
   }
 }
@@ -642,4 +889,73 @@ export function serializeDocumentToMdx(doc: QuillNode): string {
     .map((block) => serializeBlock(block))
     .filter((part) => part !== "")
     .join("\n\n");
+}
+
+function collectRawBlocks(node: QuillNode, out: QuillNode[]): void {
+  if (node.type === "mdx_raw_block") {
+    out.push(node);
+    return;
+  }
+  for (const child of node.content) {
+    collectRawBlocks(child, out);
+  }
+}
+
+/** Reports whether a document contains opaque/non-round-trippable MDX blocks. */
+export function inspectDocumentMdxFidelity(
+  doc: QuillNode,
+): SourceFidelityReport {
+  const raws: QuillNode[] = [];
+  collectRawBlocks(doc, raws);
+  const issues: SourceFidelityIssue[] = raws.map((rawNode) => {
+    const kind = String(rawNode.attrs["kind"] ?? "unknown");
+    const nodeType = String(rawNode.attrs["nodeType"] ?? "");
+    return {
+      code: `mdx-raw-${kind}`,
+      severity: "warning",
+      message:
+        nodeType !== ""
+          ? `Opaque ${kind} block (${nodeType}) is preserved as raw text in visual mode.`
+          : `Opaque ${kind} block is preserved as raw text in visual mode.`,
+      detail: nodeType || kind,
+    };
+  });
+  return {
+    safe: true,
+    hasLoss: issues.length > 0,
+    nonRoundTrippable: issues.length > 0,
+    issues: Object.freeze(issues),
+  };
+}
+
+/**
+ * Performs a non-mutating pre-apply fidelity check on raw MDX source before
+ * overwriting the editor document.
+ */
+export function inspectMdxFidelity(
+  mdx: string,
+  schema: Schema,
+  config: MdxPluginConfig = {},
+): SourceFidelityReport & { readonly doc: QuillNode | null } {
+  try {
+    const doc = parseMdxToDocument(mdx, schema, config);
+    return { ...inspectDocumentMdxFidelity(doc), doc };
+  } catch (error) {
+    return {
+      safe: false,
+      hasLoss: true,
+      nonRoundTrippable: true,
+      doc: null,
+      issues: [
+        {
+          code: "mdx-parse-error",
+          severity: "error",
+          message:
+            error instanceof Error
+              ? error.message
+              : "Failed to parse MDX source.",
+        },
+      ],
+    };
+  }
 }

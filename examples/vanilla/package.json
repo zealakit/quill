@@ -1,6 +1,6 @@
 {
   "name": "@zealakit/quill-vanilla-example",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,7 @@
     "preview": "node serve.mjs"
   },
   "dependencies": {
-    "@zealakit/datagrid": "^1.0.0-beta.5",
+    "@zealakit/datagrid": "^1.0.0",
     "@zealakit/quill": "workspace:^",
     "@zealakit/quill-plugin-alignment": "workspace:^",
     "@zealakit/quill-plugin-basic-styles": "workspace:^",

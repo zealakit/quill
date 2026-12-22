@@ -95,14 +95,12 @@ export function sanitizeViewerUrl(
 
   let decodedForScheme = cleaned;
   for (let pass = 0; pass < 3; pass += 1) {
-    try {
-      const next = decodeURIComponent(decodedForScheme);
-      if (next === decodedForScheme) break;
-      decodedForScheme = next;
-    } catch {
-      // Malformed percent encoding; stop percent-decoding and check entity-decoded string
-      break;
-    }
+    const next = decodedForScheme.replace(
+      /%([0-9a-fA-F]{2})/g,
+      (_m, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)),
+    );
+    if (next === decodedForScheme) break;
+    decodedForScheme = next;
   }
   decodedForScheme = decodeEntitiesForScheme(decodedForScheme);
   const normalizedForScheme = stripInvisibleChars(decodedForScheme).replace(

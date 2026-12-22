@@ -318,6 +318,9 @@ export async function importPdfToEditor(
   readonly pageCount: number;
   readonly warnings: readonly PdfExportWarning[];
 } | null> {
+  if (editor.isReadOnly()) {
+    return null;
+  }
   try {
     if (options.signal?.aborted) {
       throw new Error("PDF import aborted");
@@ -954,12 +957,23 @@ async function normalizeAlphaPngImagesForPdf(html: string): Promise<string> {
   for (const url of matches) {
     const jpeg = await new Promise<string | null>((resolve) => {
       const img = new Image();
+      let settled = false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const done = (value: string | null): void => {
+        if (settled) return;
+        settled = true;
+        if (timer !== undefined) clearTimeout(timer);
+        img.onload = null;
+        img.onerror = null;
+        resolve(value);
+      };
+      timer = setTimeout(() => done(null), 5_000);
       img.onload = () => {
         const w = img.naturalWidth || img.width;
         const h = img.naturalHeight || img.height;
-        resolve(canvasToRgbJpegDataUrl(img, w, h));
+        done(canvasToRgbJpegDataUrl(img, w, h));
       };
-      img.onerror = () => resolve(null);
+      img.onerror = () => done(null);
       img.src = url;
     });
     if (jpeg !== null) {
@@ -1093,11 +1107,11 @@ export function preparePdfBodyHtml(
         attrs["data-video-height"] ?? attrs["data-audio-height"] ?? undefined;
       const explicitWidth =
         rawW !== undefined && Number.isFinite(Number(rawW))
-          ? Math.max(240, Math.round(Number(rawW)))
+          ? Math.min(4096, Math.max(240, Math.round(Number(rawW))))
           : undefined;
       const explicitHeight =
         rawH !== undefined && Number.isFinite(Number(rawH))
-          ? Math.max(40, Math.round(Number(rawH)))
+          ? Math.min(4096, Math.max(40, Math.round(Number(rawH))))
           : undefined;
 
       const title =

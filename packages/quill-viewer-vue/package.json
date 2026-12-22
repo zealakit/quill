@@ -1,6 +1,6 @@
 {
   "name": "@zealakit/quill-viewer-vue",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "license": "MIT",
   "author": "nqhed - Huy Ed. Nguyen",
   "repository": {
@@ -57,7 +57,7 @@
     "prepack": "pnpm run build"
   },
   "peerDependencies": {
-    "@zealakit/quill-viewer": "^1.0.0-beta.2",
+    "@zealakit/quill-viewer": "^1.0.0-beta.3",
     "shiki": "^4.6.0",
     "vue": "^3.5.0"
   },
@@ -67,11 +67,11 @@
     }
   },
   "devDependencies": {
-    "@vue/server-renderer": "^3.5.47",
+    "@vue/server-renderer": "^3.5.48",
     "@vue/test-utils": "^2.6.0",
     "@zealakit/quill-viewer": "workspace:^",
     "happy-dom": "^21.0.4",
-    "shiki": "^4.6.1",
-    "vue": "^3.5.47"
+    "shiki": "^4.7.0",
+    "vue": "^3.5.48"
   }
 }
